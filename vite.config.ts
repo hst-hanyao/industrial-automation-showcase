@@ -1,12 +1,14 @@
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
+import { notesPlugin } from './scripts/notes-plugin.ts'
 import { siteAccessPlugin } from './scripts/site-access.ts'
 
 export default defineConfig({
   base: './',
   plugins: [
     siteAccessPlugin(),
+    notesPlugin(),
     react(),
   ],
   build: {
@@ -31,6 +33,10 @@ export default defineConfig({
             if (path.includes('ScrollTrigger')) return undefined
             return 'gsap'
           }
+          if (/\/(react-markdown|remark-gfm|remark-parse|remark-rehype|rehype-raw|unified|unist-util|vfile|micromark|mdast-util|hast-util|decode-named-character-reference|character-entities|property-information|space-separated-tokens|comma-separated-tokens|html-url-attributes|ccount|escape-string-regexp|bail|devlop|is-plain-obj|trim-lines|trough|zwitch|longest-streak|markdown-table|web-namespaces|html-void-elements|inline-style-parser|style-to-object)\//.test(path)) return 'markdown'
+          if (path.includes('/src/plc/architecture-data.json')) return 'plc-architecture-core'
+          if (path.includes('/src/plc/architecture-nodes-a.json')) return 'plc-architecture-nodes-a'
+          if (path.includes('/src/plc/architecture-nodes-b.json')) return 'plc-architecture-nodes-b'
           return undefined
         },
       },
