@@ -91,7 +91,7 @@
 .primary-nav {
   display: grid;
   min-width: 0;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
 .nav-toggle { display: none; }
@@ -492,6 +492,20 @@
   border-bottom: 1.5px solid currentColor;
   color: var(--accent, var(--signal));
 }
+
+.detail-learning-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid currentColor;
+  color: var(--accent, var(--signal));
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.detail-learning-link:hover span { transform: translateX(3px); }
+.detail-learning-link span { transition: transform 180ms var(--motion-ease-enter); }
 
 .tag-row {
   display: flex;

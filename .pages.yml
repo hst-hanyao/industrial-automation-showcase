@@ -1,0 +1,180 @@
+media:
+  input: public/images/notes
+  output: /images/notes
+
+content:
+  - name: hmi
+    label: HMI 学习笔记
+    type: collection
+    path: src/content/notes/hmi
+    format: yaml-frontmatter
+    subfolders: false
+    filename:
+      template: '{fields.date}-{primary}.md'
+      field: create
+    view:
+      fields: [title, date, summary]
+      default: { sort: date, order: desc }
+    fields:
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: date
+        label: 发布日期
+        type: date
+        required: true
+        description: 文件名日期必须与此日期一致，格式为 YYYY-MM-DD。
+      - name: summary
+        label: 摘要
+        type: text
+        required: true
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+      - name: relatedSkill
+        label: 关联能力
+        type: string
+      - name: draft
+        label: 草稿
+        type: boolean
+        default: false
+        description: 开启后文章不出现在公开列表，正文也不会进入构建产物。
+      - name: body
+        label: 正文
+        type: rich-text
+        required: true
+
+  - name: plc
+    label: PLC 学习笔记
+    type: collection
+    path: src/content/notes/plc
+    format: yaml-frontmatter
+    subfolders: false
+    filename:
+      template: '{fields.date}-{primary}.md'
+      field: create
+    view:
+      fields: [title, date, summary]
+      default: { sort: date, order: desc }
+    fields:
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: date
+        label: 发布日期
+        type: date
+        required: true
+        description: 文件名日期必须与此日期一致，格式为 YYYY-MM-DD。
+      - name: summary
+        label: 摘要
+        type: text
+        required: true
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+      - name: relatedSkill
+        label: 关联能力
+        type: string
+      - name: draft
+        label: 草稿
+        type: boolean
+        default: false
+        description: 开启后文章不出现在公开列表，正文也不会进入构建产物。
+      - name: body
+        label: 正文
+        type: rich-text
+        required: true
+
+  - name: motion
+    label: 运动控制学习笔记
+    type: collection
+    path: src/content/notes/motion
+    format: yaml-frontmatter
+    subfolders: false
+    filename:
+      template: '{fields.date}-{primary}.md'
+      field: create
+    view:
+      fields: [title, date, summary]
+      default: { sort: date, order: desc }
+    fields:
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: date
+        label: 发布日期
+        type: date
+        required: true
+        description: 文件名日期必须与此日期一致，格式为 YYYY-MM-DD。
+      - name: summary
+        label: 摘要
+        type: text
+        required: true
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+      - name: relatedSkill
+        label: 关联能力
+        type: string
+      - name: draft
+        label: 草稿
+        type: boolean
+        default: false
+        description: 开启后文章不出现在公开列表，正文也不会进入构建产物。
+      - name: body
+        label: 正文
+        type: rich-text
+        required: true
+
+  - name: vision
+    label: 机器视觉学习笔记
+    type: collection
+    path: src/content/notes/vision
+    format: yaml-frontmatter
+    subfolders: false
+    filename:
+      template: '{fields.date}-{primary}.md'
+      field: create
+    view:
+      fields: [title, date, summary]
+      default: { sort: date, order: desc }
+    fields:
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: date
+        label: 发布日期
+        type: date
+        required: true
+        description: 文件名日期必须与此日期一致，格式为 YYYY-MM-DD。
+      - name: summary
+        label: 摘要
+        type: text
+        required: true
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+      - name: relatedSkill
+        label: 关联能力
+        type: string
+      - name: draft
+        label: 草稿
+        type: boolean
+        default: false
+        description: 开启后文章不出现在公开列表，正文也不会进入构建产物。
+      - name: body
+        label: 正文
+        type: rich-text
+        required: true
+
+settings:
+  content:
+    merge: true

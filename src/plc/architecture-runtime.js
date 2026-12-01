@@ -1,6 +1,10 @@
-import architectureData from './architecture-data.json';
+import architectureCore from './architecture-data.json';
+import architectureNodesA from './architecture-nodes-a.json';
+import architectureNodesB from './architecture-nodes-b.json';
 import * as Documents from './document-editor.js';
 import { createDraftStorage } from './draft-storage.js';
+
+const architectureData = { ...architectureCore, nodes: [...architectureNodesA, ...architectureNodesB] };
 
 let pendingDraft;
 

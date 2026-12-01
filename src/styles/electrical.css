@@ -1,0 +1,82 @@
+.electrical-page {
+  --note-accent: var(--cyan);
+  width: min(1320px, calc(100% - var(--page-gutter) * 2));
+  min-height: 70vh;
+  margin-inline: auto;
+  padding-block: clamp(42px, 6vw, 84px) 96px;
+}
+
+.electrical-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(28px, 6vw, 88px);
+  align-items: center;
+  padding-bottom: clamp(38px, 5vw, 64px);
+}
+
+.electrical-hero h1 {
+  margin-top: 14px;
+  font-size: clamp(2.3rem, 5.5vw, 5rem);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+}
+
+.electrical-hero__lead {
+  max-width: 780px;
+  margin-top: 22px;
+  color: var(--bone-muted);
+  font-size: clamp(1rem, 1.5vw, 1.16rem);
+  line-height: 1.9;
+}
+
+.electrical-disclaimer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  padding: 18px 22px;
+  border: 1px solid color-mix(in srgb, var(--note-accent) 24%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--note-accent) 5%, var(--ink-raised));
+}
+.electrical-disclaimer strong { color: var(--note-accent); font-size: 0.88rem; white-space: nowrap; }
+.electrical-disclaimer p { color: var(--bone-muted); font-size: 0.88rem; line-height: 1.75; }
+
+.electrical-section { padding-top: clamp(48px, 6vw, 76px); }
+.electrical-section__header h2 { margin-top: 8px; font-size: clamp(1.6rem, 3vw, 2.5rem); letter-spacing: -0.035em; }
+.electrical-section__header > p { max-width: 440px; color: var(--bone-muted); font-size: 0.9rem; text-align: right; }
+
+.electrical-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.electrical-step { padding: clamp(22px, 3vw, 30px); border: 1px solid var(--line-strong); border-radius: 14px; background: var(--ink-raised); }
+.electrical-step > span { color: var(--note-accent); font-family: "Cascadia Code", Consolas, monospace; font-size: 0.8rem; font-weight: 800; }
+.electrical-step h3 { margin-top: 18px; font-size: 1.3rem; }
+.electrical-step > p { margin-top: 10px; color: var(--bone-muted); line-height: 1.75; }
+.electrical-step ul { display: grid; gap: 8px; margin: 18px 0 0; padding: 18px 0 0; border-top: 1px solid var(--line); list-style: none; }
+.electrical-step li { position: relative; padding-left: 18px; color: var(--bone-muted); font-size: 0.9rem; }
+.electrical-step li::before { position: absolute; top: 0.72em; left: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--note-accent); content: ""; }
+
+.electrical-checks { display: grid; gap: 12px; }
+.electrical-checks details { border: 1px solid var(--line-strong); border-radius: 12px; background: var(--ink-raised); overflow: hidden; }
+.electrical-checks summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 66px; padding: 16px 22px; cursor: pointer; font-weight: 700; list-style: none; }
+.electrical-checks summary::-webkit-details-marker { display: none; }
+.electrical-checks summary span { color: var(--note-accent); font-family: "Cascadia Code", Consolas, monospace; font-size: 0.78rem; }
+.electrical-checks summary i { color: var(--note-accent); font-style: normal; font-size: 1.2rem; transition: transform 180ms; }
+.electrical-checks details[open] summary i { transform: rotate(45deg); }
+.electrical-checks ul { display: grid; gap: 10px; margin: 0; padding: 0 22px 22px 58px; color: var(--bone-muted); }
+.electrical-checks li + li { margin-top: 2px; }
+
+.electrical-record { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.electrical-record > div { display: flex; gap: 12px; align-items: center; min-height: 54px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--ink-raised); font-size: 0.9rem; }
+.electrical-record span { color: var(--note-accent); font-size: 1.1rem; }
+
+@media (max-width: 768px) {
+  .electrical-page { width: min(100% - var(--page-gutter), 1320px); padding-block: 32px 64px; }
+  .electrical-hero { grid-template-columns: minmax(0, 1fr); }
+  .electrical-hero__index { display: none; }
+  .electrical-disclaimer { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .electrical-section__header { align-items: start; flex-direction: column; gap: 10px; }
+  .electrical-section__header > p { text-align: left; }
+  .electrical-steps,
+  .electrical-record { grid-template-columns: minmax(0, 1fr); }
+  .electrical-checks summary { padding-inline: 16px; }
+  .electrical-checks ul { padding-left: 46px; }
+}

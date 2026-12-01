@@ -3,7 +3,7 @@ import type { CapabilityId } from './data/capabilities'
 
 type PageModule = { default: ComponentType }
 type PageLoader = () => Promise<PageModule>
-type PageKey = 'home' | 'plcCase' | 'cases' | CapabilityId
+type PageKey = 'home' | 'plcCase' | 'cases' | 'learn' | 'learnModule' | 'learnArticle' | 'electrical' | CapabilityId
 
 export const routeLoaders = {
   home: () => import('./pages/HomePage'),
@@ -13,6 +13,10 @@ export const routeLoaders = {
   motion: () => import('./pages/MotionPage'),
   vision: () => import('./pages/VisionPage'),
   cases: () => import('./pages/CasesPage'),
+  learn: () => import('./pages/LearnOverviewPage'),
+  learnModule: () => import('./pages/LearnModulePage'),
+  learnArticle: () => import('./pages/LearnArticlePage'),
+  electrical: () => import('./pages/ElectricalPage'),
 } satisfies Record<PageKey, PageLoader>
 
 export const lazyPages: Record<
@@ -26,6 +30,10 @@ export const lazyPages: Record<
   motion: lazy(routeLoaders.motion),
   vision: lazy(routeLoaders.vision),
   cases: lazy(routeLoaders.cases),
+  learn: lazy(routeLoaders.learn),
+  learnModule: lazy(routeLoaders.learnModule),
+  learnArticle: lazy(routeLoaders.learnArticle),
+  electrical: lazy(routeLoaders.electrical),
 }
 
 export function preloadRoute(path: string): Promise<PageModule> | undefined {
@@ -36,5 +44,11 @@ export function preloadRoute(path: string): Promise<PageModule> | undefined {
   if (path === '/motion') return routeLoaders.motion()
   if (path === '/vision') return routeLoaders.vision()
   if (path === '/cases') return routeLoaders.cases()
+  if (path === '/learn') return routeLoaders.learn()
+  if (path.startsWith('/learn/')) {
+    const segments = path.split('/').filter(Boolean)
+    return segments.length === 3 ? routeLoaders.learnArticle() : routeLoaders.learnModule()
+  }
+  if (path === '/electrical') return routeLoaders.electrical()
   return undefined
 }

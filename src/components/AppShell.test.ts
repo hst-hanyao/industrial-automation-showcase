@@ -12,6 +12,10 @@ vi.mock('../route-modules', () => ({
     motion: () => null,
     vision: () => null,
     cases: () => null,
+    learn: () => createElement('div', null, '学习记录测试页面'),
+    learnModule: () => createElement('div', null, '学习模块测试页面'),
+    learnArticle: () => createElement('div', null, '学习文章测试页面'),
+    electrical: () => createElement('div', null, '电气选型测试页面'),
   },
   preloadRoute: () => undefined,
 }))
@@ -33,8 +37,21 @@ describe('homepage layout', () => {
     expect(html).toContain('能力图谱测试页面')
     expect(html).not.toContain('PLC架构测试页面')
     expect(html).toContain('site-header')
+    expect(html).toContain('学习笔记')
+    expect(html).toContain('电气选型')
     expect(html).toContain('回到本页顶部')
     expect(html).toContain('网站备案信息')
+  })
+
+  it('puts learning notes first and electrical selection second in the main navigation', () => {
+    const html = renderRoute('/')
+    const nav = html.match(/<nav[^>]*class="primary-nav"[\s\S]*?<\/nav>/)?.[0] ?? ''
+    const learningIndex = nav.indexOf('学习笔记')
+    const electricalIndex = nav.indexOf('电气选型')
+    const hmiIndex = nav.indexOf('上位机')
+    expect(learningIndex).toBeGreaterThanOrEqual(0)
+    expect(electricalIndex).toBeGreaterThan(learningIndex)
+    expect(hmiIndex).toBeGreaterThan(electricalIndex)
   })
 
   it('keeps the separate capability map route and navigation', () => {
@@ -45,7 +62,7 @@ describe('homepage layout', () => {
   })
 
   it('keeps full navigation on every capability route', () => {
-    const routes = ['/hmi', '/plc', '/plc/case', '/motion', '/vision', '/cases']
+    const routes = ['/hmi', '/plc', '/plc/case', '/motion', '/vision', '/cases', '/learn', '/learn/plc', '/learn/plc/example', '/electrical']
     for (const path of routes) {
       const html = renderRoute(path)
       expect(html).toContain('site-header')
@@ -58,6 +75,13 @@ describe('homepage layout', () => {
     const html = renderRoute('/plc')
     expect(html).toContain('PLC架构测试页面')
     expect(html).toContain('site-header')
+  })
+
+  it('renders the new learning and electrical routes', () => {
+    expect(renderRoute('/learn')).toContain('学习记录测试页面')
+    expect(renderRoute('/learn/plc')).toContain('学习模块测试页面')
+    expect(renderRoute('/learn/plc/example')).toContain('学习文章测试页面')
+    expect(renderRoute('/electrical')).toContain('电气选型测试页面')
   })
 })
 

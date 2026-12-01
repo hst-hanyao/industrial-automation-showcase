@@ -16,6 +16,10 @@ const {
   motion: MotionPage,
   vision: VisionPage,
   cases: CasesPage,
+  learn: LearnOverviewPage,
+  learnModule: LearnModulePage,
+  learnArticle: LearnArticlePage,
+  electrical: ElectricalPage,
 } = lazyPages
 
 function LoadingRoute() {
@@ -46,6 +50,10 @@ export function AppShell() {
             <Route path="/motion" element={<MotionPage />} />
             <Route path="/vision" element={<VisionPage />} />
             <Route path="/cases" element={<CasesPage />} />
+            <Route path="/learn" element={<LearnOverviewPage />} />
+            <Route path="/learn/:moduleId" element={<LearnModulePage />} />
+            <Route path="/learn/:moduleId/:slug" element={<LearnArticlePage />} />
+            <Route path="/electrical" element={<ElectricalPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

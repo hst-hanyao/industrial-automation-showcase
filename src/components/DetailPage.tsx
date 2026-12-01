@@ -10,6 +10,7 @@ import { useMotionMode } from '../features/motion/useMotionMode'
 import { useScrollChoreography } from '../features/motion/useScrollChoreography'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { gsap, useGSAP } from '../lib/gsap'
+import { getPublishedNoteCount } from '../lib/notes/catalog'
 import { CapabilityLink } from './CapabilityLink'
 import { IntentLink } from './IntentLink'
 import { MediaFrame } from './MediaFrame'
@@ -84,6 +85,9 @@ export function DetailPage({ capability, heroVisual, heroLayout = 'default', aft
           <div className="tag-row" data-detail-intro>
             {capability.tags.map((tag) => <span key={tag} translate="no">{tag}</span>)}
           </div>
+          <IntentLink to={`/learn/${capability.id}`} className="detail-learning-link" data-detail-intro>
+            学习记录（{getPublishedNoteCount(capability.id)} 篇）<span aria-hidden="true">↗</span>
+          </IntentLink>
         </div>
 
         <div className="detail-hero__visual" data-detail-intro>

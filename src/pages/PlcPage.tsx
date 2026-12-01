@@ -7,6 +7,7 @@ import { MOTION } from '../features/motion/motion-tokens'
 import { useMotionMode } from '../features/motion/useMotionMode'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { gsap, useGSAP } from '../lib/gsap'
+import { getPublishedNoteCount } from '../lib/notes/catalog'
 import { mountArchitecture } from '../plc/architecture-runtime'
 import architectureMarkup from '../plc/architecture.html?raw'
 import '../plc/architecture.css'
@@ -103,6 +104,9 @@ export default function PlcPage() {
           <div className="tag-row" data-detail-intro>
             {['TwinCAT', 'IEC 61131-3', 'PackML'].map((tag) => <span key={tag} translate="no">{tag}</span>)}
           </div>
+          <Link to="/learn/plc" className="detail-learning-link" data-detail-intro>
+            学习记录（{getPublishedNoteCount('plc')} 篇）<span aria-hidden="true">↗</span>
+          </Link>
         </div>
         <div className="detail-hero__visual hmi-explorer plc-explorer" data-detail-intro>
           <div className="hmi-explorer__toolbar">

@@ -32,6 +32,15 @@
 - 上位机页提供六组架构总览、完整架构、四条真实调用链、源码预览及五张真实界面截图。源码快照日期为 2026-10-04；首页概念插画标注为 AI 生成。
 - 公共页脚保留 ICP 与公安备案号码、查询链接及原始公安图标；页面可访问不代表已独立核实官方备案查询结果。
 
+## 四模块学习记录与电气选型
+
+- `#/learn` 是学习记录总览，`#/learn/hmi`、`#/learn/plc`、`#/learn/motion`、`#/learn/vision` 是模块列表，文章地址为 `#/learn/<moduleId>/<slug>`；`#/electrical` 展示电气选型与制图方法。主导航和四个能力详情页均提供入口，已发布数量不包含草稿。
+- Markdown 文件位于 `src/content/notes/{hmi,plc,motion,vision}/`。文件名必须为 `YYYY-MM-DD-[a-z0-9-]+.md`，frontmatter 的 `date` 必须与文件名日期一致。必填字段为 `title`、`date`、`summary`；`tags` 使用 YAML 数组，`relatedSkill` 可选，`draft` 默认为 `false`。
+- 元信息在首屏建立索引，正文按文章懒加载。`draft: true` 的文章在构建阶段被替换为空正文，且不进入公开列表；不要用运行时隐藏代替草稿隔离。
+- 笔记图片放在 `public/images/notes/`，正文使用 `/images/notes/example.png`。渲染器会按当前站点根路径、Pages 子路径和独立入口重写图片地址。该目录不要放 SVG、视频或本地备份。
+
+根目录 `.pages.yml` 已配置四个模块的 Pages CMS collection。发布流程：登录 Pages CMS 并打开本仓库 → 选择模块 → 新建文章 → 填写标题、日期、摘要、标签和正文 → 上传图片 → 在文件名输入框填写 `YYYY-MM-DD-english-slug.md`（日期与 frontmatter 一致，slug 使用英文小写和连字符）→ 保存到目标分支 → 等待 CI → 线上核验。配置使用 `settings.content.merge: true` 保留未声明字段；托管版实际保存格式仍需在获得仓库授权后按一次真实提交验证。
+
 ## 三维拉弯机
 
 页头「3D 演示」菜单可选择「晶圆电镀工艺」或「三维拉弯机」。拉弯机子页面位于 `/stretch-bender/`，按提供的设备图片近似重建；图片姿态为全部十六轴的零位。左右各八轴可用数值与滑块独立设置，单轴、单侧与整机归零，以及完整姿态 JSON 保存和载入均在页面内完成。
@@ -59,9 +68,9 @@ npm run build
 
 ## 发布
 
-历史记录显示 GitHub Pages 于 2026-10-17 关闭；当前托管设置需在 GitHub 核实。[验证工作流](.github/workflows/validate.yml) 在推送 `main` 或手动触发时执行类型检查、Lint、测试和构建，不包含 Pages 部署步骤。生成的 `dist` 保留密码入口、HashRouter 和相对资源路径，可供其他静态托管使用。
+GitHub Pages 已启用 **GitHub Actions** 发布源。[部署工作流](.github/workflows/deploy.yml) 在推送 `main` 或手动触发时调用 [验证工作流](.github/workflows/validate.yml)，依次执行类型检查、Lint、测试和构建，上传 `dist` 后由 `actions/deploy-pages` 发布。验证与部署使用同一个构建产物，不在两个工作流中重复构建。
 
-停用前的 GitHub Pages 地址为 [工业自动化能力图谱](https://hst-hanyao.github.io/industrial-automation-showcase/) 和 [晶圆电镀工艺 3D 教学演示](https://hst-hanyao.github.io/industrial-automation-showcase/waferplt/)。关闭后，原站点及子页已实测返回 404；自定义域名或其他托管由项目所有者单独维护。
+Pages 地址为 [工业自动化能力图谱](https://hst-hanyao.github.io/industrial-automation-showcase/) 和 [晶圆电镀工艺 3D 教学演示](https://hst-hanyao.github.io/industrial-automation-showcase/waferplt/)。生成的 `dist` 保留密码入口、HashRouter 和相对资源路径；自定义域名或其他托管由项目所有者单独维护。
 
 此前的 7 份原始专利 PDF 与 15 张原始专利页图片已移出公开目录，历史备份位置见 `CHECKPOINT.md`。公开目录仅保留必要的文献号、出处文字、适用边界与第三方许可；本次不改写 Git 历史。
 

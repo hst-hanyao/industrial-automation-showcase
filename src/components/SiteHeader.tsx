@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { capabilities } from '../data/capabilities'
 import {
   CASES_NAV_ACCENT,
+  ELECTRICAL_NAV_ACCENT,
+  LEARN_NAV_ACCENT,
   QUICK_TOUR_LABEL,
   QUICK_TOUR_TITLE,
 } from '../data/site-config'
@@ -80,6 +82,26 @@ export function SiteHeader() {
         </button>
 
         <nav id={menuId} className="primary-nav" aria-label="能力详情">
+          <IntentNavLink
+            to="/learn"
+            className={({ isActive }) => `nav-domain nav-domain--learn${isActive ? ' is-active' : ''}`}
+            style={{
+              '--nav-accent': LEARN_NAV_ACCENT,
+            } as React.CSSProperties}
+            onClick={() => setMenuOpen(false)}
+          >
+            <b>学习笔记</b>
+          </IntentNavLink>
+          <IntentNavLink
+            to="/electrical"
+            className={({ isActive }) => `nav-domain nav-domain--electrical${isActive ? ' is-active' : ''}`}
+            style={{
+              '--nav-accent': ELECTRICAL_NAV_ACCENT,
+            } as React.CSSProperties}
+            onClick={() => setMenuOpen(false)}
+          >
+            <b>电气选型</b>
+          </IntentNavLink>
           {capabilities.map((capability) => (
             <CapabilityLink
               key={capability.id}
