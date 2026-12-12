@@ -15,7 +15,7 @@ if (!password) {
 const output = '.artifacts/preview'
 const sizes = [[2560, 1440], [1440, 900], [1280, 800], [1024, 768], [768, 1024], [390, 844], [320, 720]]
 // Visit vision before HMI to catch accidental dependencies on lazy-loaded HMI styles.
-const pages = ['/', '/vision', '/lab', '/lab/gesture', '/hmi', '/plc', '/cases', '/electrical', '/learn']
+const pages = ['/', '/vision', '/lab', '/lab/gesture', '/lab/projects', '/hmi', '/plc', '/cases', '/electrical', '/learn']
 const failures = []
 
 async function check(page, width) {
@@ -58,7 +58,35 @@ async function check(page, width) {
       await page.locator('.vision-pipeline__step').nth(2).click()
       await page.locator('.vision-preview img[src$="halcon-offline-roi.png"]').waitFor()
     }
+    if (name === 'lab-projects') {
+      const tabs = page.locator('.projects-gallery nav button')
+      assert.equal(await tabs.count(), 8)
+      for (const tab of await tabs.all()) {
+        await tab.click()
+        const preview = page.locator('.projects-gallery .image-viewer__preview img')
+        await preview.evaluate(img => img.decode())
+        assert.equal(await tab.getAttribute('aria-pressed'), 'true')
+      }
+      await tabs.last().press('ArrowRight')
+      assert.equal(await tabs.first().getAttribute('aria-pressed'), 'true')
+      const trigger = page.locator('.projects-gallery .image-viewer__preview')
+      await trigger.click()
+      const dialog = page.locator('dialog.image-viewer[open]')
+      await dialog.waitFor()
+      assert.equal(await dialog.locator('img').evaluate(async img => {
+        await img.decode()
+        return img.naturalWidth
+      }), 2560)
+      await dialog.getByRole('button', {name: '适应窗口'}).click()
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'detached' })
+      assert(await trigger.evaluate(el => el === document.activeElement))
+      await page.locator('.projects-end a').click()
+      await page.locator('.lab-stack').waitFor()
+    }
     if (name === 'lab') {
+      await page.locator('main a[href="#/lab/projects"]').click()
+      await page.locator('.projects-head a').click()
       await page.locator('main a[href="#/lab/gesture"]').click()
       await page.locator('.hand-screen').waitFor()
     }

@@ -17,6 +17,7 @@ const {
   motion: MotionPage,
   vision: VisionPage,
   lab: LabPage,
+  projects: ProjectsPage,
   gesture: GesturePage,
   cases: CasesPage,
   learn: LearnOverviewPage,
@@ -53,6 +54,7 @@ export function AppShell() {
             <Route path="/plc/case" element={<PlcCasePage />} />
             <Route path="/motion" element={<MotionPage />} />
             <Route path="/lab" element={<LabPage />} />
+            <Route path="/lab/projects" element={<ProjectsPage />} />
             <Route path="/lab/gesture" element={<GesturePage />} />
             <Route path="/vision/gesture" element={
               <Navigate replace to={{ pathname: '/lab/gesture', search: location.search, hash: location.hash }} />

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { MediaAsset } from '../data/capabilities'
 import { getMediaUrl } from '../lib/media'
 import { SafeImage } from './SafeImage'
@@ -7,6 +7,7 @@ import '../styles/image-viewer.css'
 interface ImageViewerProps {
   readonly media: MediaAsset
   readonly description?: string
+  readonly children?: ReactNode
 }
 
 interface ViewerOrigin {
@@ -22,7 +23,7 @@ function restoreOrigin(origin: ViewerOrigin) {
   if (origin.trigger.isConnected) origin.trigger.focus({ preventScroll: true })
 }
 
-export function ImageViewer({ media, description }: ImageViewerProps) {
+export function ImageViewer({ media, description, children }: ImageViewerProps) {
   const [naturalSize, setNaturalSize] = useState(true)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const canvasRef = useRef<HTMLDivElement>(null)
@@ -67,9 +68,9 @@ export function ImageViewer({ media, description }: ImageViewerProps) {
 
   return (
     <>
-      <button type="button" className="image-viewer__trigger" onClick={(event) => openImage(event.currentTarget)}
+      <button type="button" className={children ? 'image-viewer__preview' : 'image-viewer__trigger'} onClick={(event) => openImage(event.currentTarget)}
         aria-label={`查看原尺寸：${media.caption}`}>
-        查看原尺寸 <span aria-hidden="true">↗</span>
+        {children ?? <>查看原尺寸 <span aria-hidden="true">↗</span></>}
       </button>
       <dialog ref={dialogRef} className="image-viewer" aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined} onClose={onClose}
@@ -88,7 +89,7 @@ export function ImageViewer({ media, description }: ImageViewerProps) {
         <div ref={canvasRef} className={`image-viewer__canvas${naturalSize ? '' : ' is-fit'}`} tabIndex={0}
           role="region" aria-label="图片滚动区域"
           style={{ '--image-width': `${media.width}px`, '--image-height': `${media.height}px` } as CSSProperties}>
-          <SafeImage src={getMediaUrl(media.file)} alt={media.alt} width={media.width} height={media.height} decoding="async" />
+          <SafeImage loading="lazy" src={getMediaUrl(media.file)} alt={media.alt} width={media.width} height={media.height} decoding="async" />
         </div>
         {description ? <p id={descriptionId} className="image-viewer__note">{description}</p> : null}
       </dialog>

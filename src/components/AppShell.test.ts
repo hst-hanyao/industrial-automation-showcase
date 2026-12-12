@@ -12,6 +12,7 @@ vi.mock('../route-modules', () => ({
     motion: () => null,
     vision: () => null,
     lab: () => createElement('div', null, '实验室测试页面'),
+    projects: () => createElement('div', null, '项目管理测试页面'),
     gesture: () => createElement('div', null, '手势识别测试页面'),
     cases: () => null,
     learn: () => createElement('div', null, '学习记录测试页面'),
@@ -63,13 +64,19 @@ describe('homepage layout', () => {
   })
 
   it('keeps full navigation on every capability route', () => {
-    const routes = ['/hmi', '/plc', '/plc/case', '/motion', '/vision', '/lab', '/lab/gesture', '/cases', '/learn', '/learn/plc', '/learn/plc/example', '/electrical']
+    const routes = ['/hmi', '/plc', '/plc/case', '/motion', '/vision', '/lab', '/lab/gesture', '/lab/projects', '/cases', '/learn', '/learn/plc', '/learn/plc/example', '/electrical']
     for (const path of routes) {
       const html = renderRoute(path)
       expect(html).toContain('site-header')
       expect(html).toContain('回到本页顶部')
       expect(html).toContain('网站备案信息')
     }
+  })
+
+  it('keeps project screenshots inside the lab', () => {
+    const html = renderRoute('/lab/projects')
+    expect(html).toContain('项目管理测试页面')
+    expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*>探索实验室<\/a>/)
   })
 
   it('highlights the lab when viewing a gesture experiment', () => {

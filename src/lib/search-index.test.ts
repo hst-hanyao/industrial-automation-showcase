@@ -17,6 +17,7 @@ describe('site search', () => {
     for (const term of ['YOLO26s', '手势识别', '手指数量', '关键点']) {
       expect(searchSite(term)).toContainEqual(expect.objectContaining({ to: '/lab/gesture', group: '探索实验室' }))
     }
+    expect(searchSite('项目管理')[0]).toMatchObject({ to: '/lab/projects', group: '探索实验室' })
     expect(searchSite('电气图纸')[0]).toMatchObject({ title: '电气设计', to: '/electrical' })
     expect(searchSite('逐线追溯')[0]?.to).toBe('/electrical?section=wiring-trace')
     expect(searchSite('电气选型')).toEqual([])

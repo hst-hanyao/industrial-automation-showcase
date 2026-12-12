@@ -90,7 +90,7 @@ export function ExploreMore() {
     {[...primaryPages.filter(page => page.to !== '/lab'), ...demos].map(item => <TourLink key={item.to} title={item.title} to={item.to} />)}
     <IntentLink className="home-lab" to="/lab">
       <GesturePhoto file="gesture-three.webp" alt="" thumbnail />
-      <span>探索实验室<small>试试手势识别与手指计数</small></span>
+      <span>探索实验室<small>手势识别 · 项目管理系统</small></span>
       <ArrowRight aria-hidden="true" />
     </IntentLink>
   </section>
