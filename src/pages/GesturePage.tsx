@@ -12,12 +12,16 @@ const chains = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [0, 9, 10, 11, 12], [0, 13, 14
 function HandView({ example }: { example: typeof examples[number] }) {
   const [view, setView] = useState<typeof views[number]>('叠加')
   const [failedPhoto, setFailedPhoto] = useState<string>()
-  const { prediction: [actual], points, photo } = example
+  const [showPrediction, setShowPrediction] = useState(false)
+  const { prediction: [actual], photo, reference } = example
+  const useReference = reference && !showPrediction
+  const points = useReference ? reference : example.points
+  const layer = useReference ? '人工参考' : reference ? '原始预测' : '21 个关键点'
   const hasPhoto = failedPhoto !== photo
   const overlay = hasPhoto && view === '叠加'
   return <section className="hand-scope" aria-label="样本画面">
     <div className="hand-tools">
-      <span><ScanLine size={17} />{hasPhoto && view === '实拍' ? '手部实拍' : '21 个关键点'}</span>
+      <span><ScanLine size={17} />{hasPhoto && view === '实拍' ? '手部实拍' : layer}</span>
       {hasPhoto && <div role="group" aria-label="切换画面">
         {views.map(name => <button key={name} type="button" aria-pressed={view === name}
           onClick={() => setView(name)}>{name}</button>)}
@@ -27,7 +31,7 @@ function HandView({ example }: { example: typeof examples[number] }) {
       {hasPhoto && view !== '骨架' && <img src={getMediaUrl(photo)} alt={gestureNames[actual] + '实拍，伸出 ' + fingerCounts[actual] + ' 根手指'}
         width="704" height="768" className={overlay ? 'hand-dim' : undefined} onError={() => setFailedPhoto(photo)} />}
       {(!hasPhoto || view !== '实拍') && <svg viewBox="0 0 352 384" role="img"
-        aria-label={gestureNames[actual] + '样本的 21 个预测关键点，橙色为指尖'}>
+        aria-label={gestureNames[actual] + (useReference ? '人工参考骨架，遮挡处为估计位置' : '样本的 21 个预测关键点') + '，橙色为指尖'}>
         <g fill="none" stroke="#5df6ff" strokeWidth="3" strokeLinejoin="round">
           {chains.map(chain => <polyline key={chain[1]} points={chain.map(i => points[i]!.join(',')).join(' ')} />)}
         </g>
@@ -39,7 +43,11 @@ function HandView({ example }: { example: typeof examples[number] }) {
     </div>
     <div className="hand-caption">
       <span>实拍标注 <b>{gestureNames[actual]} · {fingerCounts[actual]} 根</b></span>
-      {(!hasPhoto || view !== '实拍') && <span className="hand-tip">指尖</span>}
+      {(!hasPhoto || view !== '实拍') && (reference
+        ? <button className="hand-compare" type="button" onClick={() => setShowPrediction(!showPrediction)}>
+            {showPrediction ? '查看人工参考' : '查看原始预测'}
+          </button>
+        : <span className="hand-tip">指尖</span>)}
     </div>
   </section>
 }
@@ -116,7 +124,7 @@ export default function GesturePage() {
       <details>
         <summary>查看识别方法与样本来源</summary>
         <p>YOLO26s 提取手腕、指关节和指尖位置。分类器从 21 个点提取 85 维特征，综合 5 个神经网络的结果，再按首选类别给出手指数。握拳记为 0，张掌记为 5，食指指向和点赞都记为 1。</p>
-        <p>206 张实拍按组内拍摄顺序划分，每组末尾留出一部分，共 57 张用于评估，其余 149 张用于训练手势分类器。上方每种手势各选一张实拍，在默认门槛下手势和数量都判对了。橙色点标出五个指尖，包含弯曲的手指。</p>
+        <p>206 张实拍按组内拍摄顺序划分，每组末尾留出一部分，共 57 张用于评估，其余 149 张用于训练手势分类器。上方每种手势各选一张实拍，在默认门槛下手势和数量都判对了。橙色点标出五个指尖，包含弯曲的手指。V 手势额外提供人工参考骨架，遮挡处为估计位置。所有分类结果都来自原始预测。</p>
         <p>滑块只改变已记录的单张预测是否输出。表内按相同门槛重新统计全部留出样本，未计入桌面程序的方向校验与多帧投票。页面无需摄像头。</p>
       </details>
     </section>

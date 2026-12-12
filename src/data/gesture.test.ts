@@ -16,6 +16,16 @@ describe('YOLO26s offline hand gesture evaluation', () => {
     expect(fingerCounts[1]).toBe(fingerCounts[6])
   })
 
+  it('keeps the two extended fingers of the V reference separate from the original prediction', () => {
+    const victory = examples[2]!
+    expect(victory.prediction).toBe(predictions[32])
+    expect(victory.reference).toHaveLength(21)
+    const tips = [4, 8, 12, 16, 20]
+    // In this crop the two raised fingers end above the palm, at y < 150.
+    expect(tips.filter(i => victory.reference![i]![1] < 150)).toEqual([8, 12])
+    expect(tips.filter(i => victory.points[i]![1] < 150)).toEqual([8, 12, 16])
+  })
+
   it('distinguishes finger counts from gesture labels and withheld answers', () => {
     expect(summarize(defaultGate)).toEqual({ accepted: 51, gestures: 49, fingers: 50, withheld: 6 })
     expect(summarize({ confidence: 60, margin: 15 })).toEqual({ accepted: 49, gestures: 48, fingers: 49, withheld: 8 })

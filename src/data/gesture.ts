@@ -74,6 +74,7 @@ interface GestureExample {
   photo: string
   hint: string
   points: readonly Point[]
+  reference?: readonly Point[]
 }
 
 export const examples: readonly GestureExample[] = [
@@ -92,7 +93,15 @@ export const examples: readonly GestureExample[] = [
   {
     prediction: predictions[32]!, // V 手势
     photo: 'gesture-victory.webp',
-    hint: '实拍中食指和中指分开，识别为 V 手势、2 根。切换叠加视图，可以看到部分预测点仍偏离指尖。',
+    hint: '食指和中指伸出，无名指收在拇指下。分类器判对了 V 手势和数量，但原始骨架误把无名指画直了。人工参考仅供对照，不参与评分。',
+    // Photo-based illustration, including estimated positions of occluded joints.
+    reference: [
+      [93, 327], [102, 276], [135, 241], [185, 236], [228, 237],
+      [141, 170], [166, 121], [184, 86], [197, 55],
+      [178, 187], [218, 150], [242, 116], [262, 96],
+      [186, 222], [212, 212], [192, 233], [168, 244],
+      [197, 255], [216, 251], [195, 270], [171, 280],
+    ],
     points: [[93.4, 327], [92.4, 283.5], [121.4, 240], [177.4, 236], [216.4, 244.6], [140.7, 178.7], [161.3, 124.5], [179.5, 89.8], [195.5, 61], [167.4, 195.6], [202.6, 145.7], [223, 115.7], [240.5, 89.1], [185.2, 221.7], [223.5, 184.7], [241.9, 157.6], [259.6, 133.4], [194.5, 256.1], [215.4, 237.7], [202.1, 248.7], [187.9, 262.4]],
   },
   {

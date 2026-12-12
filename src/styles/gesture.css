@@ -63,6 +63,14 @@
 .hand-screen svg g:first-child { filter: drop-shadow(0 0 5px #14e8ff); }
 .hand-screen .hand-dim { opacity: .8; }
 .hand-caption b { color: #fff; font-size: 16px; margin-left: 7px; }
+.hand-caption .hand-compare {
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: #87f6fe24;
+  color: #aefaff;
+}
+.hand-caption .hand-compare:hover { background: #87f6fe40; }
 .hand-tip::before { content: ""; width: 9px; height: 9px; background: #ffb34f; border-radius: 50%; }
 .hand-panel, .hand-audit {
   background: linear-gradient(125deg,#ffffffed,#f9fbffae); backdrop-filter: blur(21px) saturate(145%);

@@ -78,6 +78,13 @@ async function check(page, width) {
         assert.equal(await page.locator('.hand-answer h2').innerText(), await page.locator('.hand-caption b').innerText())
       }
       assert.equal(photos.size, 7)
+      await tabs.nth(2).click()
+      const layer = page.locator('.hand-tools > span')
+      assert.equal(await layer.innerText(), '人工参考')
+      await page.getByRole('button', { name: '查看原始预测' }).click()
+      assert.equal(await layer.innerText(), '原始预测')
+      await page.getByRole('button', { name: '查看人工参考' }).click()
+      assert.equal(await layer.innerText(), '人工参考')
     }
     if (name === 'electrical') {
       await page.locator('.electrical-trace__table button').last().click()
