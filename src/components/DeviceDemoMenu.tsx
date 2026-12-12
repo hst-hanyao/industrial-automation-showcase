@@ -1,4 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { ArrowUpRight, Box, ChevronDown } from 'lucide-react'
+import { demos } from '../data/navigation'
+import { siteAsset } from '../lib/media'
 
 interface DeviceDemoMenuProps {
   onOpen?: () => void
@@ -70,22 +73,19 @@ export function DeviceDemoMenu({ onOpen }: DeviceDemoMenuProps) {
           }
         }}
       >
-        <span>3D 演示</span>
-        <span className="device-demo-menu__chevron" aria-hidden="true">⌄</span>
+        <Box size={18} /><span>3D 演示</span>
+        <ChevronDown size={15} className="device-demo-menu__chevron" />
       </button>
       {open ? (
         <nav ref={panelRef} id={panelId} className="device-demo-menu__panel" aria-label="三维设备演示">
           <p className="device-demo-menu__heading">选择设备</p>
-          <a href={`${import.meta.env.BASE_URL}waferplt/`} onClick={() => setOpen(false)}>
-            <span className="device-demo-menu__number" aria-hidden="true">01</span>
-            <span><b>晶圆电镀工艺</b><small>工艺流程与设备模块</small></span>
-            <span className="device-demo-menu__arrow" aria-hidden="true">↗</span>
-          </a>
-          <a href={`${import.meta.env.BASE_URL}stretch-bender/`} onClick={() => setOpen(false)}>
-            <span className="device-demo-menu__number" aria-hidden="true">02</span>
-            <span><b>三维拉弯机</b><small>左右 16 轴独立调节</small></span>
-            <span className="device-demo-menu__arrow" aria-hidden="true">↗</span>
-          </a>
+          {demos.map((demo, index) => (
+            <a key={demo.to} href={siteAsset(demo.to)} onClick={() => setOpen(false)}>
+              <span className="device-demo-menu__number" aria-hidden="true">0{index + 1}</span>
+              <span><b>{demo.title}</b><small>{demo.keywords}</small></span>
+              <ArrowUpRight size={16} className="device-demo-menu__arrow" />
+            </a>
+          ))}
         </nav>
       ) : null}
     </div>

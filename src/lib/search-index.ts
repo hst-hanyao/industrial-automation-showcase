@@ -1,0 +1,54 @@
+import { engineeringCases } from '../data/engineering-cases'
+import { fieldPrinciples } from '../data/field-principles'
+import { demos, primaryPages } from '../data/navigation'
+import { getPublishedNotes } from './notes/catalog'
+import { getNoteModule } from './notes/types'
+
+export interface SearchHit {
+  title: string
+  to: string
+  group: string
+  keywords: string
+  external?: boolean
+}
+
+const notes = getPublishedNotes().map(note => ({
+  title: note.title,
+  group: '笔记 · ' + getNoteModule(note.moduleId).shortName,
+  to: '/learn/' + note.moduleId + '/' + note.slug,
+  keywords: [note.summary, ...note.tags].join(' '),
+}))
+const pages = primaryPages.map(page => ({ ...page, group: '页面' }))
+const entries: SearchHit[] = [
+  ...notes,
+  ...pages,
+  ...engineeringCases.map(item => ({
+    title: item.shortTitle, to: '/cases?case=' + item.id, group: '排查案例',
+    keywords: [item.title, item.category, item.summary, item.badge].join(' '),
+  })),
+  ...fieldPrinciples.map(item => ({
+    title: item.title, to: '/cases?section=principle-' + item.index,
+    group: '排查方法', keywords: item.badge + ' ' + item.summary,
+  })),
+  ...demos.map(item => ({ ...item, group: '3D 演示', external: true })),
+  { title: '运动控制与轴状态核对', to: '/motion', group: '工程能力', keywords: 'ZAux 插补 缓冲 停止 复位' },
+  { title: 'PLC 操作流程', to: '/plc?view=operations', group: 'PLC', keywords: '开阀 手动 控制' },
+  { title: 'PackML 状态机', to: '/plc?view=packml', group: 'PLC', keywords: '设备状态' },
+  { title: 'TwinCAT 多任务控制案例复盘', to: '/plc/case', group: 'PLC', keywords: '任务周期' },
+]
+
+function normalize(value: string) {
+  return value.toLowerCase().replace(/[\s-]/g, '')
+}
+
+export function searchSite(input: string): readonly SearchHit[] {
+  const query = normalize(input)
+  if (!query) return [...notes.slice(0, 5), ...pages]
+  const titles: SearchHit[] = []
+  const related: SearchHit[] = []
+  for (const item of entries) {
+    if (normalize(item.title).includes(query)) titles.push(item)
+    else if (normalize(item.group + ' ' + item.keywords).includes(query)) related.push(item)
+  }
+  return [...titles, ...related]
+}

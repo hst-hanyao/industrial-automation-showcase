@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest'
+import { getPublishedNotes, noteIndex } from './notes/catalog'
+import { searchSite } from './search-index'
+
+describe('site search', () => {
+  it('lists recent published notes, then the six primary destinations', () => {
+    expect(searchSite('  ').map(hit => hit.to)).toEqual([
+      ...getPublishedNotes().slice(0, 5).map(n => '/learn/' + n.moduleId + '/' + n.slug),
+      '/hmi', '/plc', '/vision', '/cases', '/electrical', '/learn',
+    ])
+    for (const note of noteIndex.filter(n => n.draft)) {
+      expect(searchSite(note.title).some(hit => hit.to.endsWith(note.slug))).toBe(false)
+    }
+  })
+
+  it('ranks titles first and links directly to a matching case or panel', () => {
+    expect(searchSite('pl c')[0]?.title).toContain('PLC')
+    expect(searchSite('rs 485')[0]?.to).toBe('/cases?case=case-03-rs485-differential-floating')
+    expect(searchSite('开阀')[0]?.to).toBe('/plc?view=operations')
+    expect(searchSite('手动 123xyz')).toEqual([])
+    expect(searchSite('3D').filter(item => item.external)).toHaveLength(2)
+  })
+})

@@ -18,14 +18,3 @@ export const ICP_QUERY_URL = 'https://beian.miit.gov.cn/'
 export const PUBLIC_SECURITY_FILING_NUMBER = '浙公网安备33020002001289号'
 export const PUBLIC_SECURITY_QUERY_URL = 'https://beian.mps.gov.cn/#/query/webSearch?code=33020002001289'
 export const PUBLIC_SECURITY_FILING_ICON = 'public-security-filing.png'
-
-/** 页头「问题排查」导航项的主题色。 */
-export const CASES_NAV_ACCENT = '#16a34a'
-
-/** 学习记录与电气选型导航项的主题色。 */
-export const LEARN_NAV_ACCENT = '#7c3aed'
-export const ELECTRICAL_NAV_ACCENT = '#0e7490'
-
-/** 「3 分钟精选导览」入口的可见文案与提示。 */
-export const QUICK_TOUR_TITLE = '打开 3 分钟精选导览'
-export const QUICK_TOUR_LABEL = '3分钟速览'

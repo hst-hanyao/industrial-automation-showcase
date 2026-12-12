@@ -1,147 +1,147 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { capabilities } from '../data/capabilities'
-import {
-  CASES_NAV_ACCENT,
-  ELECTRICAL_NAV_ACCENT,
-  LEARN_NAV_ACCENT,
-  QUICK_TOUR_LABEL,
-  QUICK_TOUR_TITLE,
-} from '../data/site-config'
-import { CapabilityLink } from './CapabilityLink'
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { Box, Menu, Search, X } from 'lucide-react'
+import { demos, primaryPages } from '../data/navigation'
+import { siteAsset } from '../lib/media'
 import { DeviceDemoMenu } from './DeviceDemoMenu'
-import { ExecutiveQuickTour } from './ExecutiveQuickTour'
 import { IntentLink, IntentNavLink } from './IntentLink'
+import '../styles/navigation.css'
+
+const CommandPalette = lazy(() => import('./CommandPalette'))
+
+function alignIndicator(nav: HTMLElement, link: HTMLElement | null) {
+  nav.style.setProperty('--nav-width', (link?.offsetWidth ?? 0) + 'px')
+  nav.style.setProperty('--nav-left', (link?.offsetLeft ?? 0) + 'px')
+}
+
+function restoreIndicator(nav: HTMLElement) {
+  alignIndicator(nav, nav.querySelector('[aria-current="page"]'))
+}
 
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [tourOpen, setTourOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const menuId = useId()
-  const toggleRef = useRef<HTMLButtonElement>(null)
+  const header = useRef<HTMLElement>(null)
+  const nav = useRef<HTMLElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const { pathname } = useLocation()
 
   useEffect(() => {
-    const closeMenu = () => setMenuOpen(false)
-    const desktop = window.matchMedia('(min-width: 768px)')
-    const onScroll = () => setScrolled(window.scrollY > 12)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('hashchange', closeMenu)
-    if (typeof desktop.addEventListener === 'function') {
-      desktop.addEventListener('change', closeMenu)
-    } else {
-      desktop.addListener(closeMenu)
+    const bar = header.current
+    const links = nav.current
+    if (!bar || !links) return
+    let frame = 0
+    const measure = () => {
+      frame = 0
+      const range = document.documentElement.scrollHeight - window.innerHeight
+      const progress = range > 0 ? Math.min(1, Math.max(0, window.scrollY / range)) : 0
+      bar.toggleAttribute('data-island', window.scrollY > 24)
+      bar.style.setProperty('--read', String(progress))
     }
-    return () => {
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('hashchange', closeMenu)
-      if (typeof desktop.removeEventListener === 'function') {
-        desktop.removeEventListener('change', closeMenu)
-      } else {
-        desktop.removeListener(closeMenu)
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure)
+    }
+    const resize = () => {
+      restoreIndicator(links)
+      schedule()
+    }
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : undefined
+    observer?.observe(links)
+    observer?.observe(document.body)
+    const closeMenu = () => setMenuOpen(false)
+    const outside = (e: PointerEvent) => {
+      if (e.target instanceof Node && !bar.contains(e.target)) closeMenu()
+    }
+    const shortcut = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.altKey || e.shiftKey) return
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        if (document.querySelector('dialog[open]')) return
+        e.preventDefault()
+        closeMenu()
+        setSearchOpen(true)
       }
+    }
+    const desktop = window.matchMedia?.('(min-width: 900px)')
+    desktop?.addEventListener?.('change', closeMenu)
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', resize)
+    window.addEventListener('hashchange', closeMenu)
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', shortcut)
+    resize()
+    return () => {
+      observer?.disconnect()
+      cancelAnimationFrame(frame)
+      desktop?.removeEventListener?.('change', closeMenu)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', resize)
+      window.removeEventListener('hashchange', closeMenu)
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', shortcut)
     }
   }, [])
 
+  useEffect(() => {
+    if (nav.current) restoreIndicator(nav.current)
+  }, [pathname])
+
   return (
     <>
-      <header
-        className={`site-header${scrolled ? ' is-scrolled' : ''}${menuOpen ? ' is-menu-open' : ''}`}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && menuOpen) {
-            event.preventDefault()
+      <header ref={header} className={'site-header' + (menuOpen ? ' is-menu-open' : '')}
+        onKeyDown={e => {
+          if (e.key === 'Escape' && menuOpen) {
             setMenuOpen(false)
-            toggleRef.current?.focus()
+            toggle.current?.focus()
           }
         }}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false)
+        onBlur={e => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setMenuOpen(false)
         }}
       >
-        <IntentLink to="/capabilities" className="brand-lockup" title="返回能力图谱">
-          <span className="brand-mark" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          <span>
-            <b>能力图谱</b>
-          </span>
+        <IntentLink to="/" className="brand-lockup" aria-label="能力图谱，返回首页" onClick={() => setMenuOpen(false)}>
+          <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
+          <b>能力图谱</b>
         </IntentLink>
-
-        <button
-          ref={toggleRef}
-          type="button"
-          className="nav-toggle"
-          aria-expanded={menuOpen}
-          aria-controls={menuId}
-          aria-label={menuOpen ? '关闭能力导航' : '展开能力导航'}
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <span aria-hidden="true">{menuOpen ? '×' : '☰'}</span>
-          <span>{menuOpen ? '关闭' : '导航'}</span>
+        <button ref={toggle} type="button" className="nav-toggle" aria-expanded={menuOpen} aria-controls={menuId}
+          aria-label={menuOpen ? '关闭能力导航' : '展开能力导航'} onClick={() => setMenuOpen(!menuOpen)}>
+          {menuOpen ? <X /> : <Menu />}
         </button>
-
-        <nav id={menuId} className="primary-nav" aria-label="能力详情">
-          <IntentNavLink
-            to="/learn"
-            className={({ isActive }) => `nav-domain nav-domain--learn${isActive ? ' is-active' : ''}`}
-            style={{
-              '--nav-accent': LEARN_NAV_ACCENT,
-            } as React.CSSProperties}
-            onClick={() => setMenuOpen(false)}
-          >
-            <b>学习笔记</b>
-          </IntentNavLink>
-          <IntentNavLink
-            to="/electrical"
-            className={({ isActive }) => `nav-domain nav-domain--electrical${isActive ? ' is-active' : ''}`}
-            style={{
-              '--nav-accent': ELECTRICAL_NAV_ACCENT,
-            } as React.CSSProperties}
-            onClick={() => setMenuOpen(false)}
-          >
-            <b>电气选型</b>
-          </IntentNavLink>
-          {capabilities.map((capability) => (
-            <CapabilityLink
-              key={capability.id}
-              capability={capability}
-              className="nav-domain"
-              highlightActive
-              style={{ '--nav-accent': capability.accent } as React.CSSProperties}
-              onClick={() => setMenuOpen(false)}
-            >
-              <b>{capability.shortName}</b>
-            </CapabilityLink>
+        <nav ref={nav} id={menuId} className="primary-nav" aria-label="能力详情"
+          onMouseLeave={e => restoreIndicator(e.currentTarget)}
+          onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) restoreIndicator(e.currentTarget) }}>
+          <span className="nav-indicator" aria-hidden="true" />
+          {['工程能力', '方法与笔记'].map((name, index) => (
+            <div role="group" aria-label={name} key={name} className="nav-group">
+              <span className="nav-caption" aria-hidden="true">{name}</span>
+              {(index === 0 ? primaryPages.slice(0, 4) : primaryPages.slice(4)).map(page => (
+                <IntentNavLink key={page.to} to={page.to} className="nav-domain"
+                  onClick={() => setMenuOpen(false)}
+                  onMouseEnter={e => nav.current && alignIndicator(nav.current, e.currentTarget)}
+                  onFocus={e => nav.current && alignIndicator(nav.current, e.currentTarget)}>
+                  {page.title}
+                </IntentNavLink>
+              ))}
+            </div>
           ))}
-          <IntentNavLink
-            to="/cases"
-            className={({ isActive }) => `nav-domain nav-domain--cases${isActive ? ' is-active' : ''}`}
-            style={{
-              '--nav-accent': CASES_NAV_ACCENT,
-            } as React.CSSProperties}
-            onClick={() => setMenuOpen(false)}
-          >
-            <b>问题排查</b>
-          </IntentNavLink>
+          <div role="group" aria-label="三维演示" className="nav-group nav-demos">
+            <span className="nav-caption" aria-hidden="true">3D 演示</span>
+            {demos.map(demo => <a key={demo.to} href={siteAsset(demo.to)}><Box size={16} />{demo.title}</a>)}
+          </div>
         </nav>
-
         <div className="header-actions">
-          <button
-            type="button"
-            className="tour-trigger-pill"
-            onClick={() => setTourOpen(true)}
-            title={QUICK_TOUR_TITLE}
-            aria-haspopup="dialog"
-            aria-expanded={tourOpen}
-          >
-            <span>★</span>{' '}{QUICK_TOUR_LABEL}
+          <button className="search-toggle" type="button" aria-haspopup="dialog" aria-expanded={searchOpen}
+            aria-label="搜索笔记与案例" aria-keyshortcuts="Control+k Meta+k" title="搜索笔记与案例 (Ctrl / ⌘ K)"
+            onClick={() => { setMenuOpen(false); setSearchOpen(true) }}>
+            <Search size={19} /><kbd>Ctrl K</kbd>
           </button>
           <DeviceDemoMenu onOpen={() => setMenuOpen(false)} />
         </div>
+        <span className="header-progress" aria-hidden="true" />
       </header>
-
-      <ExecutiveQuickTour isOpen={tourOpen} onClose={() => setTourOpen(false)} />
+      {searchOpen && <Suspense fallback={<span role="status" className="search-loading">正在加载搜索…</span>}>
+        <CommandPalette onClose={() => setSearchOpen(false)} />
+      </Suspense>}
     </>
   )
 }

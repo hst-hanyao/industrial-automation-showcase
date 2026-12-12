@@ -11,8 +11,8 @@ export const MOTION = {
   enter: 240,
   panelEnter: 260,
   staggerItem: 55,
-  press: 100,
-  exit: 150,
-  reveal: 450,
+  press: 90,
+  exit: 140,
+  reveal: 520,
   routeShutter: 500,
 } as const

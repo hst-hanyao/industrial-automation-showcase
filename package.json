@@ -11,7 +11,8 @@
     "lint": "eslint . --max-warnings 0",
     "test": "node scripts/run-tests.mjs",
     "build": "node scripts/build-stretch-bender.mjs && node scripts/check-teaching-publication.mjs --prepare && tsc -b && vite build && node scripts/check-teaching-publication.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:screens": "node scripts/check-screens.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

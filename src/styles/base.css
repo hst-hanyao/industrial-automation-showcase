@@ -1,35 +1,49 @@
 :root {
   color-scheme: light;
-  font-family: "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  font-family: system-ui, "PingFang SC", "Microsoft YaHei UI", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --ink: #ffffff;
-  --ink-raised: #f7f9fd;
-  --ink-panel: #edf2fa;
-  --bone: #0f172a;
-  --bone-muted: #52627a;
-  --line: rgba(37, 99, 235, 0.11);
-  --line-strong: rgba(46, 65, 94, 0.2);
+  --surface-canvas: #f7f9fc;
+  --surface-ceramic: #fff;
+  --surface-recess: #eef2f7;
+  --surface-aluminum: #e3e9f1;
+  --ink: var(--surface-canvas);
+  --ink-raised: var(--surface-ceramic);
+  --ink-panel: var(--surface-recess);
+  --bone: #0b1220;
+  --bone-secondary: #334155;
+  --bone-muted: #556479;
+  --line: rgba(15, 23, 42, .09);
+  --line-strong: rgba(15, 23, 42, .16);
+  --bevel: inset 0 1px 0 rgba(255, 255, 255, .95);
+  --recess: inset 0 1px 2px rgba(15, 23, 42, .08);
+  --shadow-island: 0 10px 32px -10px rgba(15, 23, 42, .18), var(--bevel);
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 18px;
+  --radius-xl: 28px;
+  --led: #f97316;
   --control-border: #6e819a;
   --signal: #2563eb;
   --signal-hover: #1d4ed8;
   --safety: #3b5998;
-  --cyan: #0e7490;
+  --cyan: #0891b2;
   --gold: #475569;
   --glass-bg: rgba(255, 255, 255, 0.84);
   --glass-border: rgba(255, 255, 255, 0.9);
   --shadow-soft: 0 12px 32px -8px rgba(15, 23, 42, 0.06), 0 2px 8px rgba(15, 23, 42, 0.03);
   --shadow-elevated: 0 24px 54px -12px rgba(15, 23, 42, 0.11), 0 4px 16px rgba(37, 99, 235, 0.06);
-  --header-height: 76px;
-  --page-gutter: clamp(28px, 5vw, 88px);
+  --header-height: 64px;
+  --page-gutter: max(5vw, (100vw - 1440px) / 2);
   /* Mirrors src/features/motion/motion-tokens.ts for CSS-driven transitions. */
   --motion-enter: 240ms;
-  --motion-press: 100ms;
-  --motion-exit: 150ms;
-  --motion-reveal: 450ms;
+  --motion-press: 90ms;
+  --motion-exit: 140ms;
+  --motion-route: 280ms;
+  --motion-reveal: 520ms;
   --motion-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --motion-ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --motion-ease-pop: cubic-bezier(0.34, 1.42, 0.64, 1);
   --motion-shift: 8px;
   background: var(--ink);
   color: var(--bone);
@@ -41,7 +55,6 @@
 
 html {
   background: var(--ink);
-  scroll-behavior: smooth;
 }
 
 body {
@@ -50,7 +63,8 @@ body {
   margin: 0;
   background: var(--ink);
   font-size: 16px;
-  line-height: 1.6;
+  line-height: 1.75;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -175,10 +189,13 @@ main {
   transform: translateY(0);
 }
 
-[tabindex="-1"]:focus {
+[tabindex="-1"]:focus-visible:not(h1) {
   outline: 2px solid var(--signal);
   outline-offset: -2px;
 }
+
+/* The route heading receives focus programmatically, outside the tab order. */
+h1[tabindex="-1"]:focus { outline: none; }
 
 .safe-image-fallback {
   display: flex;

@@ -1,4 +1,5 @@
-import { useState, type KeyboardEvent } from 'react'
+import type { KeyboardEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { engineeringCases, type TroubleshootingCase } from '../data/engineering-cases'
 
 interface EngineeringCasesProps {
@@ -6,7 +7,14 @@ interface EngineeringCasesProps {
 }
 
 export function EngineeringCases({ embedded = false }: EngineeringCasesProps) {
-  const [activeId, setActiveId] = useState<string>(engineeringCases[0]?.id ?? '')
+  const [params, setParams] = useSearchParams()
+  const activeId = params.get('case')
+  function setActiveId(id: string) {
+    const next = new URLSearchParams(params)
+    next.delete('section')
+    next.set('case', id)
+    setParams(next, { replace: true, preventScrollReset: true })
+  }
 
   const currentCase: TroubleshootingCase | undefined =
     engineeringCases.find((item) => item.id === activeId) ?? engineeringCases[0]
@@ -17,7 +25,7 @@ export function EngineeringCases({ embedded = false }: EngineeringCasesProps) {
     const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
     if (!keys.includes(event.key)) return
     event.preventDefault()
-    const index = engineeringCases.findIndex((item) => item.id === activeId)
+    const index = Math.max(0, engineeringCases.findIndex((item) => item.id === activeId))
     const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? engineeringCases.length - 1
       : (index + (event.key === 'ArrowRight' ? 1 : -1) + engineeringCases.length) % engineeringCases.length
     const next = engineeringCases[nextIndex]

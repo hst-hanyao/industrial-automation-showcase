@@ -43,15 +43,13 @@ describe('homepage layout', () => {
     expect(html).toContain('网站备案信息')
   })
 
-  it('puts learning notes first and electrical selection second in the main navigation', () => {
+  it('groups engineering pages before methods and notes', () => {
     const html = renderRoute('/')
     const nav = html.match(/<nav[^>]*class="primary-nav"[\s\S]*?<\/nav>/)?.[0] ?? ''
-    const learningIndex = nav.indexOf('学习笔记')
-    const electricalIndex = nav.indexOf('电气选型')
-    const hmiIndex = nav.indexOf('上位机')
-    expect(learningIndex).toBeGreaterThanOrEqual(0)
-    expect(electricalIndex).toBeGreaterThan(learningIndex)
-    expect(hmiIndex).toBeGreaterThan(electricalIndex)
+    expect(nav).toMatch(/上位机.*PLC.*机器视觉.*问题排查.*电气选型.*学习笔记/s)
+    expect(nav).not.toContain('运动控制')
+    expect(html).toContain('搜索笔记与案例')
+    expect(renderRoute('/plc/case')).toMatch(/<a[^>]*aria-current="page"[^>]*>PLC<\/a>/)
   })
 
   it('keeps the separate capability map route and navigation', () => {
