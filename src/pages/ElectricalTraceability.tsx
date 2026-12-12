@@ -166,7 +166,9 @@ export function ElectricalTraceability() {
             <span>查看脱敏 PDF（{diagrams.length + gallery.length} 页）</span><span aria-hidden="true">↗</span>
           </a>
         </div>
-        <p className="wire-result" aria-live="polite">{wire.wire} · {wire.from} → {wire.to}</p>
+        <p className="wire-result" aria-live="polite">{wire.wire} · {wire.from} → {wire.to}
+          <a href={assetBase + diagrams[active]!.image} target="_blank" rel="noreferrer">查看对应图纸 ↗</a>
+        </p>
         <DrawingGrid drawings={diagrams} active={active} select={select} width={1080} height={580} />
       </div>
 

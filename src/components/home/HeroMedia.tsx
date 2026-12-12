@@ -21,6 +21,7 @@ export function HeroMedia() {
   const [visible, setVisible] = useState(true)
   const [ready, setReady] = useState(false)
   const [waiting, setWaiting] = useState(false)
+  const [posterPending, setPosterPending] = useState(true)
   const [buffering, setBuffering] = useState(false)
   const [failed, setFailed] = useState(false)
   const [posterError, setPosterError] = useState(false)
@@ -57,17 +58,18 @@ export function HeroMedia() {
   }, [running, ready])
 
   useEffect(() => {
-    if (!waiting || failed || !running) return
+    if ((!posterPending && (!waiting || failed)) || !running) return
     const timer = window.setTimeout(() => setBuffering(true), 300)
     return () => window.clearTimeout(timer)
-  }, [waiting, failed, running])
+  }, [posterPending, waiting, failed, running])
 
   const richPoster = poster && !posterError
   return (
     <div ref={ref} className={'hero-art' + (richPoster ? '' : ' hero-art--fallback')} data-playing={running}
-      data-buffering={(running && waiting && buffering && !failed) || undefined}>
+      data-buffering={(running && buffering && (posterPending || (waiting && !failed))) || undefined}>
       <div className="hero-art__scene">
-        <img alt="晶圆搬运与电镀设备概念画面" fetchPriority="high" onError={() => setPosterError(true)}
+        <img alt="晶圆搬运与电镀设备概念画面" fetchPriority="high" onLoad={() => { setPosterPending(false); setBuffering(false) }}
+          onError={() => { setPosterError(true); setPosterPending(false) }}
           src={richPoster ? siteAsset(poster) : fallback} />
         {ready && !failed && mode === 'full' && <video ref={video} muted loop playsInline aria-hidden="true"
           onWaiting={() => setWaiting(true)} onPlaying={() => { setWaiting(false); setBuffering(false) }}

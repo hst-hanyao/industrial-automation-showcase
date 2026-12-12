@@ -290,7 +290,7 @@
 }
 
 .code-panel::after {
-  content: "SOURCE / IEC 61131-3 · C#";
+  content: "代码片段";
   position: absolute;
   top: 8px;
   right: 16px;
@@ -371,4 +371,40 @@
   .project-pagination button { min-height: 56px; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
   .project-pagination a:last-child, .project-pagination button:last-child, .project-pagination__home { text-align: left; }
   .project-pagination strong { font-size: 1rem; }
+}
+
+.detail-hero.detail-hero--architecture { min-height: 0; grid-template-columns: 32px minmax(0, 1fr); grid-template-rows: auto auto auto; gap: 20px; padding: 28px var(--page-gutter) 24px; background: radial-gradient(850px circle at 12% 10%, rgba(37, 99, 235, 0.055), transparent 60%), radial-gradient(800px circle at 88% 30%, rgba(8, 145, 178, 0.045), transparent 60%), #fff; overflow: visible; }
+.detail-hero--architecture::before { display: none; }
+.detail-hero--architecture .detail-hero__index { height: 96px; }
+.detail-hero--architecture .detail-hero__copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 28px;
+  align-items: start;
+}
+.detail-hero--architecture .detail-hero__copy > .eyebrow,
+.detail-hero--architecture .detail-hero__copy > h1,
+.detail-hero--architecture .detail-hero__copy > .detail-hero__lead {
+  grid-column: 1;
+}
+.detail-hero--architecture .detail-hero__copy h1 { margin: 8px 0 10px; font-size: clamp(30px, 3vw, 44px); letter-spacing: -.04em; line-height: 1.2; }
+.detail-hero--architecture .detail-hero__lead { max-width: 860px; font-size: 16px; line-height: 1.7; }
+.detail-hero--architecture .tag-row {
+  grid-column: 2;
+  grid-row: 1 / 4;
+  align-self: start;
+  max-width: 280px;
+  justify-content: flex-end;
+  margin-top: 4px;
+  font-size: 12px;
+}
+.detail-hero--architecture .detail-hero__visual, .detail-hero--architecture .evidence-legend { grid-column: 1 / -1; }
+.detail-hero--architecture .evidence-legend { padding-top: 14px; }
+@media (max-width: 1199px) {
+  .detail-hero--architecture .detail-hero__copy { grid-template-columns: minmax(0, 1fr); }
+  .detail-hero--architecture .tag-row { grid-column: 1; grid-row: auto; max-width: none; justify-content: flex-start; margin-top: 14px; }
+}
+@media (max-width: 768px) {
+  .detail-hero.detail-hero--architecture { grid-template-columns: minmax(0, 1fr); padding-top: 20px; gap: 16px; }
+  .detail-hero--architecture .detail-hero__index { display: none; }
 }

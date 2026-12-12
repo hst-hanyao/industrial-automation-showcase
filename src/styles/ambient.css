@@ -52,6 +52,10 @@
 }
 .hero-art[data-playing="false"]::before { animation-play-state: paused; }
 @keyframes hero-aurora { from { opacity: .42; background-position: 0 0; } to { opacity: .92; background-position: 100% 100%; } }
+.hero-art[data-playing="true"] .spectral-light { animation: spectrum-pass 7s ease-in-out infinite, sky-spectrum 30s linear infinite; }
+html:is([data-loading],:has([data-buffering])) .hero-art[data-playing="true"] .spectral-light {
+  animation-duration: 2.4s, 3.8s;
+}
 html:is([data-loading],:has(.route-loading, .search-loading, .plc-panel-loading, [data-buffering])) .ambient > div {
   animation: sky-storm 3.8s linear infinite;
 }

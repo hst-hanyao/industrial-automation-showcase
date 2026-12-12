@@ -14,7 +14,8 @@ if (!password) {
 }
 const output = '.artifacts/preview'
 const sizes = [[1440, 900], [1280, 800], [1024, 768], [768, 1024], [390, 844], [320, 720]]
-const pages = ['/', '/hmi', '/plc', '/vision', '/cases', '/electrical', '/learn']
+// Visit vision before HMI to catch accidental dependencies on lazy-loaded HMI styles.
+const pages = ['/', '/vision', '/hmi', '/plc', '/cases', '/electrical', '/learn']
 const failures = []
 
 async function check(page, width) {
@@ -47,8 +48,23 @@ async function check(page, width) {
     if (overflow) failures.push([width, path, 'overflow'])
     const name = path.slice(1) || 'home'
     await screenshot(name)
+    if (name === 'vision') {
+      const layout = await page.locator('.vision-explorer').boundingBox()
+      assert(layout && layout.width >= width * 0.8)
+      await page.locator('#vision-tab-halcon').click()
+      await page.locator('.vision-pipeline__step').nth(2).click()
+      await page.locator('.vision-preview img[src$="halcon-offline-roi.png"]').waitFor()
+    }
+    if (name === 'electrical') {
+      await page.locator('.electrical-trace__table button').last().click()
+      await page.locator('.wire-result a[href$="plc-input.png"]').waitFor()
+      assert.equal(await page.locator('.electrical-trace__nodes [data-highlight=true]').count(), 2)
+    }
     if (name === 'home') {
+      const readHue = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--sky-turn'))
+      const initialHue = await readHue()
       await page.locator('.station-strip button').nth(1).click()
+      assert.notEqual(await readHue(), initialHue)
       const trace = page.locator('.trace')
       const steps = trace.locator('.trace-steps button')
       const states = () => trace.locator('.trace-signals strong').allTextContents()

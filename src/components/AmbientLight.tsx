@@ -34,6 +34,7 @@ export function AmbientLight() {
       ], { duration: 1050, easing: 'cubic-bezier(.2,.68,.3,1)' })
     }
     function click(event: MouseEvent) {
+      // Keyboard and assistive technology clicks have no preceding pointerdown.
       if (event.detail === 0) illuminate(event)
     }
     document.addEventListener('pointerdown', illuminate, true)
