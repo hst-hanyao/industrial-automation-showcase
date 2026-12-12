@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { IntentLink } from '../components/IntentLink'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { useScrollChoreography } from '../features/motion/useScrollChoreography'
+import { ElectricalTraceability } from './ElectricalTraceability'
 import '../styles/electrical.css'
 
 const selectionSteps = [
@@ -70,6 +71,13 @@ export default function ElectricalPage() {
             <button type="button" className="primary-action" onClick={() => document.getElementById('selection-flow')?.scrollIntoView({ behavior: 'smooth' })}>
               <span>查看选型流程</span><span aria-hidden="true">↓</span>
             </button>
+            <button type="button" className="secondary-action" onClick={() => {
+              const heading = document.getElementById('wiring-trace-title')
+              heading?.focus({ preventScroll: true })
+              heading?.scrollIntoView({ block: 'start' })
+            }}>
+              <span>查看接线案例</span><span aria-hidden="true">↓</span>
+            </button>
             <IntentLink className="secondary-action" to="/learn"><span>返回学习记录</span><span aria-hidden="true">↗</span></IntentLink>
           </div>
         </div>
@@ -122,6 +130,8 @@ export default function ElectricalPage() {
           ))}
         </div>
       </section>
+
+      <ElectricalTraceability />
 
       <section className="electrical-section electrical-section--record" aria-labelledby="record-title" data-motion-reveal>
         <header className="electrical-section__header">

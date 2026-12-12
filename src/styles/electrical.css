@@ -68,6 +68,135 @@
 .electrical-record > div { display: flex; gap: 12px; align-items: center; min-height: 54px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--ink-raised); font-size: 0.9rem; }
 .electrical-record span { color: var(--note-accent); font-size: 1.1rem; }
 
+.electrical-trace h2 { scroll-margin-top: 100px; }
+.electrical-trace h3 { font-size: clamp(1.05rem, 2vw, 1.32rem); }
+
+.electrical-trace__path,
+.electrical-trace__routing {
+  padding: clamp(14px, 3vw, 32px);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--ink-raised);
+}
+
+.electrical-trace__nodes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  padding: 0;
+  margin: 16px 0 24px;
+  list-style: none;
+}
+
+.electrical-trace__nodes li {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--note-accent) 30%, var(--line));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--note-accent) 6%, var(--ink-raised));
+}
+
+.electrical-trace__nodes li:not(:last-child)::after {
+  position: absolute;
+  inset-inline-end: -19px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--note-accent);
+  content: '→' / '';
+}
+
+.electrical-trace__nodes span { color: var(--bone-muted); font-size: 0.9rem; }
+
+.electrical-trace__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+}
+
+.electrical-trace__table caption {
+  padding-bottom: 8px;
+  text-align: left;
+  font-weight: 700;
+}
+
+.electrical-trace__table :is(th, td) {
+  padding: 10px clamp(5px, 1.4vw, 18px);
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.electrical-trace__table thead th:first-child { width: clamp(64px, 12vw, 130px); }
+.electrical-trace__table tbody th { color: var(--note-accent); font-family: "Cascadia Code", Consolas, monospace; }
+.electrical-trace__table td { color: var(--bone-muted); }
+
+.electrical-trace__drawings { margin-top: 28px; }
+.electrical-trace__drawings-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.electrical-trace__drawings-header p,
+.electrical-trace__figures p,
+.electrical-trace__routing p { color: var(--bone-muted); line-height: 1.75; }
+
+.electrical-trace__figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.electrical-trace__figures figure {
+  margin: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--ink-raised);
+}
+
+.electrical-trace__figures a {
+  display: block;
+  border-radius: 11px 11px 0 0;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.electrical-trace__figures img { display: block; width: 100%; height: auto; background: #eff6f7; }
+.electrical-trace__figures figcaption { padding: 14px 16px 18px; }
+.electrical-trace__figures p { margin-top: 4px; font-size: 0.9rem; }
+.electrical-trace__routing { margin-top: 24px; border-inline-start: 3px solid var(--note-accent); }
+.electrical-trace__routing p { margin-top: 6px; }
+.electrical-trace__gallery { margin-top: clamp(28px, 5vw, 56px); }
+.electrical-trace__gallery h3 { margin-bottom: 14px; }
+
+@media (max-width: 900px) {
+  .electrical-trace__figures { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+  .electrical-trace__gallery .electrical-trace__figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+  .electrical-trace__nodes { grid-template-columns: minmax(0, 1fr); }
+  .electrical-trace__nodes li:not(:last-child)::after {
+    inset-inline-end: auto;
+    inset-inline-start: 16px;
+    top: auto;
+    bottom: -22px;
+    transform: none;
+    content: '↓' / '';
+  }
+  .electrical-trace__table { font-size: 0.87rem; }
+}
+
 @media (max-width: 768px) {
   .electrical-page { width: min(100% - var(--page-gutter), 1320px); padding-block: 32px 64px; }
   .electrical-hero { grid-template-columns: minmax(0, 1fr); }
