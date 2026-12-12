@@ -1,79 +1,48 @@
-export interface TourItem {
-  readonly id: string
-  readonly index: string
-  readonly tag: string
-  readonly title: string
-  readonly highlights: readonly string[]
-  readonly actionText: string
-  readonly route: string
-  readonly isExternal?: boolean
-}
-
-export const tourItems: readonly TourItem[] = [
+export const stations = [
   {
-    id: 'hmi',
-    index: '01',
-    tag: '工业上位机',
-    title: 'WPF 工业上位机系统与调用链',
-    highlights: [
-      '4 条端到端真实调用链：状态读取、手动写入、配方保存、历史曲线',
-      'ADS 100ms 周期轮询与 UI 投影快照，分层解耦无锁绑定',
-      'PLC 双缓冲成组读取，保证高频采样下高帧率界面流畅不卡顿',
+    id: 'hmi', name: '上位机', en: 'HMI & MOTION', color: '#64eaff',
+    title: '一次点击，命令发往哪里？',
+    summary: '从 WPF 按钮追到 ADS 命令包，再沿状态读取链回到界面。切换画面，查看程序与设备的对应关系。',
+    views: [
+      { label: '设备地图', file: 'hmi-device-map.png' },
+      { label: '数据总览', file: 'hmi-dashboard.png' },
+      { label: '工作台概念', scene: 'workstation' },
     ],
-    actionText: '查看上位机架构',
-    route: '/hmi',
+    links: [['查看写入链', '/hmi?chain=manual'], ['运动控制', '/motion']],
   },
   {
-    id: 'plc',
-    index: '02',
-    tag: 'PLC 实时控制',
-    title: 'TwinCAT 3 实时任务分层与 PackML 状态机',
-    highlights: [
-      '工程示例：2 ms 快速任务 · 10 ms 常规任务 · 200 ms 界面刷新；PLC 框架任务周期另见架构页',
-      'PackML 标准设备状态机，实现运行、暂停与中止闭环',
-      'PLT 4 类气阀控制功能块、五阀三轴互锁及紧凑状态包',
-    ],
-    actionText: '查看 PLC 架构',
-    route: '/plc',
+    id: 'plc', name: 'PLC 控制', en: 'PLC LOGIC', color: '#ad9aff',
+    title: '按下开阀，为什么还没动作？',
+    summary: '对比两种许可条件，逐步查看请求、输出和到位反馈。',
+    views: [{ label: '操作流程', file: 'plc-operations' }, { label: '控制柜概念', scene: 'cabinet' }],
+    links: [['操作流程', '/plc?view=operations'], ['PackML', '/plc?view=packml']],
   },
   {
-    id: 'twin',
-    index: '03',
-    tag: '三维数字孪生',
-    title: '3D 机械孪生与半导体工艺推演',
-    highlights: [
-      '16 轴三维拉弯机正运动学仿真（FK），左右 16 轴空间级联与拖链联动',
-      '半导体晶圆电镀整机单步教学工作台，腔室工位空间关系精确映射',
-      '晶圆干湿分类承托实时跟踪与平滑相机视角过渡',
+    id: 'twin', name: '三维仿真', en: '3D SIMULATION', color: '#ff9ed9',
+    title: '跟着晶圆走过每个工位',
+    summary: '进入教学工作台，单步查看晶圆搬运与工艺顺序。也可以切换到拉弯机，观察多轴运动和机构联动。',
+    views: [
+      { label: '晶圆电镀', scene: 'waferplt', simulation: true },
+      { label: '拉弯机', scene: 'stretch-bender', simulation: true },
+      { label: '整机概念', scene: 'cleanroom' },
     ],
-    actionText: '进入 16 轴拉弯机',
-    route: '/stretch-bender/',
-    isExternal: true,
+    links: [['晶圆电镀 3D', 'waferplt/'], ['拉弯机 3D', 'stretch-bender/']],
   },
   {
-    id: 'vision',
-    index: '04',
-    tag: '工业机器视觉',
-    title: 'OpenCV & HALCON 工业视觉双引擎工作台',
-    highlights: [
-      'OpenCV 算子库：76 项原子算子（纯算法边界）+ 9 大专用组合算子',
-      'HALCON 视觉引擎：282 项算子目录 + 分支/循环配方引擎 + 离线回归测试',
-      '工业相机 SDK 原生直驱，原始无损帧直采与畸变标定',
-    ],
-    actionText: '查看视觉工作台',
-    route: '/vision',
+    id: 'vision', name: '机器视觉', en: 'MACHINE VISION', color: '#87ffe1',
+    title: '如何看清晶圆边缘的偏差？',
+    summary: '先提取轮廓，再配准参考边缘。沿法向计算距离，观察镀层连续性和偏移。',
+    views: [{ label: '视觉工作台', file: 'vision-workbench.png' }, { label: '离线 ROI 示教', file: 'halcon-offline-roi.png' }],
+    links: [['查看双引擎工作台', '/vision'], ['视觉笔记', '/learn/vision']],
   },
   {
-    id: 'cases',
-    index: '05',
-    tag: '现场疑难排查',
-    title: '现场疑难攻坚与工程排查实录',
-    highlights: [
-      '案例 01：伺服启停模拟量跳变，双电源隔离（脏电/干净电分立）与 360° 接地',
-      '案例 02：TwinCAT 跨任务并发与上位机异步读写撕裂，单写者与序列号版本握手',
-      '案例 03：RS-485 单线悬空伪差模压差，双线同步切断规程与总线偏置防呆',
-    ],
-    actionText: '查看问题排查详情',
-    route: '/cases',
+    id: 'cases', name: '现场排查', en: 'FIELD DIAGNOSIS', color: '#ffbb79',
+    title: '一根导线，能追到哪里？',
+    summary: '从 PLC 输入点反查端子和连接器，逐段核对导线两端。图纸已脱敏，线号与功能采用示例标注。',
+    views: [{ label: 'PLC 输入', drawing: 'plc-input' }, { label: '端子排', drawing: 'terminal' }, { label: '连接器', drawing: 'connector' }],
+    links: [['查看问题排查', '/cases'], ['查阅电气图纸', '/electrical?section=wiring-trace']],
   },
 ] as const
+
+export type Station = typeof stations[number]
+export type StationView = Station['views'][number]

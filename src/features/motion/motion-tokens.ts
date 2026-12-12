@@ -14,5 +14,5 @@ export const MOTION = {
   press: 90,
   exit: 140,
   reveal: 520,
-  routeShutter: 500,
+  route: 300,
 } as const

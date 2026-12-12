@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { DetailPage } from '../components/DetailPage'
 import { HmiArchitectureExplorer } from '../components/HmiArchitectureExplorer'
 import { HmiScreenshotGallery } from '../components/HmiScreenshotGallery'
@@ -8,7 +9,11 @@ import { getCapability } from '../data/capabilities'
 const capability = getCapability('hmi')
 
 export default function HmiPage() {
-  const [chainRequest, setChainRequest] = useState<{ chainId: string; requestId: number }>()
+  const [params] = useSearchParams()
+  const chainId = params.get('chain')
+  const [chainRequest, setChainRequest] = useState(() =>
+    chainId ? { chainId, requestId: 0 } : undefined,
+  )
 
   return (
     <DetailPage

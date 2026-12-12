@@ -6,9 +6,6 @@
   --motion-glow-soft: rgba(14, 116, 144, 0.12);
 }
 
-/* Gives the HomePage core its rotateY entrance real depth. */
-.home-hero { perspective: 1400px; }
-
 /* --- press / release asymmetry on primary controls --- */
 .primary-action,
 .secondary-action,
@@ -38,7 +35,7 @@
 .secondary-action:hover:active,
 .eng-cases__tab:active,
 .vision-explorer__btn:active {
-  transform: scale(0.955);
+  transform: scale(0.975);
   transition: transform var(--motion-press) var(--motion-ease-exit);
 }
 
@@ -50,8 +47,8 @@
 }
 
 @keyframes actionRelease {
-  0% { transform: scale(0.955); }
-  58% { transform: scale(1.028); }
+  0% { transform: scale(0.975); }
+  58% { transform: scale(1.015); }
   100% { transform: scale(1); }
 }
 
@@ -78,40 +75,6 @@
 @keyframes controlSweep {
   0% { transform: translateX(-135%); opacity: 0.9; }
   100% { transform: translateX(135%); opacity: 0; }
-}
-
-/* --- ripple --- */
-.project-pagination a,
-.project-pagination button,
-.hmi-gallery__tabs button,
-.hmi-chain-tabs button {
-  position: relative;
-  overflow: hidden;
-}
-
-.ui-ripple {
-  position: absolute;
-  z-index: 2;
-  border-radius: 50%;
-  pointer-events: none;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.16) 45%, transparent 72%);
-  transform: translate(-50%, -50%) scale(0);
-  animation: uiRipple var(--motion-reveal) var(--motion-ease-enter) forwards;
-}
-
-.secondary-action .ui-ripple,
-.tech-card .ui-ripple,
-.project-pagination .ui-ripple,
-.eng-cases__tab .ui-ripple,
-.vision-explorer__btn .ui-ripple,
-.hmi-gallery__tabs button .ui-ripple,
-.hmi-chain-tabs button .ui-ripple {
-  background: radial-gradient(circle, var(--motion-glow) 0%, transparent 70%);
-}
-
-@keyframes uiRipple {
-  0% { transform: translate(-50%, -50%) scale(0); opacity: 0.9; }
-  100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
 }
 
 /* --- card tilt + edge sweep (higher specificity so lazy page CSS never overrides) --- */
@@ -254,34 +217,6 @@ html:not([data-motion="reduced"]) .image-viewer__canvas img {
 [data-reveal-card].is-revealed {
   opacity: 1;
   translate: 0 0;
-}
-
-/* --- route curtain scan (synchronized with ~500ms RouteTransition shutter) --- */
-.route-transition::before {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  content: "";
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.14) 44%,
-    rgba(37, 99, 235, 0.32) 50%,
-    rgba(255, 255, 255, 0.14) 56%,
-    transparent 100%
-  );
-  transform: translateX(-100%);
-  opacity: 0;
-}
-
-.route-transition.is-sweeping::before {
-  animation: curtainScan 520ms var(--motion-ease-enter) 1;
-}
-
-@keyframes curtainScan {
-  from { transform: translateX(-100%); opacity: 0.95; }
-  to { transform: translateX(100%); opacity: 0; }
 }
 
 /* --- shared element transition --- */

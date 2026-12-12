@@ -6,6 +6,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { log } from 'node:console'
 import { Buffer } from 'node:buffer'
 import { withSiteAccess } from './site-access.ts'
+import { permittedLoop, withoutLoopReferences } from './showcase-policy.ts'
 
 const workspace = fileURLToPath(new URL('../', import.meta.url))
 const preparing = process.argv.includes('--prepare')
@@ -47,12 +48,15 @@ if (!preparing) scans.push({ directory: publicationInputs, files: await filesAt(
 for (const { directory, files } of scans) {
   for (const file of files) {
     const relative = relativePath(file, workspace)
-    if (videoExtension.test(file)) violations.push(`${relative}: video file`)
+    if (videoExtension.test(file)) {
+      if (!permittedLoop(relative)) violations.push(`${relative}: video file`)
+      else if ((await fs.stat(file)).size > 3_000_000) violations.push(`${relative}: exceeds 3 MB`)
+    }
     if (relativePath(file, directory).split('/').includes('local-backups')) violations.push(`${relative}: local-only backup`)
     // The previous manifest is replaced below; it can still describe removed videos.
     if (preparing && file === manifestPath) continue
     if (textExtension.test(file)) {
-      const content = await fs.readFile(file, 'utf8')
+      const content = withoutLoopReferences(relative, await fs.readFile(file, 'utf8'))
       for (const { pattern, label } of forbiddenText) {
         const match = content.match(pattern)
         if (match) violations.push(`${relative}: ${label} (${[...new Set(match)].join(', ')})`)
@@ -110,5 +114,5 @@ if (preparing) {
     }
   }
   log(`Site access gate checked: ${htmlFiles.length - 1} protected HTML entries and one login page.`)
-  log(`Teaching publication checked: ${allFiles.length} output files, no videos, no local backups, no removed brands or explanation page; ${manifest.files.length} static file hashes match.`)
+  log(`Teaching publication checked: ${allFiles.length} output files, video policy enforced, no local backups, no removed brands or explanation page; ${manifest.files.length} static file hashes match.`)
 }

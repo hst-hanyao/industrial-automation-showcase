@@ -3,7 +3,6 @@ import { useMotionMode } from './useMotionMode'
 
 const SPOTLIGHT_SELECTOR = [
   '[data-spotlight]',
-  '.tech-card',
   '.cases-method-card',
   '.vision-pillar',
   '.vision-op-card',
@@ -12,20 +11,8 @@ const SPOTLIGHT_SELECTOR = [
   '.detail-hero__visual',
 ].join(', ')
 
-const TILT_SELECTOR = '[data-tilt], .tech-card, .cases-method-card'
+const TILT_SELECTOR = '[data-tilt], .cases-method-card'
 const PARALLAX_SELECTOR = '[data-parallax-surface], .detail-hero__visual'
-
-const RIPPLE_SELECTOR = [
-  '.primary-action',
-  '.secondary-action',
-  '.tech-card',
-  '.project-pagination a',
-  '.project-pagination button',
-  '.eng-cases__tab',
-  '.vision-explorer__btn',
-  '.hmi-gallery__tabs button',
-  '.hmi-chain-tabs button',
-].join(', ')
 
 const RELEASE_SELECTOR = '.primary-action, .secondary-action, .eng-cases__tab, .vision-explorer__btn'
 
@@ -97,23 +84,6 @@ export function useShowcaseInteractions() {
       }
     }
 
-    const onPointerDown = (event: PointerEvent) => {
-      const element = event.target instanceof Element
-        ? event.target.closest<HTMLElement>(RIPPLE_SELECTOR)
-        : null
-      if (!element) return
-      const rect = element.getBoundingClientRect()
-      const size = Math.max(rect.width, rect.height) * 2.1
-      const ripple = document.createElement('span')
-      ripple.className = 'ui-ripple'
-      ripple.style.width = `${size}px`
-      ripple.style.height = `${size}px`
-      ripple.style.left = `${event.clientX - rect.left}px`
-      ripple.style.top = `${event.clientY - rect.top}px`
-      element.appendChild(ripple)
-      ripple.addEventListener('animationend', () => ripple.remove(), { once: true })
-    }
-
     const onPointerUp = (event: PointerEvent) => {
       const element = event.target instanceof Element
         ? event.target.closest<HTMLElement>(RELEASE_SELECTOR)
@@ -126,7 +96,6 @@ export function useShowcaseInteractions() {
     }
 
     document.addEventListener('pointermove', onPointerMove, { passive: true })
-    document.addEventListener('pointerdown', onPointerDown, { passive: true })
     document.addEventListener('pointerup', onPointerUp, { passive: true })
     document.addEventListener('pointerleave', clearActive)
     window.addEventListener('blur', clearActive)
@@ -135,11 +104,9 @@ export function useShowcaseInteractions() {
       if (frame) cancelAnimationFrame(frame)
       clearActive()
       document.removeEventListener('pointermove', onPointerMove)
-      document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('pointerup', onPointerUp)
       document.removeEventListener('pointerleave', clearActive)
       window.removeEventListener('blur', clearActive)
-      document.querySelectorAll('.ui-ripple').forEach((node) => node.remove())
     }
   }, [motionMode])
 }

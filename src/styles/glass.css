@@ -1,0 +1,72 @@
+/* Translucent surfaces share a fixed field of colour; schematics retain their opaque canvas. */
+body {
+  --glass: linear-gradient(120deg, rgb(255 255 255 / 80%), rgb(249 250 255 / 55%));
+  --glass-border: rgb(255 255 255 / 84%);
+  --glass-shadow: 0 16px 46px -24px #28409445, inset 0 1px 0 #ffffffcb;
+  --spectrum: linear-gradient(110deg, #1f59fa, #6436ec 60%, #a532d1);
+  background: #eef3ff;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 54% 68% at 6% 12%, #94e8ffd9, transparent),
+    radial-gradient(ellipse 55% 60% at 94% 32%, #c4a4ffad, transparent),
+    radial-gradient(ellipse 65% 68% at 42% 108%, #ffbcdd99, transparent),
+    linear-gradient(140deg, #def4ff, #edf3ff 52%, #d2e3ff);
+}
+.app-shell { position: relative; }
+.app-shell .detail-page .detail-hero, .app-shell :is(.detail-page, .detail-hero, .cases-page, .learn-page, .electrical-page) { background: transparent; }
+.app-shell .detail-hero::before { opacity: .35; }
+.app-shell :is(.detail-block, .evidence-legend, .electrical-step, .electrical-check, .learn-module-card,
+  .note-card, .learn-article, .cases-method-card, .case-card, .plc-reading-links, .project-pagination, .site-footer) {
+  background: var(--glass);
+  backdrop-filter: blur(19px) saturate(145%);
+  border-color: #ffffffbf;
+  box-shadow: var(--glass-shadow);
+}
+.app-shell :is(.electrical-page, .learn-page) { padding-top: calc(var(--header-height) + clamp(32px, 5vw, 70px)); }
+.app-shell .learn-article { padding: clamp(16px, 3vw, 42px); border-radius: 24px; }
+.app-shell .detail-block { padding-inline: clamp(16px, 3vw, 48px); border-radius: 24px; margin-block: 22px; }
+.app-shell :is(.detail-hero__copy h1, .electrical-hero h1, .learn-hero h1) { color: #101b4e; }
+.app-shell .site-header {
+  background: linear-gradient(115deg, #ffffffcd, #f6f6ffad);
+  backdrop-filter: blur(26px) saturate(170%);
+  border-bottom-color: #ffffffa6;
+  box-shadow: 0 4px 28px #222a5710;
+}
+.app-shell .site-header[data-island] { box-shadow: 0 12px 35px -10px #0f225747, var(--bevel); }
+.app-shell .primary-nav { background: #33427610; }
+.app-shell .brand-mark { background: linear-gradient(140deg, #09bef2, #3356fb 45%, #a546fc); }
+.app-shell .header-progress { background: linear-gradient(90deg, #01c7f8, #4344f9, #df5dff); }
+.app-shell .is-menu-open .primary-nav, .app-shell .device-demo-menu__panel,
+.app-shell .command-palette { background: #f8fafff5; backdrop-filter: blur(24px); }
+.app-shell[data-home="true"] .site-header {
+  --bone: #f9fcff;
+  --bone-secondary: #f6faff;
+  --bone-muted: #d3dff6;
+  --surface-ceramic: #ffffff29;
+  --surface-recess: #ffffff24;
+  --line-strong: #ffffff40;
+  --line: #ffffff30;
+  --signal: #82eeff;
+  color: white;
+  background: linear-gradient(112deg, #071238de, #1b2b61ba 50%, #311e68ae);
+  border-color: #d2e8ff38;
+  box-shadow: 0 5px 28px #01082922, inset 0 1px 0 #ffffff14;
+}
+.app-shell[data-home="true"] .primary-nav { background: #0d1b493d; box-shadow: inset 0 0 0 1px #f9fcff20; }
+.app-shell[data-home="true"] :is(.is-menu-open .primary-nav, .device-demo-menu__panel) {
+  background: linear-gradient(145deg, #0d1c49fa, #29235bfa);
+}
+.app-shell[data-home="true"] .device-demo-menu__number { background: #5cb2ff29; }
+.app-shell[data-home="true"] .nav-domain:hover { text-shadow: 0 0 16px #63deff9c; }
+.app-shell[data-home="true"] .device-demo-menu__trigger {
+  background: linear-gradient(130deg, #3379ff6b, #a55cff66);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app-shell .site-header, .app-shell .command-palette { background: #fff; }
+  .app-shell[data-home="true"] .site-header { background: #121c49; }
+}

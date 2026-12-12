@@ -1,4 +1,5 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { IntentLink } from '../components/IntentLink'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { useScrollChoreography } from '../features/motion/useScrollChoreography'
@@ -52,6 +53,16 @@ const drawingChecks = [
 ] as const
 
 export default function ElectricalPage() {
+  const [params] = useSearchParams()
+  useEffect(() => {
+    if (params.get('section') !== 'wiring-trace') return
+    const frame = requestAnimationFrame(() => {
+      const title = document.getElementById('wiring-trace-title')
+      title?.scrollIntoView({ block: 'start' })
+      title?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [params])
   const rootRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
 

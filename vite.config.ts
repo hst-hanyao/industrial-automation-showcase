@@ -3,11 +3,13 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 import { notesPlugin } from './scripts/notes-plugin.ts'
 import { siteAccessPlugin } from './scripts/site-access.ts'
+import { showcaseMedia } from './scripts/showcase-media.ts'
 
 export default defineConfig({
   base: './',
   plugins: [
     siteAccessPlugin(),
+    showcaseMedia(),
     notesPlugin(),
     react(),
   ],

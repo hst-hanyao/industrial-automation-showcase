@@ -35,7 +35,7 @@ export function AppShell() {
   useShowcaseInteractions()
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-home={location.pathname === '/' || location.pathname === '/capabilities'}>
       <a className="skip-link" href="#main-content">跳到主要内容</a>
       <SiteHeader />
       <RouteTransition routeKey={location.pathname} />

@@ -39,7 +39,7 @@
   --motion-enter: 240ms;
   --motion-press: 90ms;
   --motion-exit: 140ms;
-  --motion-route: 280ms;
+  --motion-route: 300ms;
   --motion-reveal: 520ms;
   --motion-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
