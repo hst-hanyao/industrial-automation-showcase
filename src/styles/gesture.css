@@ -12,6 +12,9 @@
   font: inherit; font-weight: 650; color: inherit; cursor: pointer; border: 0; background: transparent;
 }
 .hand-back { color: #203983; font-weight: 650; font-size: 15px; }
+.hand-exits { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 28px; }
+.hand-exits a { padding: 12px 14px; background: var(--glass); border-radius: 24px; }
+.hand-back:hover { text-decoration: underline; text-underline-offset: 4px; }
 .gesture-page h1 {
   margin: 12px 0; font-size: clamp(30px, 4.4vw, 58px); letter-spacing: -.045em; line-height: 1.15;
 }

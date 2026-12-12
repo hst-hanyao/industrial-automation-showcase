@@ -11,6 +11,7 @@ vi.mock('../route-modules', () => ({
     plcCase: () => null,
     motion: () => null,
     vision: () => null,
+    lab: () => createElement('div', null, '实验室测试页面'),
     gesture: () => createElement('div', null, '手势识别测试页面'),
     cases: () => null,
     learn: () => createElement('div', null, '学习记录测试页面'),
@@ -62,7 +63,7 @@ describe('homepage layout', () => {
   })
 
   it('keeps full navigation on every capability route', () => {
-    const routes = ['/hmi', '/plc', '/plc/case', '/motion', '/vision', '/vision/gesture', '/cases', '/learn', '/learn/plc', '/learn/plc/example', '/electrical']
+    const routes = ['/hmi', '/plc', '/plc/case', '/motion', '/vision', '/lab', '/lab/gesture', '/cases', '/learn', '/learn/plc', '/learn/plc/example', '/electrical']
     for (const path of routes) {
       const html = renderRoute(path)
       expect(html).toContain('site-header')
@@ -71,10 +72,10 @@ describe('homepage layout', () => {
     }
   })
 
-  it('keeps gesture recognition under machine vision', () => {
-    const html = renderRoute('/vision/gesture')
+  it('highlights the lab when viewing a gesture experiment', () => {
+    const html = renderRoute('/lab/gesture')
     expect(html).toContain('手势识别测试页面')
-    expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*>机器视觉<\/a>/)
+    expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*>探索实验室<\/a>/)
   })
 
   it('keeps the separate PLC route', () => {

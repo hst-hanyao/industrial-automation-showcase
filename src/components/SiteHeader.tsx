@@ -111,7 +111,7 @@ export function SiteHeader() {
           onMouseLeave={e => restoreIndicator(e.currentTarget)}
           onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) restoreIndicator(e.currentTarget) }}>
           <span className="nav-indicator" aria-hidden="true" />
-          {['工程能力', '方法与笔记'].map((name, index) => (
+          {['工程能力', '设计、笔记与实验'].map((name, index) => (
             <div role="group" aria-label={name} key={name} className="nav-group">
               <span className="nav-caption" aria-hidden="true">{name}</span>
               {(index === 0 ? primaryPages.slice(0, 4) : primaryPages.slice(4)).map(page => (

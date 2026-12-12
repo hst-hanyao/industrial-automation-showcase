@@ -13,9 +13,9 @@ if (!password) {
   process.exit(1)
 }
 const output = '.artifacts/preview'
-const sizes = [[1440, 900], [1280, 800], [1024, 768], [768, 1024], [390, 844], [320, 720]]
+const sizes = [[2560, 1440], [1440, 900], [1280, 800], [1024, 768], [768, 1024], [390, 844], [320, 720]]
 // Visit vision before HMI to catch accidental dependencies on lazy-loaded HMI styles.
-const pages = ['/', '/vision', '/vision/gesture', '/hmi', '/plc', '/cases', '/electrical', '/learn']
+const pages = ['/', '/vision', '/lab', '/lab/gesture', '/hmi', '/plc', '/cases', '/electrical', '/learn']
 const failures = []
 
 async function check(page, width) {
@@ -50,12 +50,20 @@ async function check(page, width) {
     await screenshot(name)
     if (name === 'vision') {
       const layout = await page.locator('.vision-explorer').boundingBox()
-      assert(layout && layout.width >= width * 0.8)
+      assert(layout && layout.width >= Math.min(width * 0.8, 1440))
+      const card = await page.locator('.detail-block').first().boundingBox()
+      assert(card && Math.abs(card.width - layout.width) <= 2)
+      assert.equal(await page.locator('main a[href*="gesture"]').count(), 0)
       await page.locator('#vision-tab-halcon').click()
       await page.locator('.vision-pipeline__step').nth(2).click()
       await page.locator('.vision-preview img[src$="halcon-offline-roi.png"]').waitFor()
     }
-    if (name === 'vision-gesture') {
+    if (name === 'lab') {
+      await page.locator('main a[href="#/lab/gesture"]').click()
+      await page.locator('.hand-screen').waitFor()
+    }
+    if (name === 'lab-gesture') {
+      assert.equal(await page.locator('main a[href="#/lab"]').count(), 2)
       await page.locator('.hand-screen img').evaluate(image => image.decode())
       assert.equal(await page.locator('.hand-screen svg > circle').count(), 21)
       const tally = () => page.locator('.hand-audit td').allTextContents()
@@ -99,6 +107,12 @@ async function check(page, width) {
       assert.equal(await layer.innerText(), '原始预测')
       await page.getByRole('button', { name: '查看人工参考' }).click()
       assert.equal(await layer.innerText(), '人工参考')
+      await page.locator('.hand-exits a[href="#/lab"]').click()
+      await page.locator('.lab-card').waitFor()
+      await page.goto('http://127.0.0.1:4173/#/vision/gesture')
+      await page.waitForURL('**/#/lab/gesture')
+      await page.locator('header .hand-back').click()
+      await page.locator('.lab-card').waitFor()
     }
     if (name === 'electrical') {
       await page.locator('.electrical-trace__table button').last().click()

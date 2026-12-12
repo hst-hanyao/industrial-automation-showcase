@@ -3,10 +3,10 @@ import { getPublishedNotes, noteIndex } from './notes/catalog'
 import { searchSite } from './search-index'
 
 describe('site search', () => {
-  it('lists recent published notes, then the six primary destinations', () => {
+  it('lists recent published notes, then the primary destinations', () => {
     expect(searchSite('  ').map(hit => hit.to)).toEqual([
       ...getPublishedNotes().slice(0, 5).map(n => '/learn/' + n.moduleId + '/' + n.slug),
-      '/hmi', '/plc', '/vision', '/cases', '/electrical', '/learn',
+      '/hmi', '/plc', '/vision', '/cases', '/electrical', '/learn', '/lab',
     ])
     for (const note of noteIndex.filter(n => n.draft)) {
       expect(searchSite(note.title).some(hit => hit.to.endsWith(note.slug))).toBe(false)
@@ -15,7 +15,7 @@ describe('site search', () => {
 
   it('ranks titles first and links directly to a matching case or panel', () => {
     for (const term of ['YOLO26s', '手势识别', '手指数量', '关键点']) {
-      expect(searchSite(term).map(hit => hit.to)).toContain('/vision/gesture')
+      expect(searchSite(term)).toContainEqual(expect.objectContaining({ to: '/lab/gesture', group: '探索实验室' }))
     }
     expect(searchSite('电气图纸')[0]).toMatchObject({ title: '电气设计', to: '/electrical' })
     expect(searchSite('逐线追溯')[0]?.to).toBe('/electrical?section=wiring-trace')

@@ -5,6 +5,7 @@ export const primaryPages = [
   { title: '问题排查', to: '/cases', keywords: '故障 案例 现场' },
   { title: '电气设计', to: '/electrical', keywords: '电气图纸 脱敏 PDF 制图 电气柜 主回路 控制电源 接线 端子排 连接器' },
   { title: '学习笔记', to: '/learn', keywords: '学习记录 知识' },
+  { title: '探索实验室', to: '/lab', keywords: '趣味实验 互动体验' },
 ] as const
 
 export const demos = [

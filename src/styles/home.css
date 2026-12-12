@@ -272,11 +272,11 @@
   .hero-message h1 span { color: CanvasText; }
 }
 
-.station-media .gesture-preview .gesture-photo {
-  background: radial-gradient(ellipse at 50% 80%, #225fa5, transparent 62%), linear-gradient(128deg,#021733,#24125f);
+.explore-grid a.home-lab {
+  grid-column: 1 / -1; justify-content: flex-start; gap: clamp(10px, 2vw, 28px);
+  padding-block: 12px; color: white; font-size: clamp(18px, 2vw, 24px);
+  background: radial-gradient(ellipse at 12% 10%, #0a62a8, transparent 60%), linear-gradient(105deg,#081638,#382588);
 }
-.station-media .gesture-preview img {
-  background: transparent;
-  height: auto;
-  padding: 2%;
-}
+.home-lab img { width: clamp(52px, 10vw, 88px); height: auto; }
+.home-lab small { display: block; color: #d6ecff; font-weight: 500; font-size: clamp(12px, 1.5vw, 15px); }
+.home-lab > svg { margin-left: auto; }

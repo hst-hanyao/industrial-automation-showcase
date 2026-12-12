@@ -32,15 +32,14 @@ function Exhibit({ station }: { station: Station }) {
   const [selected, select] = useState(0)
   const views = station.views.filter(view => viewUrl(view))
   const current = views[selected]
-  const gesture = current && 'gesture' in current ? current : null
   const concept = current && 'scene' in current && !('simulation' in current)
   return <div className="station">
     <div className="station-copy">
-      <span className="station-type">{gesture ? 'YOLO26s · 实拍回放' : station.category}</span>
-      <h3>{gesture?.title ?? station.title}</h3>
-      <p>{gesture?.summary ?? station.summary}</p>
+      <span className="station-type">{station.category}</span>
+      <h3>{station.title}</h3>
+      <p>{station.summary}</p>
       <div className="station-links">
-        {gesture ? <TourLink title="试试手势识别" to="/vision/gesture" /> : station.links.map(([title, to]) =>
+        {station.links.map(([title, to]) =>
           <TourLink key={to} title={title} to={to} />)}
       </div>
     </div>
@@ -49,10 +48,9 @@ function Exhibit({ station }: { station: Station }) {
         {views.map((view, i) => <button key={view.label} type="button" aria-pressed={i === selected}
           onClick={() => select(i)}>{view.label}</button>)}
       </div>
-      {current ? <figure key={current.label} className={gesture ? 'gesture-preview' : undefined}>
-        {gesture ? <GesturePhoto file={gesture.file} alt={current.label} /> :
-          <img src={viewUrl(current)} alt={current.label} decoding="async" />}
-        <figcaption>{gesture ? '手部实拍 · 三指' : concept ? 'AI 生成 · 概念示意' : 'drawing' in current ? '脱敏图纸 · 示例标注' :
+      {current ? <figure key={current.label}>
+        <img src={viewUrl(current)} alt={current.label} decoding="async" />
+        <figcaption>{concept ? 'AI 生成 · 概念示意' : 'drawing' in current ? '脱敏图纸 · 示例标注' :
           'simulation' in current ? '三维教学演示截图' : '软件界面截图'}</figcaption>
       </figure> : <p>从三维演示入口打开工作台</p>}
     </div>
@@ -89,6 +87,11 @@ export function StationTour({ index, select, playRequest }: TourProps) {
 export function ExploreMore() {
   return <section className="explore-grid" aria-label="更多工程内容">
     <h2>深入工程细节</h2>
-    {[...primaryPages, ...demos].map(item => <TourLink key={item.to} title={item.title} to={item.to} />)}
+    {[...primaryPages.filter(page => page.to !== '/lab'), ...demos].map(item => <TourLink key={item.to} title={item.title} to={item.to} />)}
+    <IntentLink className="home-lab" to="/lab">
+      <GesturePhoto file="gesture-three.webp" alt="" thumbnail />
+      <span>探索实验室<small>试试手势识别与手指计数</small></span>
+      <ArrowRight aria-hidden="true" />
+    </IntentLink>
   </section>
 }

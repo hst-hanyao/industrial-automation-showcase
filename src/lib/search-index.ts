@@ -1,3 +1,4 @@
+import { experiments } from '../data/experiments'
 import { engineeringCases } from '../data/engineering-cases'
 import { fieldPrinciples } from '../data/field-principles'
 import { demos, primaryPages } from '../data/navigation'
@@ -22,7 +23,7 @@ const pages = primaryPages.map(page => ({ ...page, group: '页面' }))
 const entries: SearchHit[] = [
   ...notes,
   ...pages,
-  { title: 'YOLO26s 手势识别与手指计数', to: '/vision/gesture', group: '机器视觉', keywords: '手指数量 数量识别 手部关键点 骨架 握拳 食指 点赞 V 手势 张掌 置信度' },
+  ...experiments.map(({ title, to, keywords }) => ({ title, to, keywords, group: '探索实验室' })),
   { title: '逐线追溯', to: '/electrical?section=wiring-trace', group: '电气设计', keywords: '接线案例 线号 W-001 W-002 W-003 X2 X1:03 DI-01' },
   ...engineeringCases.map(item => ({
     title: item.shortTitle, to: '/cases?case=' + item.id, group: '排查案例',

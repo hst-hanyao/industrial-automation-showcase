@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { lazyPages } from '../route-modules'
 import { useShowcaseInteractions } from '../features/motion/useShowcaseInteractions'
 import { NotFound } from './NotFound'
@@ -16,6 +16,7 @@ const {
   plcCase: PlcCasePage,
   motion: MotionPage,
   vision: VisionPage,
+  lab: LabPage,
   gesture: GesturePage,
   cases: CasesPage,
   learn: LearnOverviewPage,
@@ -51,7 +52,11 @@ export function AppShell() {
             <Route path="/plc" element={<PlcPage />} />
             <Route path="/plc/case" element={<PlcCasePage />} />
             <Route path="/motion" element={<MotionPage />} />
-            <Route path="/vision/gesture" element={<GesturePage />} />
+            <Route path="/lab" element={<LabPage />} />
+            <Route path="/lab/gesture" element={<GesturePage />} />
+            <Route path="/vision/gesture" element={
+              <Navigate replace to={{ pathname: '/lab/gesture', search: location.search, hash: location.hash }} />
+            } />
             <Route path="/vision" element={<VisionPage />} />
             <Route path="/cases" element={<CasesPage />} />
             <Route path="/learn" element={<LearnOverviewPage />} />

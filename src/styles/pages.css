@@ -127,9 +127,8 @@
 
 .detail-sections {
   display: grid;
-  max-width: 1640px;
-  margin: 0 auto;
-  padding: 0 var(--page-gutter);
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: var(--page-gutter);
 }
 
 .detail-block {

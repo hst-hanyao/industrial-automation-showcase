@@ -12,6 +12,8 @@ describe('route manifest', () => {
       '/motion',
       '/vision',
       '/vision/gesture',
+      '/lab',
+      '/lab/gesture',
       '/cases',
       '/learn',
       '/electrical',

@@ -4,7 +4,7 @@ import type { CapabilityId } from './data/capabilities'
 
 type PageModule = { default: ComponentType }
 type PageLoader = () => Promise<PageModule>
-type PageKey = 'home' | 'gesture' | 'plcCase' | 'cases' | 'learn' | 'learnModule' | 'learnArticle' | 'electrical' | CapabilityId
+type PageKey = 'home' | 'lab' | 'gesture' | 'plcCase' | 'cases' | 'learn' | 'learnModule' | 'learnArticle' | 'electrical' | CapabilityId
 
 export const routeLoaders = {
   home: () => import('./pages/HomePage'),
@@ -12,6 +12,7 @@ export const routeLoaders = {
   plc: () => import('./pages/PlcPage'),
   plcCase: () => import('./pages/PlcCasePage'),
   motion: () => import('./pages/MotionPage'),
+  lab: () => import('./pages/LabPage'),
   gesture: () => import('./pages/GesturePage'),
   vision: () => import('./pages/VisionPage'),
   cases: () => import('./pages/CasesPage'),
@@ -34,6 +35,7 @@ export const lazyPages: Record<
   plc: lazyPage(routeLoaders.plc),
   plcCase: lazyPage(routeLoaders.plcCase),
   motion: lazyPage(routeLoaders.motion),
+  lab: lazyPage(routeLoaders.lab),
   gesture: lazyPage(routeLoaders.gesture),
   vision: lazyPage(routeLoaders.vision),
   cases: lazyPage(routeLoaders.cases),
@@ -50,7 +52,8 @@ export function preloadRoute(destination: string): Promise<PageModule> | undefin
   if (path === '/plc') return routeLoaders.plc()
   if (path === '/plc/case') return routeLoaders.plcCase()
   if (path === '/motion') return routeLoaders.motion()
-  if (path === '/vision/gesture') return routeLoaders.gesture()
+  if (path === '/lab') return routeLoaders.lab()
+  if (path === '/lab/gesture' || path === '/vision/gesture') return routeLoaders.gesture()
   if (path === '/vision') return routeLoaders.vision()
   if (path === '/cases') return routeLoaders.cases()
   if (path === '/learn') return routeLoaders.learn()
