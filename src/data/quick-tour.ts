@@ -13,9 +13,6 @@ export const stations = [
   {
     id: 'plc', name: 'PLC 控制', en: 'PLC LOGIC', color: '#ad9aff',
     title: '按下开阀，为什么还没动作？',
-    summary: '对比两种许可条件，逐步查看请求、输出和到位反馈。',
-    views: [{ label: '操作流程', file: 'plc-operations' }, { label: '控制柜概念', scene: 'cabinet' }],
-    links: [['操作流程', '/plc?view=operations'], ['PackML', '/plc?view=packml']],
   },
   {
     id: 'twin', name: '三维仿真', en: '3D SIMULATION', color: '#ff9ed9',
@@ -44,5 +41,5 @@ export const stations = [
   },
 ] as const
 
-export type Station = typeof stations[number]
+export type Station = Exclude<typeof stations[number], { id: 'plc' }>
 export type StationView = Station['views'][number]

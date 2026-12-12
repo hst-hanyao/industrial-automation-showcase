@@ -56,10 +56,11 @@ function Exhibit({ station }: { station: Station }) {
 
 interface TourProps {
   index: number
+  playRequest: number
   select: (index: number) => void
 }
 
-export function StationTour({ index, select }: TourProps) {
+export function StationTour({ index, select, playRequest }: TourProps) {
   const station = stations[index] ?? stations[0]
   return <section className="tour-frame" id="tour" aria-labelledby="tour-title">
     <div className="tour-heading">
@@ -75,7 +76,7 @@ export function StationTour({ index, select }: TourProps) {
         onClick={() => select(i)}>{item.name}</button>)}
     </div>
     <div className="tour-display" key={station.id}>
-      {station.id === 'plc' ? <OperationTrace /> : <Exhibit station={station} />}
+      {station.id === 'plc' ? <OperationTrace key={playRequest} startPlaying={playRequest > 0} /> : <Exhibit station={station} />}
     </div>
   </section>
 }

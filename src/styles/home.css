@@ -4,7 +4,7 @@
   padding: 0 0 clamp(60px, 9vw, 140px);
   color: #101941;
 }
-.home-page button {
+:where(.home-page) button {
   cursor: pointer;
   font: inherit;
   color: inherit;
@@ -36,7 +36,7 @@
 .hero-art::after {
   content: "";
   background:
-    linear-gradient(90deg, #040e35 0%, #040e35ed 12%, #050f37ad 35%, transparent 61%),
+    linear-gradient(90deg, #040e35 0%, #040e35ed 12%, #050f37dc 34%, transparent 60%),
     linear-gradient(0deg, #080d36 0%, #0a1659b5 13%, transparent 36%),
     radial-gradient(ellipse at 12% 74%, #6116eb9c, transparent 42%);
 }
@@ -197,7 +197,7 @@
 .station { display: grid; grid-template-columns: .75fr 1.25fr; align-items: center; gap: clamp(20px,3vw,56px); }
 .station-copy, .station-media { min-width: 0; }
 .station-type { color: #4345cf; }
-.tour-display h3 { font-size: clamp(26px,2.7vw,44px); line-height: 1.25; margin: 14px 0; letter-spacing: -.04em; }
+.station-copy h3 { font-size: clamp(26px,2.7vw,44px); line-height: 1.25; margin: 14px 0; letter-spacing: -.04em; }
 .station-copy p, .tour-display .trace-lead { color: #404d71; line-height: 1.85; }
 .station-links { margin-top: 24px; }
 .station-links > * { min-height: 44px; padding: 0 18px; background: #ffffffad; font-size: 14px; }
@@ -220,7 +220,7 @@
   .station-strip button > svg:last-child { display: none; }
   .station-strip button { justify-content: center; }
   .station { grid-template-columns: .85fr 1.15fr; }
-  .hero-art__scene :is(img,video) { object-position: 50% center; }
+  .hero-art__scene :is(img,video) { object-position: 46% center; }
   .hero-art::after { background: linear-gradient(90deg,#050d33ec,#031049a8 38%,transparent 78%),linear-gradient(0deg,#090e38,transparent 44%); }
 }
 @media (max-width: 899px) {
@@ -262,6 +262,7 @@
   .explore-grid a { font-size: 14px; padding: 16px 12px; gap: 5px; }
 }
 @media (max-width: 374px) {
+  .hero-summary { font-size: 13px; }
   .hero-actions > * { font-size: 13px; padding-inline: 11px; }
   .hero-actions a svg:last-child { display: none; }
   .station-strip button { font-size: 11px; }

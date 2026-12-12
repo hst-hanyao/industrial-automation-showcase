@@ -47,6 +47,23 @@ async function check(page, width) {
     if (overflow) failures.push([width, path, 'overflow'])
     const name = path.slice(1) || 'home'
     await screenshot(name)
+    if (name === 'home') {
+      await page.locator('.station-strip button').nth(1).click()
+      const trace = page.locator('.trace')
+      const steps = trace.locator('.trace-steps button')
+      const states = () => trace.locator('.trace-signals strong').allTextContents()
+      await steps.nth(5).click()
+      assert.deepEqual(await states(), ['已接收', '通过', '接通', '未到位'])
+      await steps.last().click()
+      assert.deepEqual(await states(), ['已接收', '通过', '接通', '已到位'])
+      await screenshot('trace-normal')
+      await trace.getByRole('button', { name: '许可不足' }).click()
+      assert.deepEqual(await states(), ['已接收', '未通过', '断开', '未到位'])
+      await screenshot('trace-blocked')
+      await trace.getByRole('button', { name: '查看源码' }).click()
+      await trace.locator('pre code').filter({ hasText: 'ReadSnapshotAsync' }).waitFor()
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    }
     if (name === 'home' || name === 'plc') {
       await page.evaluate(() => window.scrollTo(0, 320))
       await page.locator('header[data-island]').waitFor()

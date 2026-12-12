@@ -32,6 +32,7 @@ const entries: SearchHit[] = [
   })),
   ...demos.map(item => ({ ...item, group: '3D 演示', external: true })),
   { title: '运动控制与轴状态核对', to: '/motion', group: '工程能力', keywords: 'ZAux 插补 缓冲 停止 复位' },
+  { title: '按下开阀，为什么还没动作？', to: '/?tour=valve', group: '教学推演', keywords: 'PLC 许可不足 正常执行 反馈 单步 推演' },
   { title: 'PLC 操作流程', to: '/plc?view=operations', group: 'PLC', keywords: '开阀 手动 控制' },
   { title: 'PackML 状态机', to: '/plc?view=packml', group: 'PLC', keywords: '设备状态' },
   { title: 'TwinCAT 多任务控制案例复盘', to: '/plc/case', group: 'PLC', keywords: '任务周期' },

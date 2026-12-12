@@ -16,7 +16,8 @@ describe('site search', () => {
   it('ranks titles first and links directly to a matching case or panel', () => {
     expect(searchSite('pl c')[0]?.title).toContain('PLC')
     expect(searchSite('rs 485')[0]?.to).toBe('/cases?case=case-03-rs485-differential-floating')
-    expect(searchSite('开阀')[0]?.to).toBe('/plc?view=operations')
+    expect(searchSite('开阀')[0]?.to).toBe('/?tour=valve')
+    expect(searchSite('开阀').map(hit => hit.to)).toContain('/plc?view=operations')
     expect(searchSite('手动 123xyz')).toEqual([])
     expect(searchSite('3D').filter(item => item.external)).toHaveLength(2)
   })
