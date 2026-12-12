@@ -23,6 +23,9 @@ describe('capability content model', () => {
   it('keeps circular previous and next navigation', () => {
     expect(getCapabilityNeighbors('hmi').previous.id).toBe('vision')
     expect(getCapabilityNeighbors('hmi').next.id).toBe('plc')
+    expect(getCapabilityNeighbors('vision').previous.id).toBe('plc')
+    expect(getCapabilityNeighbors('plc').next.id).toBe('vision')
+    expect(getCapabilityNeighbors('motion').next.id).toBe('plc')
     expect(getCapabilityNeighbors('vision').next.id).toBe('hmi')
   })
 

@@ -8,7 +8,7 @@ export const stations = [
       { label: '数据总览', file: 'hmi-dashboard.png' },
       { label: '工作台概念', scene: 'workstation' },
     ],
-    links: [['查看写入链', '/hmi?chain=manual'], ['运动控制', '/motion']],
+    links: [['查看写入链', '/hmi?chain=manual'], ['运动控制', '/hmi?section=motion-call-chain']],
   },
   {
     id: 'plc', name: 'PLC 控制', category: 'PLC 逻辑', color: '#ad9aff',

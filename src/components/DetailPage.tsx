@@ -75,7 +75,7 @@ export function DetailPage({ capability, heroVisual, heroLayout = 'default', aft
         <div className="detail-hero__index" data-detail-intro aria-hidden="true">
           <span>{capability.order}</span>
           <i />
-          <small>04</small>
+          <small>03</small>
         </div>
 
         <div className="detail-hero__copy">

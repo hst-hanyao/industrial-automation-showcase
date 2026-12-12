@@ -65,7 +65,7 @@ export const capabilities: readonly Capability[] = [
     heroMedia: {
       file: 'hmi-dashboard.png',
       alt: '晶圆电镀设备上位机总览页面，包含设备状态、工艺参数、趋势和报警区域',
-      caption: 'Runtime overview / 已有界面材料',
+      caption: '设备总览 · 项目界面',
       width: 1588,
       height: 894,
     },
@@ -106,7 +106,7 @@ export const capabilities: readonly Capability[] = [
     proofLine: '控制工程源码 + 调用链复盘 + 工程设计说明',
     accent: '#52657f',
     accentSoft: '#64748b',
-    tags: ['TwinCAT', 'IEC 61131-3', 'PackML', 'FB_PLT', 'ADS State Packet'],
+    tags: ['TwinCAT', 'IEC 61131-3', 'PackML', 'FB_PLT', 'ADS 状态包'],
     primaryDocument: {
       title: 'PLC 程序框架',
       lead: '以晶圆电镀 PLT 腔室与整机为例，查看任务划分、4类阀控制块、三轴五阀互锁与 684 字节 ADS 紧凑状态包。',
@@ -269,7 +269,7 @@ export const capabilities: readonly Capability[] = [
   },
   {
     id: 'vision',
-    order: '04',
+    order: '03',
     route: '/vision',
     shortName: '机器视觉',
     title: 'OpenCV & HALCON 工业视觉工作台',
@@ -277,11 +277,11 @@ export const capabilities: readonly Capability[] = [
     proofLine: '工作台工程 + 76项原子方法 + HALCON算子库 + 标定验证',
     accent: '#59677c',
     accentSoft: '#59677c',
-    tags: ['OpenCvSharp 4.13', 'HALCON 24.11', 'Hikvision SDK', 'Calibration', 'Pipeline'],
+    tags: ['OpenCvSharp 4.13', 'HALCON 24.11', 'Hikvision SDK', '标定', '检测流程'],
     heroMedia: {
       file: 'vision-workbench.png',
       alt: '机器视觉流程设置页面，包含步骤列表、方法库、参数和配方区域',
-      caption: 'Vision workbench / 已有界面材料',
+      caption: '视觉工作台 · 项目界面',
       width: 1588,
       height: 894,
     },
@@ -375,13 +375,12 @@ export function getCapabilityNeighbors(id: CapabilityId): {
   readonly previous: Capability
   readonly next: Capability
 } {
-  const index = capabilities.findIndex((item) => item.id === id)
-  const previousIndex = (index - 1 + capabilities.length) % capabilities.length
-  const nextIndex = (index + 1) % capabilities.length
-
+  const pages = capabilities.filter(item => item.id !== 'motion')
+  const current = id === 'motion' ? 'hmi' : id
+  const index = pages.findIndex(item => item.id === current)
   return {
-    previous: capabilities[previousIndex]!,
-    next: capabilities[nextIndex]!,
+    previous: pages[(index + pages.length - 1) % pages.length]!,
+    next: pages[(index + 1) % pages.length]!,
   }
 }
 

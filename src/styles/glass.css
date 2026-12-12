@@ -59,3 +59,30 @@ body {
   .app-shell .site-header, .app-shell .command-palette { background: #fff; }
   .app-shell[data-home="true"] .site-header { background: #121c49; }
 }
+.chapter-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.chapter-nav a {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  min-height: 42px;
+  color: #1c2866;
+  background: #ffffffa8;
+  border: var(--glass-border) solid 1px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--glass-shadow);
+}
+.chapter-nav a:hover, .chapter-nav a:focus-visible { background: var(--spectrum); color: #fff; }
+.detail-page--hmi :is(.detail-block, #hmi-interface-gallery, #hmi-engineering-title) { scroll-margin-top: 98px; }
+.detail-page--hmi .detail-block:focus { outline: 2px solid #6f59ff9e; outline-offset: 3px; }
+.app-shell :is(.hmi-explorer, .plc-explorer, .vision-explorer) {
+  border: 1px solid #ffffffcb;
+  border-radius: 22px;
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+}
+@media (max-width: 650px) {
+  .chapter-nav { gap: 6px; }
+  .chapter-nav a { font-size: 13px; padding: 6px 10px; min-height: 38px; }
+}

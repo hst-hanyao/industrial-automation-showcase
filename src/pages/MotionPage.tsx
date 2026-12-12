@@ -1,9 +1,6 @@
-import { DetailPage } from '../components/DetailPage'
-import { getCapability } from '../data/capabilities'
-
-const capability = getCapability('motion')
+import { Navigate } from 'react-router-dom'
 
 export default function MotionPage() {
-  return <DetailPage capability={capability} />
+  return <Navigate replace to="/hmi?section=motion-call-chain" />
 }
 

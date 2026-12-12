@@ -18,7 +18,7 @@ const PlcPackmlPanel = lazy(() => import('./PlcPackmlPanel'))
 const views = [
   { id: 'architecture', label: '架构总览' },
   { id: 'walkthrough', label: '单片执行流程' },
-  { id: 'exchanges', label: 'Unit ↔ Module 交互' },
+  { id: 'exchanges', label: '单元与模块交互' },
   { id: 'operations', label: '操作流程' },
   { id: 'framework', label: '框架细化' },
   { id: 'packml', label: 'PackML 状态机' },
@@ -96,7 +96,7 @@ export default function PlcPage() {
   return (
     <main ref={rootRef} id="main-content" className="detail-page plc-page" tabIndex={-1}>
       <section className="detail-hero detail-hero--architecture">
-        <div className="detail-hero__index" data-detail-intro aria-hidden="true"><span>02</span><i /><small>04</small></div>
+        <div className="detail-hero__index" data-detail-intro aria-hidden="true"><span>02</span><i /><small>03</small></div>
         <div className="detail-hero__copy">
           <p className="eyebrow" data-detail-intro>PLC · 核心控制程序</p>
           <h1 ref={headingRef} tabIndex={-1} data-detail-intro>PLC 程序架构</h1>
