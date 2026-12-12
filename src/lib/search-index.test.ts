@@ -14,6 +14,9 @@ describe('site search', () => {
   })
 
   it('ranks titles first and links directly to a matching case or panel', () => {
+    for (const term of ['YOLO26s', '手势识别', '手指数量', '关键点']) {
+      expect(searchSite(term).map(hit => hit.to)).toContain('/vision/gesture')
+    }
     expect(searchSite('电气图纸')[0]).toMatchObject({ title: '电气设计', to: '/electrical' })
     expect(searchSite('逐线追溯')[0]?.to).toBe('/electrical?section=wiring-trace')
     expect(searchSite('电气选型')).toEqual([])

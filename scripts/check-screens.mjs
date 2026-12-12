@@ -15,7 +15,7 @@ if (!password) {
 const output = '.artifacts/preview'
 const sizes = [[1440, 900], [1280, 800], [1024, 768], [768, 1024], [390, 844], [320, 720]]
 // Visit vision before HMI to catch accidental dependencies on lazy-loaded HMI styles.
-const pages = ['/', '/vision', '/hmi', '/plc', '/cases', '/electrical', '/learn']
+const pages = ['/', '/vision', '/vision/gesture', '/hmi', '/plc', '/cases', '/electrical', '/learn']
 const failures = []
 
 async function check(page, width) {
@@ -46,7 +46,7 @@ async function check(page, width) {
     await page.waitForTimeout(1300)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
     if (overflow) failures.push([width, path, 'overflow'])
-    const name = path.slice(1) || 'home'
+    const name = path.slice(1).replaceAll('/', '-') || 'home'
     await screenshot(name)
     if (name === 'vision') {
       const layout = await page.locator('.vision-explorer').boundingBox()
@@ -54,6 +54,17 @@ async function check(page, width) {
       await page.locator('#vision-tab-halcon').click()
       await page.locator('.vision-pipeline__step').nth(2).click()
       await page.locator('.vision-preview img[src$="halcon-offline-roi.png"]').waitFor()
+    }
+    if (name === 'vision-gesture') {
+      await page.locator('.hand-screen img').evaluate(image => image.decode())
+      assert.equal(await page.locator('.hand-screen svg > circle').count(), 21)
+      const tally = () => page.locator('.hand-audit td').allTextContents()
+      assert.deepEqual(await tally(), ['49', '2', '6', '50', '1', '6'])
+      await page.getByRole('slider', { name: '最低置信度' }).fill('60')
+      assert.deepEqual(await tally(), ['48', '1', '8', '49', '0', '8'])
+      await page.getByRole('heading', { name: '暂不判断' }).waitFor()
+      await page.locator('.hand-tabs button').last().click()
+      assert.equal(await page.locator('.hand-screen img').count(), 0)
     }
     if (name === 'electrical') {
       await page.locator('.electrical-trace__table button').last().click()

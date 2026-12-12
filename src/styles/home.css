@@ -271,3 +271,8 @@
 @media (forced-colors: active) {
   .hero-message h1 span { color: CanvasText; }
 }
+
+.station-media .gesture-preview img {
+  background: radial-gradient(ellipse at 50% 80%, #225fa5, transparent 62%), linear-gradient(128deg,#021733,#24125f);
+  padding: 2%;
+}

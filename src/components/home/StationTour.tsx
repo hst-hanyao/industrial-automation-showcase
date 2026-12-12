@@ -31,23 +31,26 @@ function Exhibit({ station }: { station: Station }) {
   const [selected, select] = useState(0)
   const views = station.views.filter(view => viewUrl(view))
   const current = views[selected]
+  const gesture = current && 'gesture' in current ? current : null
   const concept = current && 'scene' in current && !('simulation' in current)
   return <div className="station">
     <div className="station-copy">
-      <span className="station-type">{station.category}</span>
-      <h3>{station.title}</h3>
-      <p>{station.summary}</p>
-      <div className="station-links">{station.links.map(([title, to]) =>
-        <TourLink key={to} title={title} to={to} />)}</div>
+      <span className="station-type">{gesture ? 'YOLO26s · 实拍回放' : station.category}</span>
+      <h3>{gesture?.title ?? station.title}</h3>
+      <p>{gesture?.summary ?? station.summary}</p>
+      <div className="station-links">
+        {gesture ? <TourLink title="试试手势识别" to="/vision/gesture" /> : station.links.map(([title, to]) =>
+          <TourLink key={to} title={title} to={to} />)}
+      </div>
     </div>
     <div className="station-media">
       <div className="station-switch" role="group" aria-label="切换展示画面">
         {views.map((view, i) => <button key={view.label} type="button" aria-pressed={i === selected}
           onClick={() => select(i)}>{view.label}</button>)}
       </div>
-      {current ? <figure key={current.label}>
+      {current ? <figure key={current.label} className={gesture ? 'gesture-preview' : undefined}>
         <img src={viewUrl(current)} alt={current.label} decoding="async" />
-        <figcaption>{concept ? 'AI 生成 · 概念示意' : 'drawing' in current ? '脱敏图纸 · 示例标注' :
+        <figcaption>{gesture ? '手部实拍 · V 手势' : concept ? 'AI 生成 · 概念示意' : 'drawing' in current ? '脱敏图纸 · 示例标注' :
           'simulation' in current ? '三维教学演示截图' : '软件界面截图'}</figcaption>
       </figure> : <p>从三维演示入口打开工作台</p>}
     </div>

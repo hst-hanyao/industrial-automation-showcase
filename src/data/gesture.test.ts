@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest'
+import { defaultGate, examples, fingerCounts, gestureNames, passesGate, predictions, summarize } from './gesture'
+
+describe('YOLO26s offline hand gesture evaluation', () => {
+  it('has one projected skeleton per gesture from the 57 held-out predictions', () => {
+    expect(predictions).toHaveLength(57)
+    expect(examples.map(e => e.prediction[0])).toEqual(gestureNames.map((_, i) => i))
+    for (const { points, prediction } of examples) {
+      expect(predictions).toContain(prediction)
+      expect(points).toHaveLength(21)
+      expect(points.every(([x, y]) => x >= 0 && x <= 352 && y >= 0 && y <= 384)).toBe(true)
+    }
+    expect(examples[2]!.prediction).toEqual([2, 3, 0.578228, 0.249378])
+    expect(fingerCounts[1]).toBe(fingerCounts[6])
+  })
+
+  it('distinguishes finger counts from gesture labels and withheld answers', () => {
+    expect(summarize(defaultGate)).toEqual({ accepted: 51, gestures: 49, fingers: 50, withheld: 6 })
+    expect(summarize({ confidence: 60, margin: 15 })).toEqual({ accepted: 49, gestures: 48, fingers: 49, withheld: 8 })
+    expect(summarize({ confidence: 0, margin: 0 })).toEqual({ accepted: 57, gestures: 53, fingers: 56, withheld: 0 })
+    expect(summarize({ confidence: 100, margin: 100 })).toEqual({ accepted: 0, gestures: 0, fingers: 0, withheld: 57 })
+  })
+
+  it('requires both thresholds and accepts exact equality', () => {
+    expect(passesGate([0, 0, 0.55, 0.15], defaultGate)).toBe(true)
+    expect(passesGate(examples[2]!.prediction, { confidence: 60, margin: 15 })).toBe(false)
+    expect(passesGate(examples[6]!.prediction, { confidence: 45, margin: 15 })).toBe(false)
+    expect(passesGate(examples[6]!.prediction, { confidence: 45, margin: 7 })).toBe(true)
+  })
+})

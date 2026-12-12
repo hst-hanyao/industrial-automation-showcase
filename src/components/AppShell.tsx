@@ -16,6 +16,7 @@ const {
   plcCase: PlcCasePage,
   motion: MotionPage,
   vision: VisionPage,
+  gesture: GesturePage,
   cases: CasesPage,
   learn: LearnOverviewPage,
   learnModule: LearnModulePage,
@@ -50,6 +51,7 @@ export function AppShell() {
             <Route path="/plc" element={<PlcPage />} />
             <Route path="/plc/case" element={<PlcCasePage />} />
             <Route path="/motion" element={<MotionPage />} />
+            <Route path="/vision/gesture" element={<GesturePage />} />
             <Route path="/vision" element={<VisionPage />} />
             <Route path="/cases" element={<CasesPage />} />
             <Route path="/learn" element={<LearnOverviewPage />} />

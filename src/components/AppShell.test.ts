@@ -11,6 +11,7 @@ vi.mock('../route-modules', () => ({
     plcCase: () => null,
     motion: () => null,
     vision: () => null,
+    gesture: () => createElement('div', null, '手势识别测试页面'),
     cases: () => null,
     learn: () => createElement('div', null, '学习记录测试页面'),
     learnModule: () => createElement('div', null, '学习模块测试页面'),
@@ -61,13 +62,19 @@ describe('homepage layout', () => {
   })
 
   it('keeps full navigation on every capability route', () => {
-    const routes = ['/hmi', '/plc', '/plc/case', '/motion', '/vision', '/cases', '/learn', '/learn/plc', '/learn/plc/example', '/electrical']
+    const routes = ['/hmi', '/plc', '/plc/case', '/motion', '/vision', '/vision/gesture', '/cases', '/learn', '/learn/plc', '/learn/plc/example', '/electrical']
     for (const path of routes) {
       const html = renderRoute(path)
       expect(html).toContain('site-header')
       expect(html).toContain('回到本页顶部')
       expect(html).toContain('网站备案信息')
     }
+  })
+
+  it('keeps gesture recognition under machine vision', () => {
+    const html = renderRoute('/vision/gesture')
+    expect(html).toContain('手势识别测试页面')
+    expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*>机器视觉<\/a>/)
   })
 
   it('keeps the separate PLC route', () => {

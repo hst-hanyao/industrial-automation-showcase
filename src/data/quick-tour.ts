@@ -29,8 +29,16 @@ export const stations = [
     id: 'vision', name: '机器视觉', category: '视觉检测', color: '#87ffe1',
     title: '如何看清晶圆边缘的偏差？',
     summary: '先提取轮廓，再配准参考边缘。沿法向计算距离，观察镀层连续性和偏移。',
-    views: [{ label: '视觉工作台', file: 'vision-workbench.png' }, { label: '离线 ROI 示教', file: 'halcon-offline-roi.png' }],
-    links: [['查看双引擎工作台', '/vision'], ['视觉笔记', '/learn/vision']],
+    views: [
+      { label: '视觉工作台', file: 'vision-workbench.png' },
+      { label: '离线 ROI 示教', file: 'halcon-offline-roi.png' },
+      {
+        label: 'YOLO26s 手势识别', file: 'gesture-v.webp', gesture: true,
+        title: '两根手指，为什么识别成了三根？',
+        summary: '对照实拍和 21 个手部关键点，调节判断门槛，看看手势和手指数量各会错几次。',
+      },
+    ],
+    links: [['查看双引擎工作台', '/vision'], ['手势与计数', '/vision/gesture'], ['视觉笔记', '/learn/vision']],
   },
   {
     id: 'electrical', name: '电气设计', category: '接线追溯', color: '#ffbb79',
