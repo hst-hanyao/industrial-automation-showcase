@@ -9,7 +9,7 @@ body {
 .app-shell { position: relative; }
 .app-shell .detail-page .detail-hero, .app-shell :is(.detail-page, .detail-hero, .cases-page, .learn-page, .electrical-page) { background: transparent; }
 .app-shell .detail-hero::before { opacity: .35; }
-.app-shell :is(.detail-block, .evidence-legend, .electrical-step, .electrical-check, .learn-module-card,
+.app-shell :is(.detail-block, .evidence-legend, .electrical-checks details, .electrical-trace__path, .electrical-trace__routing, .learn-module-card,
   .note-card, .learn-article > article, .cases-method-card, .case-card, .plc-reading-links, .project-pagination, .site-footer) {
   background: var(--glass);
   backdrop-filter: blur(19px) saturate(145%);

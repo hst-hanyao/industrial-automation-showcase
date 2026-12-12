@@ -14,6 +14,9 @@ describe('site search', () => {
   })
 
   it('ranks titles first and links directly to a matching case or panel', () => {
+    expect(searchSite('电气图纸')[0]).toMatchObject({ title: '电气设计', to: '/electrical' })
+    expect(searchSite('逐线追溯')[0]?.to).toBe('/electrical?section=wiring-trace')
+    expect(searchSite('电气选型')).toEqual([])
     expect(searchSite('pl c')[0]?.title).toContain('PLC')
     expect(searchSite('rs 485')[0]?.to).toBe('/cases?case=case-03-rs485-differential-floating')
     expect(searchSite('开阀')[0]?.to).toBe('/?tour=valve')

@@ -32,9 +32,9 @@
 - 上位机页提供六组架构总览、完整架构、四条真实调用链、源码预览及五张真实界面截图。源码快照日期为 2026-10-04；首页概念插画标注为 AI 生成。
 - 公共页脚保留 ICP 与公安备案号码、查询链接及原始公安图标；页面可访问不代表已独立核实官方备案查询结果。
 
-## 四模块学习记录与电气选型
+## 四模块学习记录与电气设计
 
-- `#/learn` 是学习记录总览，`#/learn/hmi`、`#/learn/plc`、`#/learn/motion`、`#/learn/vision` 是模块列表，文章地址为 `#/learn/<moduleId>/<slug>`；`#/electrical` 展示电气选型与制图方法。主导航和四个能力详情页均提供入口，已发布数量不包含草稿。
+- `#/learn` 是学习记录总览，`#/learn/hmi`、`#/learn/plc`、`#/learn/motion`、`#/learn/vision` 是模块列表，文章地址为 `#/learn/<moduleId>/<slug>`；`#/electrical` 展示电气设计图纸、逐线追溯示例与审图清单。主导航和四个能力详情页均提供入口，已发布数量不包含草稿。
 - Markdown 文件位于 `src/content/notes/{hmi,plc,motion,vision}/`。文件名必须为 `YYYY-MM-DD-[a-z0-9-]+.md`，frontmatter 的 `date` 必须与文件名日期一致。必填字段为 `title`、`date`、`summary`；`tags` 使用 YAML 数组，`relatedSkill` 可选，`draft` 默认为 `false`。
 - 元信息在首屏建立索引，正文按文章懒加载。`draft: true` 的文章在构建阶段被替换为空正文，且不进入公开列表；不要用运行时隐藏代替草稿隔离。
 - 笔记图片放在 `public/images/notes/`，正文使用 `/images/notes/example.png`。渲染器会按当前站点根路径、Pages 子路径和独立入口重写图片地址。该目录不要放 SVG、视频或本地备份。

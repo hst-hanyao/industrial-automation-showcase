@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
 
 const files = ['wafer.webp', 'cleanroom.webp', 'workstation.webp', 'cabinet.webp',
-  'waferplt.webp', 'stretch-bender.webp', 'wafer-loop.webm', 'wafer-loop.mp4']
+  'waferplt.webp', 'stretch-bender.webp']
 
 export function showcaseMedia(): Plugin {
   const id = 'virtual:showcase-media'

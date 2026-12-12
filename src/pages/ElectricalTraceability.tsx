@@ -120,6 +120,29 @@ function DrawingGrid({ drawings, width, height, active, select }: { active?: num
   )
 }
 
+export function DrawingPdfLink() {
+  return (
+    <a className="primary-action" href={assetBase + 'wiring-traceability.pdf'} target="_blank" rel="noreferrer">
+      <span>脱敏 PDF（{diagrams.length + gallery.length} 页）</span><span aria-hidden="true">↗</span>
+    </a>
+  )
+}
+
+export function ElectricalDrawings() {
+  return (
+    <section className="electrical-trace__gallery" aria-labelledby="wiring-gallery-title">
+      <header className="electrical-section__header">
+        <div>
+          <p className="eyebrow">01 · 脱敏图纸</p>
+          <h2 id="wiring-gallery-title">设计图纸</h2>
+        </div>
+        <p>共 {gallery.length} 张，点击图纸可放大查看。</p>
+      </header>
+      <DrawingGrid drawings={gallery} width={1440} height={900} />
+    </section>
+  )
+}
+
 export function ElectricalTraceability() {
   const [active, select] = useState(0)
   const wire = connections[active]!
@@ -127,7 +150,8 @@ export function ElectricalTraceability() {
     <section id="wiring-trace" className="electrical-section electrical-trace" aria-labelledby="wiring-trace-title" data-motion-reveal>
       <header className="electrical-section__header">
         <div>
-          <h2 id="wiring-trace-title" tabIndex={-1}>接线可追溯性</h2>
+          <p className="eyebrow">02 · 接线示例</p>
+          <h2 id="wiring-trace-title" tabIndex={-1}>逐线追溯</h2>
         </div>
         <p>每根导线单独编号，图纸标清两端。跨页时同一根线沿用同一个线号，经过端子或插接件接出的另一根线有自己的线号。</p>
       </header>
@@ -160,12 +184,7 @@ export function ElectricalTraceability() {
       </div>
 
       <div className="electrical-trace__drawings">
-        <div className="electrical-trace__drawings-header">
-          <p>图形取自设计图纸。下列三张追溯示例中的线号、端子、针脚和功能文本为示例标注。</p>
-          <a className="secondary-action" href={`${assetBase}wiring-traceability.pdf`} target="_blank" rel="noreferrer">
-            <span>查看脱敏 PDF（{diagrams.length + gallery.length} 页）</span><span aria-hidden="true">↗</span>
-          </a>
-        </div>
+        <p className="electrical-trace__note">以下三张图取自设计图纸，线号、端子、针脚和功能文字均为示例标注。</p>
         <p className="wire-result" aria-live="polite">{wire.wire} · {wire.from} → {wire.to}
           <a href={assetBase + diagrams[active]!.image} target="_blank" rel="noreferrer">查看对应图纸 ↗</a>
         </p>
@@ -176,11 +195,6 @@ export function ElectricalTraceability() {
         <h3 id="wiring-routing-title">后续设想 · 三维布线与线长查询</h3>
         <p>项目规模扩大后，可以沿用线号和两端的接线点标识，把原理图接线数据关联到 3D 柜体模型。补齐器件位置、接线点和布线路径后，可按线号查询走线路径长度，再结合端接和预留量确定下料长度。</p>
       </aside>
-
-      <section className="electrical-trace__gallery" aria-labelledby="wiring-gallery-title">
-        <h3 id="wiring-gallery-title">更多设计图纸</h3>
-        <DrawingGrid drawings={gallery} width={1440} height={900} />
-      </section>
     </section>
   )
 }

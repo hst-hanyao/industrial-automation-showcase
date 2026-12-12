@@ -3,7 +3,7 @@ export const primaryPages = [
   { title: 'PLC', to: '/plc', keywords: 'TwinCAT 架构 控制' },
   { title: '机器视觉', to: '/vision', keywords: '晶圆 OpenCV HALCON ROI' },
   { title: '问题排查', to: '/cases', keywords: '故障 案例 现场' },
-  { title: '电气选型', to: '/electrical', keywords: '制图 图纸 接线 追溯 端子' },
+  { title: '电气设计', to: '/electrical', keywords: '电气图纸 脱敏 PDF 制图 电气柜 主回路 控制电源 接线 端子排 连接器' },
   { title: '学习笔记', to: '/learn', keywords: '学习记录 知识' },
 ] as const
 

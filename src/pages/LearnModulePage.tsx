@@ -62,7 +62,7 @@ export default function LearnModulePage() {
           <p className="learn-hero__lead">{module.description} 当前共 {notes.length} 篇已发布文章。</p>
           <div className="learn-hero__actions">
             <IntentLink className="primary-action" to={practiceLinks[module.id].to}>{practiceLinks[module.id].title} ↗</IntentLink>
-            <IntentLink className="secondary-action" to="/electrical"><span>电气选型与制图</span><span aria-hidden="true">↗</span></IntentLink>
+            <IntentLink className="secondary-action" to="/electrical"><span>电气设计</span><span aria-hidden="true">↗</span></IntentLink>
           </div>
         </div>
         <div className="learn-hero__index" aria-hidden="true">

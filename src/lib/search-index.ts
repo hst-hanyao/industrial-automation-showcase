@@ -22,6 +22,7 @@ const pages = primaryPages.map(page => ({ ...page, group: '页面' }))
 const entries: SearchHit[] = [
   ...notes,
   ...pages,
+  { title: '逐线追溯', to: '/electrical?section=wiring-trace', group: '电气设计', keywords: '接线案例 线号 W-001 W-002 W-003 X2 X1:03 DI-01' },
   ...engineeringCases.map(item => ({
     title: item.shortTitle, to: '/cases?case=' + item.id, group: '排查案例',
     keywords: [item.title, item.category, item.summary, item.badge].join(' '),

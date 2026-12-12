@@ -45,7 +45,7 @@ export default function LearnOverviewPage() {
           </p>
           <div className="learn-hero__actions">
             <button type="button" className="primary-action" onClick={() => document.getElementById('note-list')?.scrollIntoView({ behavior: 'auto' })}><span>浏览全部笔记</span><span aria-hidden="true">↓</span></button>
-            <IntentLink className="secondary-action" to="/electrical"><span>电气选型与制图</span><span aria-hidden="true">↗</span></IntentLink>
+            <IntentLink className="secondary-action" to="/electrical"><span>电气设计</span><span aria-hidden="true">↗</span></IntentLink>
           </div>
         </div>
         <div className="learn-hero__index" aria-hidden="true">

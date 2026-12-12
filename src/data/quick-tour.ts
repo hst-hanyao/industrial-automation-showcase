@@ -33,11 +33,11 @@ export const stations = [
     links: [['查看双引擎工作台', '/vision'], ['视觉笔记', '/learn/vision']],
   },
   {
-    id: 'cases', name: '现场排查', category: '接线追溯', color: '#ffbb79',
+    id: 'electrical', name: '电气设计', category: '接线追溯', color: '#ffbb79',
     title: '一根导线，能追到哪里？',
     summary: '从 PLC 输入点反查端子和连接器，逐段核对导线两端。图纸已脱敏，线号与功能采用示例标注。',
     views: [{ label: 'PLC 输入', drawing: 'plc-input' }, { label: '端子排', drawing: 'terminal' }, { label: '连接器', drawing: 'connector' }],
-    links: [['查看问题排查', '/cases'], ['查阅电气图纸', '/electrical?section=wiring-trace']],
+    links: [['查阅电气图纸', '/electrical'], ['逐线追溯', '/electrical?section=wiring-trace']],
   },
 ] as const
 

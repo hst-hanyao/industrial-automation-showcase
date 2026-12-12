@@ -15,7 +15,7 @@ vi.mock('../route-modules', () => ({
     learn: () => createElement('div', null, '学习记录测试页面'),
     learnModule: () => createElement('div', null, '学习模块测试页面'),
     learnArticle: () => createElement('div', null, '学习文章测试页面'),
-    electrical: () => createElement('div', null, '电气选型测试页面'),
+    electrical: () => createElement('div', null, '电气设计测试页面'),
   },
   preloadRoute: () => undefined,
 }))
@@ -38,7 +38,8 @@ describe('homepage layout', () => {
     expect(html).not.toContain('PLC架构测试页面')
     expect(html).toContain('site-header')
     expect(html).toContain('学习笔记')
-    expect(html).toContain('电气选型')
+    expect(html).toContain('电气设计')
+    expect(html).not.toContain('电气选型')
     expect(html).toContain('回到本页顶部')
     expect(html).toContain('网站备案信息')
   })
@@ -46,7 +47,7 @@ describe('homepage layout', () => {
   it('groups engineering pages before methods and notes', () => {
     const html = renderRoute('/')
     const nav = html.match(/<nav[^>]*class="primary-nav"[\s\S]*?<\/nav>/)?.[0] ?? ''
-    expect(nav).toMatch(/上位机.*PLC.*机器视觉.*问题排查.*电气选型.*学习笔记/s)
+    expect(nav).toMatch(/上位机.*PLC.*机器视觉.*问题排查.*电气设计.*学习笔记/s)
     expect(nav).not.toContain('运动控制')
     expect(html).toContain('搜索笔记与案例')
     expect(renderRoute('/plc/case')).toMatch(/<a[^>]*aria-current="page"[^>]*>PLC<\/a>/)
@@ -79,7 +80,7 @@ describe('homepage layout', () => {
     expect(renderRoute('/learn')).toContain('学习记录测试页面')
     expect(renderRoute('/learn/plc')).toContain('学习模块测试页面')
     expect(renderRoute('/learn/plc/example')).toContain('学习文章测试页面')
-    expect(renderRoute('/electrical')).toContain('电气选型测试页面')
+    expect(renderRoute('/electrical')).toContain('电气设计测试页面')
   })
 })
 
