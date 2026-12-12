@@ -1,3 +1,4 @@
+import { CaseSignal } from './CaseSignal'
 import type { KeyboardEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { engineeringCases, type TroubleshootingCase } from '../data/engineering-cases'
@@ -97,6 +98,7 @@ export function EngineeringCases({ embedded = false }: EngineeringCasesProps) {
           <p className="case-card__summary">{currentCase.summary}</p>
         </header>
 
+        <CaseSignal id={currentCase.id} />
         <div className="case-card__grid">
           {/* 1. 现象 */}
           <div className="case-block" data-motion-item data-spotlight>

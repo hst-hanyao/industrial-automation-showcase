@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { siteAsset } from '../lib/media'
 
 const assetBase = siteAsset('electrical/traceability/')
@@ -100,11 +101,12 @@ const gallery = [
   },
 ] as const
 
-function DrawingGrid({ drawings, width, height }: { drawings: readonly WiringDrawing[]; width: number; height: number }) {
+function DrawingGrid({ drawings, width, height, active, select }: { active?: number; select?: (index: number) => void; drawings: readonly WiringDrawing[]; width: number; height: number }) {
   return (
     <div className="electrical-trace__figures">
-      {drawings.map((drawing) => (
-        <figure key={drawing.image}>
+      {drawings.map((drawing, i) => (
+        <figure key={drawing.image} data-highlight={active === i}>
+          {select && <button className="wire-choice" aria-pressed={active === i} onClick={() => select(i)}>{connections[i]?.wire} · {drawing.title}</button>}
           <a href={`${assetBase}${drawing.image}`} aria-label={`放大查看${drawing.title}`} target="_blank" rel="noreferrer">
             <img src={`${assetBase}${drawing.image}`} alt={drawing.alt} width={width} height={height} loading="lazy" decoding="async" />
           </a>
@@ -119,6 +121,8 @@ function DrawingGrid({ drawings, width, height }: { drawings: readonly WiringDra
 }
 
 export function ElectricalTraceability() {
+  const [active, select] = useState(0)
+  const wire = connections[active]!
   return (
     <section id="wiring-trace" className="electrical-section electrical-trace" aria-labelledby="wiring-trace-title" data-motion-reveal>
       <header className="electrical-section__header">
@@ -131,22 +135,22 @@ export function ElectricalTraceability() {
       <div className="electrical-trace__path">
         <h3>以「传感器 A 到位」为例</h3>
         <ol className="electrical-trace__nodes" aria-label="信号从传感器到 PLC 的路径">
-          {signalPath.map((node) => (
-            <li key={node.name}>
+          {signalPath.map((node, i) => (
+            <li key={node.name} data-highlight={i === active || i === active + 1}>
               <strong>{node.name}</strong>
               <span>{node.detail}</span>
             </li>
           ))}
         </ol>
         <table className="electrical-trace__table">
-          <caption>逐线接线表</caption>
+          <caption>逐线接线表 · 选择线号，联动查看两端和图纸</caption>
           <thead>
             <tr><th scope="col">线号</th><th scope="col">起点</th><th scope="col">终点</th></tr>
           </thead>
           <tbody>
-            {connections.map((connection) => (
-              <tr key={connection.wire}>
-                <th scope="row">{connection.wire}</th>
+            {connections.map((connection, i) => (
+              <tr key={connection.wire} data-highlight={i === active}>
+                <th scope="row"><button className="wire-choice" aria-pressed={active === i} onClick={() => select(i)}>{connection.wire}</button></th>
                 <td>{connection.from}</td>
                 <td>{connection.to}</td>
               </tr>
@@ -162,11 +166,12 @@ export function ElectricalTraceability() {
             <span>查看脱敏 PDF（{diagrams.length + gallery.length} 页）</span><span aria-hidden="true">↗</span>
           </a>
         </div>
-        <DrawingGrid drawings={diagrams} width={1080} height={580} />
+        <p className="wire-result" aria-live="polite">{wire.wire} · {wire.from} → {wire.to}</p>
+        <DrawingGrid drawings={diagrams} active={active} select={select} width={1080} height={580} />
       </div>
 
       <aside className="electrical-trace__routing" aria-labelledby="wiring-routing-title">
-        <h3 id="wiring-routing-title">延伸到 3D 布线与线长查询</h3>
+        <h3 id="wiring-routing-title">后续设想 · 三维布线与线长查询</h3>
         <p>项目规模扩大后，可以沿用线号和两端的接线点标识，把原理图接线数据关联到 3D 柜体模型。补齐器件位置、接线点和布线路径后，可按线号查询走线路径长度，再结合端接和预留量确定下料长度。</p>
       </aside>
 

@@ -209,3 +209,17 @@
   .electrical-checks summary { padding-inline: 16px; }
   .electrical-checks ul { padding-left: 46px; }
 }
+.electrical-trace .wire-choice {
+  padding: 8px 12px; font-size: 14px; font-weight: 650;
+  background: #edf1ff; color: #263c85; cursor: pointer; border-radius: 12px; border: 0;
+}
+.electrical-trace .wire-choice[aria-pressed=true] { background: var(--spectrum); color: #fff; }
+.electrical-trace__figures .wire-choice { width: 100%; border-radius: 0; }
+.electrical-trace__nodes li[data-highlight=true], .electrical-trace__figures figure[data-highlight=true] {
+  box-shadow: inset 0 0 0 2px #5951ff,0 5px 18px #2066ff3d; background: #e6faff;
+}
+.electrical-trace__table tr[data-highlight=true] { background: #e5f4ff; }
+.electrical-trace .wire-result { margin: 14px 0; color: #1b307b; font-weight: 650; }
+@media (max-width: 680px) {
+  .electrical-trace__table .wire-choice { padding-inline: 3px; font-size: 12px; white-space: nowrap; }
+}

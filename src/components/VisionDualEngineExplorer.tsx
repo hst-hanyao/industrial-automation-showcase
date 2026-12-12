@@ -1,6 +1,44 @@
 import { useState, type KeyboardEvent } from 'react'
 import { visionEngines, type VisionEngine } from '../data/vision-dual-engine'
+import { getMediaUrl } from '../lib/media'
 import '../styles/vision-explorer.css'
+
+const panelNotes = {
+  opencv: [
+    '先检查曝光与图像格式，保留原始帧，便于用同一张图复查算法。',
+    '将参考边缘和实际轮廓叠加，逐段检查偏差是否来自定位。',
+    '把标定、轮廓提取、配准和距离计算按顺序连接，再核对每一步的输出。',
+    '单独运行一个算法，固定输入图像与参数，比较输出轮廓和距离。',
+    '核对标定参数是否匹配当前相机和分辨率，再将像素距离换算成实际尺寸。',
+  ],
+  halcon: [
+    '先用离线图像检查配方。相机触发与采集时序仍需连接实机验证。',
+    '在样图上框选感兴趣区域，确认目标边缘位于区域内。',
+    '逐步执行配方，查看分支条件与循环结束时的中间结果。',
+    '从原生算子和组合方法中选择步骤，分别核对图像、区域与数值输出。',
+    '检查标定板特征点与图像坐标的对应关系。离线示教图中的距离单位仍为像素。',
+  ],
+}
+
+function WorkbenchPanels({ engine }: { engine: VisionEngine }) {
+  const [active, select] = useState(0)
+  const offline = engine.id === 'halcon'
+  return <div className="vision-pipeline">
+    <span className="vision-pipeline__label">选择工作台功能区</span>
+    <div className="vision-pipeline__steps">
+      {engine.panels.map((panel, i) => <button type="button" key={panel} aria-pressed={i === active}
+        className="vision-pipeline__step" onClick={() => select(i)}>
+        <span>0{i + 1}</span><b>{panel}</b>
+      </button>)}
+    </div>
+    <div className="vision-preview">
+      <img src={getMediaUrl(offline ? 'halcon-offline-roi.png' : 'vision-workbench.png')}
+        alt={offline ? 'HALCON 离线示教画面' : '晶圆检测工作台总览'} />
+      <div aria-live="polite"><small>{offline ? '离线示教' : '工作台总览'} · 核对方法</small>
+        <h3>{engine.panels[active]}</h3><p>{panelNotes[engine.id][active]}</p></div>
+    </div>
+  </div>
+}
 
 export function VisionDualEngineExplorer() {
   const [activeId, setActiveId] = useState<VisionEngine['id']>('opencv')
@@ -69,20 +107,7 @@ export function VisionDualEngineExplorer() {
           <p>{currentEngine.summary}</p>
         </div>
 
-        {/* 5大核心面板流水线 */}
-        <div className="vision-pipeline">
-          <span className="vision-pipeline__label">工作台的五个功能区</span>
-          <div className="vision-pipeline__steps">
-            {currentEngine.panels.map((panel, idx) => (
-              <div key={panel} className="vision-pipeline__step" data-motion-item>
-                <span>{String(idx + 1).padStart(2, '0')}</span>
-                <b>{panel}</b>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* 核心工程支柱 */}
+        <WorkbenchPanels engine={currentEngine} />
         <div className="vision-pillars">
           {currentEngine.pillars.map((pillar) => (
             <div key={pillar.title} className="vision-pillar" data-motion-item>
