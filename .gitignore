@@ -5,4 +5,5 @@ coverage/
 .vite/
 local-backups/
 .site-access-password
+.artifacts/
 

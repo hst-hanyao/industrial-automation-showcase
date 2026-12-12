@@ -1,4 +1,6 @@
-const assetBase = `${import.meta.env.BASE_URL}electrical/traceability/`
+import { siteAsset } from '../lib/media'
+
+const assetBase = siteAsset('electrical/traceability/')
 
 const signalPath = [
   { name: '传感器 A', detail: '到位信号输出' },

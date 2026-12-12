@@ -36,7 +36,8 @@ export const lazyPages: Record<
   electrical: lazy(routeLoaders.electrical),
 }
 
-export function preloadRoute(path: string): Promise<PageModule> | undefined {
+export function preloadRoute(destination: string): Promise<PageModule> | undefined {
+  const path = destination.split(/[?#]/, 1)[0] ?? '/'
   if (path === '/' || path === '/capabilities') return routeLoaders.home()
   if (path === '/hmi') return routeLoaders.hmi()
   if (path === '/plc') return routeLoaders.plc()
