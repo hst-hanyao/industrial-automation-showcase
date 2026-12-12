@@ -1,4 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
+import { trackLoading } from './lib/loading'
 import type { CapabilityId } from './data/capabilities'
 
 type PageModule = { default: ComponentType }
@@ -19,21 +20,25 @@ export const routeLoaders = {
   electrical: () => import('./pages/ElectricalPage'),
 } satisfies Record<PageKey, PageLoader>
 
+function lazyPage(load: PageLoader) {
+  return lazy(() => trackLoading(load()))
+}
+
 export const lazyPages: Record<
   PageKey,
   LazyExoticComponent<ComponentType>
 > = {
-  home: lazy(routeLoaders.home),
-  hmi: lazy(routeLoaders.hmi),
-  plc: lazy(routeLoaders.plc),
-  plcCase: lazy(routeLoaders.plcCase),
-  motion: lazy(routeLoaders.motion),
-  vision: lazy(routeLoaders.vision),
-  cases: lazy(routeLoaders.cases),
-  learn: lazy(routeLoaders.learn),
-  learnModule: lazy(routeLoaders.learnModule),
-  learnArticle: lazy(routeLoaders.learnArticle),
-  electrical: lazy(routeLoaders.electrical),
+  home: lazyPage(routeLoaders.home),
+  hmi: lazyPage(routeLoaders.hmi),
+  plc: lazyPage(routeLoaders.plc),
+  plcCase: lazyPage(routeLoaders.plcCase),
+  motion: lazyPage(routeLoaders.motion),
+  vision: lazyPage(routeLoaders.vision),
+  cases: lazyPage(routeLoaders.cases),
+  learn: lazyPage(routeLoaders.learn),
+  learnModule: lazyPage(routeLoaders.learnModule),
+  learnArticle: lazyPage(routeLoaders.learnArticle),
+  electrical: lazyPage(routeLoaders.electrical),
 }
 
 export function preloadRoute(destination: string): Promise<PageModule> | undefined {

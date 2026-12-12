@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Binary, CircuitBoard, Code2, Monitor, Pause, Play, RotateCcw, StepForward, Waypoints } from 'lucide-react'
 import assets from 'virtual:showcase-media'
 import { stations } from '../../data/quick-tour'
+import { trackLoading } from '../../lib/loading'
 import { siteAsset } from '../../lib/media'
 import { lastStep, traceFrame, traceSteps, type Scenario } from '../../lib/operation-trace'
 import { IntentLink } from '../IntentLink'
@@ -18,7 +19,7 @@ const signals = [
 function SignalPanel({ frame, index }: { frame: ReturnType<typeof traceFrame>; index: number }) {
   const active = [frame.received || index === 2, frame.permit, frame.output, frame.feedback]
   return <div className="trace-panel" data-blocked={frame.permit === false}>
-    <div className="trace-meter"><span>离线推演 &nbsp; / &nbsp; SIGNAL TRACE</span><span>0{index + 1} / 08</span></div>
+    <div className="trace-meter"><span>离线推演 &nbsp; / &nbsp; 信号追踪</span><span>0{index + 1} / 08</span></div>
     <div className="trace-signals">
       {signals.map(({ name, Icon }, i) => <div key={name} data-lit={active[i]} data-stop={i === 1 && frame.permit === false}>
         <span><Icon strokeWidth={1.6} /></span>
@@ -38,7 +39,7 @@ function SourcePanel({ source }: { source?: string }) {
   const [snippets, setSnippets] = useState<Snippets>()
   const [failed, setFailed] = useState(false)
   useEffect(() => {
-    void import('../../data/hmi-source-snippets.json').then(module => setSnippets(module.default)).catch(() => setFailed(true))
+    void trackLoading(import('../../data/hmi-source-snippets.json')).then(module => setSnippets(module.default)).catch(() => setFailed(true))
   }, [])
   const snippet = snippets?.find(item => item.id === (source ?? 'ads-packet'))
   return <div className="trace-panel trace-source">

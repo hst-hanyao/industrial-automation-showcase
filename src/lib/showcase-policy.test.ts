@@ -10,6 +10,8 @@ it('restricts video permissions to the hero files and their exact manifest strin
   }
   const value = JSON.stringify(url)
   expect(withoutLoopReferences('dist/assets/Home.js', value)).toBe('')
+  expect(withoutLoopReferences('dist/assets/Home.js', '`' + url + '`')).toBe('')
+  expect(withoutLoopReferences('dist/assets/Home.js', '`other/' + url + '`')).toContain('.mp4')
   expect(withoutLoopReferences('dist/waferplt/index.html', value)).toBe(value)
   expect(withoutLoopReferences('dist/assets/Home.js', '"https://example.test/' + url + '"')).toContain('.mp4')
 })

@@ -1,0 +1,78 @@
+.app-shell { isolation: isolate; }
+.ambient, .ambient-pulse, .ambient-progress {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.ambient {
+  z-index: -1;
+  overflow: hidden;
+  background: #e6eeff;
+}
+.ambient, .hero-art::before, .app-shell .header-progress {
+  filter: hue-rotate(var(--sky-turn, 0deg));
+  transition: filter .95s cubic-bezier(.16,.74,.25,1);
+}
+.ambient > div {
+  position: absolute;
+  inset: -18%;
+  background:
+    radial-gradient(ellipse 43% 52% at 18% 18%, #44deffcf, transparent),
+    radial-gradient(ellipse 48% 57% at 84% 30%, #9665ffb8, transparent),
+    radial-gradient(ellipse 50% 48% at 36% 89%, #ff86c1a6, transparent),
+    radial-gradient(ellipse 42% 40% at 89% 93%, #52abffc7, transparent),
+    #f0f5ff;
+  animation: sky-drift 32s ease-in-out infinite alternate;
+}
+@keyframes sky-drift {
+  0% { transform: translate(-5%,-4%) rotate(-3deg); filter: hue-rotate(-16deg); }
+  50% { transform: translate(6%,4%) rotate(6deg); filter: hue-rotate(38deg); }
+  100% { transform: translate(-2%,7%) rotate(-6deg); filter: hue-rotate(110deg); }
+}
+.ambient-pulse { z-index: 1900; opacity: 0; }
+.ambient-progress {
+  z-index: 1901;
+  height: 5px;
+  background: linear-gradient(90deg,#00efff,#7f51ff,#ff68df,#ffad43,#00efff);
+  background-size: 200% 100%;
+  box-shadow: 0 0 20px #813bff;
+  display: none;
+}
+.hero-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(ellipse 60% 95% at 0 42%,#0163ff6b,transparent),
+    radial-gradient(ellipse 58% 55% at 58% 107%,#ad28ff94,transparent),
+    radial-gradient(ellipse 32% 58% at 98% 38%,#00eaff2b,transparent);
+  background-size: 130% 125%;
+  mix-blend-mode: screen;
+  animation: hero-aurora 15s ease-in-out infinite alternate;
+}
+.hero-art[data-playing="false"]::before { animation-play-state: paused; }
+@keyframes hero-aurora { from { opacity: .42; background-position: 0 0; } to { opacity: .92; background-position: 100% 100%; } }
+html:is([data-loading],:has(.route-loading, .search-loading, .plc-panel-loading, [data-buffering])) .ambient > div {
+  animation: sky-storm 3.8s linear infinite;
+}
+html:is([data-loading],:has(.route-loading, .search-loading, .plc-panel-loading, [data-buffering])) .ambient-progress {
+  display: block;
+  animation: data-stream 1.25s linear infinite;
+}
+html:is([data-loading],:has([data-buffering])) .hero-art[data-playing="true"]::before {
+  animation: sky-spectrum 3.8s linear infinite;
+}
+@keyframes sky-storm {
+  0% { transform: rotate(-6deg) translate(-6%, 2%); filter: hue-rotate(0deg) saturate(1.55); }
+  50% { transform: rotate(6deg) translate(6%,-4%); filter: hue-rotate(180deg) saturate(1.55); }
+  100% { transform: rotate(-6deg) translate(-6%, 2%); filter: hue-rotate(360deg) saturate(1.55); }
+}
+@keyframes sky-spectrum { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
+@keyframes data-stream { to { background-position: -200% 0; } }
+.route-loading p {
+  background: #fffd; color: #1d2660;
+  border-radius: 99px; padding: 14px 24px; box-shadow: var(--glass-shadow);
+}
+@media (forced-colors: active) {
+  .ambient, .ambient-pulse, .hero-art::before { display: none; }
+}

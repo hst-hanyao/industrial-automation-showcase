@@ -6,6 +6,7 @@ import { NotFound } from './NotFound'
 import { RouteErrorBoundary } from './RouteErrorBoundary'
 import { RouteTransition } from './RouteTransition'
 import { SiteFooter } from './SiteFooter'
+import { AmbientLight } from './AmbientLight'
 import { SiteHeader } from './SiteHeader'
 
 const {
@@ -36,6 +37,7 @@ export function AppShell() {
 
   return (
     <div className="app-shell" data-home={location.pathname === '/' || location.pathname === '/capabilities'}>
+      <AmbientLight />
       <a className="skip-link" href="#main-content">跳到主要内容</a>
       <SiteHeader />
       <RouteTransition routeKey={location.pathname} />

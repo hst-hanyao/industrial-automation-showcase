@@ -32,7 +32,7 @@ export default function LearnModulePage() {
     return (
       <main ref={rootRef} id="main-content" className="learn-page learn-page--empty" tabIndex={-1}>
         <section className="learn-empty" role="status">
-          <p className="eyebrow">Unknown Module</p>
+          <p className="eyebrow">未找到模块</p>
           <h1 ref={headingRef} tabIndex={-1}>学习模块不存在</h1>
           <p>请从学习记录总览重新选择模块。</p>
           <IntentLink className="secondary-action" to="/learn">返回学习记录</IntentLink>
@@ -56,7 +56,7 @@ export default function LearnModulePage() {
             <span aria-hidden="true">/</span>
             <span>{module.shortName}</span>
           </nav>
-          <p className="eyebrow">Module Notes · {module.shortName}</p>
+          <p className="eyebrow">模块笔记 · {module.shortName}</p>
           <h1 ref={headingRef} tabIndex={-1}>{module.name}</h1>
           <p className="learn-hero__lead">{module.description} 当前共 {notes.length} 篇已发布文章。</p>
           <div className="learn-hero__actions">
@@ -66,14 +66,14 @@ export default function LearnModulePage() {
         <div className="learn-hero__index" aria-hidden="true">
           <span>{String(noteModules.indexOf(module) + 1).padStart(2, '0')}</span>
           <i />
-          <small>MODULE</small>
+          <small>模块</small>
         </div>
       </section>
 
       <section className="note-list-section" aria-labelledby="module-note-title" data-motion-reveal>
         <header className="learn-section__header">
           <div>
-            <p className="eyebrow">Articles · 已发布</p>
+            <p className="eyebrow">已发布的文章</p>
             <h2 id="module-note-title">{module.shortName}文章列表</h2>
           </div>
           <p>{notes.length} 条结果</p>

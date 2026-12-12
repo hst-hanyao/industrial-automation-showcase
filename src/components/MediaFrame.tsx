@@ -15,7 +15,7 @@ export function MediaFrame({ media, eager = false }: MediaFrameProps) {
         <span />
         <span />
         <span />
-        <b>STATIC / SYSTEM VIEW</b>
+        <b>系统画面</b>
       </div>
       <div className="media-frame__viewport" style={{ aspectRatio: `${media.width} / ${media.height}` }}>
         <SafeImage

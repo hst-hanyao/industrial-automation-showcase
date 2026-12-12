@@ -30,7 +30,7 @@ export function HmiScreenshotGallery() {
   return (
     <section ref={rootRef} className="hmi-gallery" id="hmi-interface-gallery" aria-labelledby="hmi-gallery-title">
       <header className="hmi-gallery__heading" data-motion-reveal>
-        <div><p className="eyebrow">INTERFACE / PROJECT MATERIAL</p><h2 id="hmi-gallery-title">从架构回到真实界面。</h2></div>
+        <div><p className="eyebrow">项目界面</p><h2 id="hmi-gallery-title">设备运行画面</h2></div>
         <p>五个页面，查看各自的职责与实现边界。</p>
       </header>
       <nav className="hmi-gallery__tabs" aria-label="选择上位机界面截图" onKeyDown={onTabsKeyDown}>

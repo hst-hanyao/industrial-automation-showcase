@@ -73,7 +73,7 @@ export default function ElectricalPage() {
     <main ref={rootRef} id="main-content" className="electrical-page" tabIndex={-1}>
       <section className="electrical-hero">
         <div className="electrical-hero__copy">
-          <p className="eyebrow">Electrical Engineering · Method Guide</p>
+          <p className="eyebrow">电气工程 · 设计方法</p>
           <h1 ref={headingRef} tabIndex={-1}>电气选型与制图</h1>
           <p className="electrical-hero__lead">
             以需求为起点，把供电、保护、控制、I/O、通信、安装与维护条件串成可复查的选型依据，再用统一的图纸组织与标识规则落地。
@@ -95,7 +95,7 @@ export default function ElectricalPage() {
         <div className="electrical-hero__index" aria-hidden="true">
           <span>E</span>
           <i />
-          <small>METHOD</small>
+          <small>方法</small>
         </div>
       </section>
 

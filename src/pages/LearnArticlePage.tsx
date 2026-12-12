@@ -55,7 +55,7 @@ export default function LearnArticlePage() {
     return (
       <main id="main-content" className="learn-page learn-page--empty" tabIndex={-1}>
         <section className="learn-empty" role="status">
-          <p className="eyebrow">Article Not Found</p>
+          <p className="eyebrow">未找到文章</p>
           <h1 ref={headingRef} tabIndex={-1}>学习笔记不存在或尚未发布</h1>
           <p>请检查链接，或返回模块列表浏览已发布内容。</p>
           <IntentLink className="secondary-action" to={validModule && rawModuleId ? `/learn/${rawModuleId}` : '/learn'}>
@@ -85,9 +85,9 @@ export default function LearnArticlePage() {
             <span aria-hidden="true">/</span>
             <IntentLink to={module.route}>{module.shortName}</IntentLink>
             <span aria-hidden="true">/</span>
-            <span>{note.slug}</span>
+            <span>正文</span>
           </nav>
-          <p className="eyebrow">{module.shortName} · Learning Note</p>
+          <p className="eyebrow">{module.shortName} · 学习笔记</p>
           <h1 ref={headingRef} tabIndex={-1}>{note.title}</h1>
           <p className="learn-article__summary">{note.summary}</p>
           <div className="learn-article__meta">
@@ -100,7 +100,7 @@ export default function LearnArticlePage() {
         </header>
 
         <div className="learn-article__body">
-          {loading ? <p role="status">正在加载文章正文…</p> : null}
+          {loading ? <p role="status" data-buffering>正在加载文章正文…</p> : null}
           {!loading && bodyState.error ? <p className="learn-notice" role="alert">{bodyState.error}</p> : null}
           {!loading && !bodyState.error ? (
             <ReactMarkdown

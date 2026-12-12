@@ -16,7 +16,7 @@ export function HmiEngineeringNotes({ onTraceChain }: { readonly onTraceChain: (
 
   return (
     <section ref={rootRef} className="hmi-engineering" aria-labelledby="hmi-engineering-title">
-      <header data-motion-reveal><p className="eyebrow">ENGINEERING / FOUR DECISIONS</p><h2 id="hmi-engineering-title">四个关键设计，沿源码核对。</h2></header>
+      <header data-motion-reveal><p className="eyebrow">工程设计</p><h2 id="hmi-engineering-title">四个设计选择与源码依据</h2></header>
       <div className="hmi-engineering__notes" data-motion-group>
         {engineeringNotes.map((note, index) => {
           const chain = hmiCallChains.find((item) => item.id === note.chainId)

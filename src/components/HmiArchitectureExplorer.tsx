@@ -174,7 +174,7 @@ export function HmiArchitectureExplorer({ chainRequest }: HmiArchitectureExplore
 
   return (
     <section ref={rootRef} className={`hmi-explorer${reading ? ' is-reading' : ''}${overview ? ' is-overview' : ''}`} data-motion={motionMode} data-mobile-expanded={mobileGraphExpanded} aria-label="上位机架构与真实源码探索" onKeyDown={(event) => { if (event.key === 'Escape' && reading) { event.preventDefault(); closeReader() } }}>
-      <header className="hmi-explorer__toolbar"><div><span className="hmi-explorer__eyebrow">ARCHITECTURE / SOURCE</span><h2>从架构，追到真实代码。</h2></div><p>{reading ? '代码已固定 · 点击节点切换' : '悬停预览 · 点击阅读'}</p></header>
+      <header className="hmi-explorer__toolbar"><div><span className="hmi-explorer__eyebrow">程序架构与源码</span><h2>从程序架构追到源码</h2></div><p>{reading ? '代码已固定 · 点击节点切换' : '悬停预览 · 点击阅读'}</p></header>
       <nav className="hmi-chain-tabs" aria-label="架构视图和关键调用链">
         <button type="button" aria-pressed={state.browseView.kind === 'overview'} onClick={() => changeView({ kind: 'overview' })}>分组总览</button>
         {hmiCallChains.map((chain, index) => <button key={chain.id} ref={(element) => { if (element) chainButtonRefs.current.set(chain.id, element); else chainButtonRefs.current.delete(chain.id) }} type="button" aria-pressed={activeChain?.id === chain.id} onClick={() => changeView({ kind: 'chain', chainId: chain.id })}><span aria-hidden="true">0{index + 1}</span>{chain.label}</button>)}

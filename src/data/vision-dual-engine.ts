@@ -38,13 +38,13 @@ export const visionEngines: readonly VisionEngine[] = [
     badge: 'OPENCVSHARP 4.13 / WPF',
     version: '.NET Framework 4.8 · OpenCvSharp4 4.13.0 · Microsoft.Data.Sqlite 10.0.11',
     tagline: '76 项原子算子库 · 纯算法内核解耦 · 海康威视 MVS SDK 原生直驱',
-    summary: '面向晶圆边缘质检与工业测量的专用视觉工作台。坚持算法边界纯粹性（Services/VisionAtomic），将算子执行与 WPF UI 及数据持久化彻底剥离，支持 Bayer12 原始无损帧直采与全流程配方编排。',
+    summary: '面向晶圆边缘检测和工业测量。相机采集 Bayer12 原始图像，算法可脱离 WPF 界面和数据库独立测试。',
     panels: [
-      '相机采集 (Camera)',
-      '视觉调试 (Debug)',
-      '流程设置 (Pipeline)',
-      '方法库 (76 Methods)',
-      '全局标定 (Calibration)',
+      '相机采集',
+      '视觉调试',
+      '流程设置',
+      '方法库（76 项）',
+      '全局标定',
     ],
     pillars: [
       {
@@ -76,9 +76,9 @@ export const visionEngines: readonly VisionEngine[] = [
       { category: '专用组合原子算子', count: '9 组合', examples: ['circle_roi', 'polar_resample', 'fit_circle'] },
     ],
     verifications: [
-      { title: '原子算法纯度', metric: '100% 解耦', desc: '算法内核零依赖 WPF UI 与数据库，支持独立单元测试。' },
-      { title: '图像采集精度', metric: '12-bit Raw', desc: '支持 Bayer12 原始帧的采集接口；真实相机效果和测量精度需现场验证。' },
-      { title: '测量重复性', metric: '亚像素级', desc: '基于法向距离采样的晶圆去边检测，精度达亚像素分辨率。' },
+      { title: '算法独立性', metric: '独立内核', desc: '算法内核零依赖 WPF UI 与数据库，支持独立单元测试。' },
+      { title: '图像采集格式', metric: '12 位原始帧', desc: '支持 Bayer12 原始帧的采集接口；真实相机效果和测量精度需现场验证。' },
+      { title: '距离计算', metric: '亚像素采样', desc: '基于法向距离采样的晶圆去边检测，实际重复性需用样件验证。' },
     ],
   },
   {
@@ -88,7 +88,7 @@ export const visionEngines: readonly VisionEngine[] = [
     badge: 'HALCON 24.11 / C# 7.3',
     version: '.NET Framework 4.8 · HALCON 24.11.1 Steady · x64 WPF',
     tagline: '282 项算子目录 · 条件跳转与循环配方引擎 · 114 项离线回归测试',
-    summary: '基于 MVTec HALCON 24.11 工业级视觉引擎打造的通用视觉工作台。采用 halcon-24.11-traditional2d-v7 目录规范，整合 249 个原生二维算子与 33 个内置组合方法，支持复杂逻辑分支与 114 项离线回归验证。',
+    summary: '将 249 个二维算子和 33 个组合方法编排成配方，支持条件分支和循环。可用离线样图反复核对结果。',
     panels: [
       '相机接口（实机待验证）',
       '视觉调试控制台',
@@ -128,9 +128,9 @@ export const visionEngines: readonly VisionEngine[] = [
       { category: '内置工程组合方法', count: '33 组合', examples: ['单圆测量'] },
     ],
     verifications: [
-      { title: '冒烟测试覆盖', metric: '114 / 114 通', desc: '全自动控制台冒烟测试，2026 年 10 月离线交付记录，不代表现场长期运行验收。' },
-      { title: '算子资产储备', metric: '282 项算子', desc: '覆盖绝大部分工业 2D 视觉质检与测量需求。' },
-      { title: '流程灵活性', metric: '逻辑闭环', desc: '支持复杂的条件跳转与循环验证，摆脱写死流程的传统缺陷。' },
+      { title: '冒烟测试覆盖', metric: '114 项通过', desc: '全自动控制台冒烟测试，2026 年 10 月离线交付记录，不代表现场长期运行验收。' },
+      { title: '算子目录', metric: '282 项算子', desc: '包含 249 个原生算子和 33 个组合方法。' },
+      { title: '流程灵活性', metric: '逻辑闭环', desc: '通过条件跳转与循环组合不同的检测步骤。' },
     ],
   },
 ] as const

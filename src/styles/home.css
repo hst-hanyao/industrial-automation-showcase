@@ -29,14 +29,14 @@
   pointer-events: none;
 }
 .hero-art { z-index: -1; }
-.hero-art__scene { overflow: hidden; bottom: 10%; mask-image: linear-gradient(black 79%,transparent); }
+.hero-art__scene { overflow: hidden; bottom: 3%; mask-image: linear-gradient(black 74%,transparent); }
 .hero-art__scene :is(img, video) {
-  width: 100%; height: 100%; object-fit: cover; object-position: 56% 50%;
+  width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%;
 }
 .hero-art::after {
   content: "";
   background:
-    linear-gradient(90deg, #040e35 0%, #040e35ed 12%, #050f37dc 34%, transparent 60%),
+    linear-gradient(90deg, #040e35 0%, #040e35ed 12%, #050f37e6 34%, transparent 62%),
     linear-gradient(0deg, #080d36 0%, #0a1659b5 13%, transparent 36%),
     radial-gradient(ellipse at 12% 74%, #6116eb9c, transparent 42%);
 }
@@ -236,7 +236,7 @@
   .home-page { --outer: 4.2vw; }
   .wafer-hero { min-height: max(680px,100svh); padding-top: max(328px,44svh); padding-bottom: 22px; }
   .hero-art__scene, .hero-art--fallback .hero-art__scene { inset: 0 0 auto; height: max(380px,54svh); mask-image: linear-gradient(black 71%, transparent); }
-  .hero-art__scene :is(img,video) { object-position: 80% center; }
+  .hero-art__scene :is(img,video) { object-position: 88% center; }
   .hero-art::after { background: linear-gradient(0deg, #140e42 0%,#07113c 35%,transparent 63%),radial-gradient(at 10% 75%, #6a21b98c, transparent 52%); }
   .hero-credit { top: 78px; }
   .hero-credit span { font-size: 11px; }

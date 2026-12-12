@@ -71,7 +71,7 @@ export function VisionDualEngineExplorer() {
 
         {/* 5大核心面板流水线 */}
         <div className="vision-pipeline">
-          <span className="vision-pipeline__label">WORKBENCH 5-STAGE WORKFLOW / 5 大工作台页面</span>
+          <span className="vision-pipeline__label">工作台的五个功能区</span>
           <div className="vision-pipeline__steps">
             {currentEngine.panels.map((panel, idx) => (
               <div key={panel} className="vision-pipeline__step" data-motion-item>
@@ -99,7 +99,7 @@ export function VisionDualEngineExplorer() {
 
         {/* 算子与算法分类 */}
         <div className="vision-ops">
-          <span className="vision-ops__label">OPERATOR TAXONOMY / 算子与算法目录体系</span>
+          <span className="vision-ops__label">算子与算法目录</span>
           <div className="vision-ops__grid">
             {currentEngine.operatorCategories.map((cat) => (
               <div key={cat.category} className="vision-op-card" data-motion-item>

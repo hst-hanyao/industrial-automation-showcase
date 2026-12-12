@@ -20,6 +20,8 @@ export function HeroMedia() {
   const [paused, setPaused] = useState(false)
   const [visible, setVisible] = useState(true)
   const [ready, setReady] = useState(false)
+  const [waiting, setWaiting] = useState(false)
+  const [buffering, setBuffering] = useState(false)
   const [failed, setFailed] = useState(false)
   const [posterError, setPosterError] = useState(false)
   const running = mode === 'full' && !paused && visible
@@ -54,15 +56,25 @@ export function HeroMedia() {
     else player.pause()
   }, [running, ready])
 
+  useEffect(() => {
+    if (!waiting || failed || !running) return
+    const timer = window.setTimeout(() => setBuffering(true), 300)
+    return () => window.clearTimeout(timer)
+  }, [waiting, failed, running])
+
   const richPoster = poster && !posterError
   return (
-    <div ref={ref} className={'hero-art' + (richPoster ? '' : ' hero-art--fallback')} data-playing={running}>
+    <div ref={ref} className={'hero-art' + (richPoster ? '' : ' hero-art--fallback')} data-playing={running}
+      data-buffering={(running && waiting && buffering && !failed) || undefined}>
       <div className="hero-art__scene">
         <img alt="晶圆搬运与电镀设备概念画面" fetchPriority="high" onError={() => setPosterError(true)}
           src={richPoster ? siteAsset(poster) : fallback} />
         {ready && !failed && mode === 'full' && <video ref={video} muted loop playsInline aria-hidden="true"
+          onWaiting={() => setWaiting(true)} onPlaying={() => { setWaiting(false); setBuffering(false) }}
+          onLoadStart={() => setWaiting(true)}
           poster={richPoster ? siteAsset(poster) : fallback} onError={() => setFailed(true)}>
-          {movies.map(path => <source key={path} src={siteAsset(path)} />)}
+          {movies.map((path, i) => <source key={path} src={siteAsset(path)}
+            onError={() => { if (i === movies.length - 1) setFailed(true) }} />)}
         </video>}
         <div className="spectral-light" />
         <div className="photon-field" aria-hidden="true">

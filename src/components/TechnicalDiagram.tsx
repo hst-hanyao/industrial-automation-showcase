@@ -5,8 +5,8 @@ interface TechnicalDiagramProps {
   readonly type: NonNullable<EvidenceSection['diagram']>
 }
 
-const projectionNodes = ['PLC DUT', 'ADS READ', 'COM BUFFER', 'CURRENT', 'UI']
-const pipelineNodes = ['INPUT', 'CALIBRATE', 'CONTOUR', 'ALIGN', 'DISTANCE', 'JUDGE']
+const projectionNodes = ['PLC DUT', 'ADS 读取', '通信缓存', '当前快照', '界面']
+const pipelineNodes = ['图像输入', '标定', '轮廓提取', '配准', '距离测量', '结果判定']
 
 function LinearDiagram({ nodes }: { readonly nodes: readonly string[] }) {
   return (
@@ -26,9 +26,9 @@ function LinearDiagram({ nodes }: { readonly nodes: readonly string[] }) {
 function TasksDiagram() {
   return (
     <div className="task-diagram" role="img" aria-label="TwinCAT 三任务架构示意">
-      <article><span>02 ms</span><strong>FAST CONTROL</strong><small>Input → Logic → Output</small></article>
-      <article><span>10 ms</span><strong>SERVICE</strong><small>Mode / Alarm / Recipe</small></article>
-      <article><span>200 ms</span><strong>VISUAL</strong><small>Visualization refresh</small></article>
+      <article><span>02 ms</span><strong>快速控制</strong><small>输入 → 逻辑 → 输出</small></article>
+      <article><span>10 ms</span><strong>辅助服务</strong><small>模式 / 报警 / 配方</small></article>
+      <article><span>200 ms</span><strong>界面显示</strong><small>画面刷新</small></article>
       <div className="task-diagram__bus"><i /><i /><i /></div>
     </div>
   )
@@ -37,11 +37,11 @@ function TasksDiagram() {
 function StateDiagram() {
   return (
     <div className="state-diagram" role="img" aria-label="整机请求、设备模式与工艺步骤三层状态机">
-      <div><span>LAYER 01</span><strong>MACHINE REQUEST</strong><small>Start / Pause / Stop</small></div>
+      <div><span>层级 01</span><strong>整机请求</strong><small>启动 / 暂停 / 停止</small></div>
       <i aria-hidden="true" />
-      <div><span>LAYER 02</span><strong>DEVICE MODE</strong><small>Home / Manual / Auto</small></div>
+      <div><span>层级 02</span><strong>设备模式</strong><small>回零 / 手动 / 自动</small></div>
       <i aria-hidden="true" />
-      <div><span>LAYER 03</span><strong>PROCESS STEP</strong><small>Done / Timeout / Abort</small></div>
+      <div><span>层级 03</span><strong>工艺步骤</strong><small>完成 / 超时 / 中止</small></div>
     </div>
   )
 }
@@ -49,11 +49,11 @@ function StateDiagram() {
 function AxesDiagram() {
   return (
     <div className="axes-diagram" role="img" aria-label="轴组、插补路径和缓冲输出示意">
-      <div className="axes-diagram__head"><span>ADDAX GROUP</span><b>X / Y / Z</b></div>
+      <div className="axes-diagram__head"><span>联动轴组</span><b>X / Y / Z</b></div>
       <div className="axes-diagram__rails" aria-hidden="true">
         <i><b /></i><i><b /></i><i><b /></i>
       </div>
-      <div className="axes-diagram__queue"><span>SEG 01</span><span>IO ON</span><span>SEG 02</span><span>IO OFF</span></div>
+      <div className="axes-diagram__queue"><span>轨迹段 01</span><span>输出接通</span><span>轨迹段 02</span><span>输出断开</span></div>
     </div>
   )
 }
@@ -61,9 +61,9 @@ function AxesDiagram() {
 function StopsDiagram() {
   return (
     <div className="stops-diagram" role="img" aria-label="正常停止和急停的不同控制语义">
-      <article><span>CONTROLLED</span><strong>Single_Cancel</strong><small>取消当前运动 / 受控结束</small></article>
+      <article><span>受控停止</span><strong>Single_Cancel</strong><small>取消当前运动 / 受控结束</small></article>
       <div aria-hidden="true">≠</div>
-      <article><span>EMERGENCY</span><strong>Rapidstop</strong><small>快速停止 / 锁定 / 复位</small></article>
+      <article><span>快速停止</span><strong>Rapidstop</strong><small>快速停止 / 锁定 / 复位</small></article>
     </div>
   )
 }
@@ -77,9 +77,9 @@ function WaferDiagram() {
         <i className="wafer-diagram__scan" />
       </div>
       <div className="wafer-diagram__legend">
-        <span><i />REFERENCE EDGE</span>
-        <span><i />DETECTED EDGE</span>
-        <span><i />NORMAL DISTANCE</span>
+        <span><i />参考边缘</span>
+        <span><i />检测边缘</span>
+        <span><i />法向距离</span>
       </div>
     </div>
   )

@@ -34,7 +34,7 @@ function Exhibit({ station }: { station: Station }) {
   const concept = current && 'scene' in current && !('simulation' in current)
   return <div className="station">
     <div className="station-copy">
-      <span className="station-type">{station.en}</span>
+      <span className="station-type">{station.category}</span>
       <h3>{station.title}</h3>
       <p>{station.summary}</p>
       <div className="station-links">{station.links.map(([title, to]) =>

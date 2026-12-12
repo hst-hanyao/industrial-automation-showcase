@@ -1,6 +1,7 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
+import { trackLoading } from '../../lib/loading'
 import { preloadRoute } from '../../route-modules'
 import { useMotionMode } from './useMotionMode'
 
@@ -55,15 +56,25 @@ export function runSharedTransition(
  */
 export function useSharedTransition() {
   const navigate = useNavigate()
+  const revision = useRef(0)
+  useEffect(() => () => { revision.current++ }, [])
   const motionMode = useMotionMode()
 
   return useCallback((to: string, source: HTMLElement | null) => {
+    const request = ++revision.current
     const start = (document as unknown as ViewTransitionApi).startViewTransition
     if (motionMode === 'reduced' || !source || typeof start !== 'function') {
       navigate(to)
       return
     }
 
-    runSharedTransition(start, source, () => preloadRoute(to), () => navigate(to))
+    // A view-transition snapshot freezes the old page. Keep it live during the download.
+    const load = preloadRoute(to)
+    const show = () => {
+      if (request !== revision.current || !source.isConnected) return
+      runSharedTransition(start, source, () => undefined, () => navigate(to))
+    }
+    if (load) void trackLoading(load).then(show, show)
+    else show()
   }, [navigate, motionMode])
 }

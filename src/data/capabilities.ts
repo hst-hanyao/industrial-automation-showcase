@@ -29,7 +29,6 @@ export interface Capability {
   readonly order: string
   readonly route: `/${CapabilityId}`
   readonly shortName: string
-  readonly EnglishName: string
   readonly title: string
   readonly lead: string
   readonly proofLine: string
@@ -57,7 +56,6 @@ export const capabilities: readonly Capability[] = [
     order: '01',
     route: '/hmi',
     shortName: '上位机',
-    EnglishName: 'HMI / SUPERVISORY',
     title: '工业上位机系统',
     lead: '以晶圆电镀设备的 WPF 源码为起点，追踪界面事件、业务方法、数据库访问与 ADS 状态回读。',
     proofLine: 'WPF 源码 + 四条调用链 + 界面截图',
@@ -75,7 +73,7 @@ export const capabilities: readonly Capability[] = [
       {
         id: 'implementation-boundaries',
         kind: 'project',
-        eyebrow: 'Runtime and simulation',
+        eyebrow: '运行与仿真',
         title: '界面、数据来源与模拟模式',
         summary: '以界面截图和源码调用链说明控件、数据绑定与运行模式。',
         points: [
@@ -88,7 +86,7 @@ export const capabilities: readonly Capability[] = [
       {
         id: 'buffering',
         kind: 'design',
-        eyebrow: 'Acquisition concept',
+        eyebrow: '数据采集',
         title: '高频曲线采样的双缓冲设计',
         summary: '设计说明介绍如何用 PLC 双缓冲和上位机成组读取组织高频采样。',
         points: [
@@ -103,7 +101,6 @@ export const capabilities: readonly Capability[] = [
     order: '02',
     route: '/plc',
     shortName: 'PLC',
-    EnglishName: 'PLC / TWINCAT',
     title: 'TwinCAT 多任务控制案例复盘',
     lead: '从任务入口追踪模式命令、设备状态机和动作步骤，梳理 TwinCAT 多任务控制工程的任务划分与适用范围。',
     proofLine: '控制工程源码 + 调用链复盘 + 工程设计说明',
@@ -119,7 +116,7 @@ export const capabilities: readonly Capability[] = [
       {
         id: 'tasks',
         kind: 'review',
-        eyebrow: 'Control case / task architecture',
+        eyebrow: '任务架构',
         title: '三条任务对应三种时间尺度',
         summary: '数字越小优先级越高。快速控制、业务服务与可视化刷新被放入不同周期，源码复盘从各任务入口按真实调用顺序展开。',
         points: [
@@ -133,7 +130,7 @@ export const capabilities: readonly Capability[] = [
       {
         id: 'fast-chain',
         kind: 'review',
-        eyebrow: 'Control case / fast path',
+        eyebrow: '快速控制链',
         title: '2 ms 入口保持读、算、写骨架',
         summary: '顶层入口只做输入投影、逻辑调用和输出投影；设备逻辑再进入全局夹具与输送实例。这段源码展示周期调用关系。',
         points: [
@@ -146,7 +143,7 @@ export const capabilities: readonly Capability[] = [
       {
         id: 'state-machine',
         kind: 'review',
-        eyebrow: 'Control case / invocation',
+        eyebrow: '调用关系',
         title: '整机请求进入设备模式，再进入工艺步骤',
         summary: 'HMI 请求先写入系统命令；夹具与输送设备读取请求，由 SysStep 选择 Home、Manual 或 Auto，再由动作步骤执行具体序列。',
         points: [
@@ -160,7 +157,7 @@ export const capabilities: readonly Capability[] = [
       {
         id: 'audit',
         kind: 'review',
-        eyebrow: 'Control case / source audit',
+        eyebrow: '源码核对',
         title: '案例中的 IO、停止与模式处理',
         summary: '对照源码记录 IO 映射位置、停止调用、模式来源及周期执行关系。',
         points: [
@@ -173,7 +170,7 @@ export const capabilities: readonly Capability[] = [
       {
         id: 'production-target',
         kind: 'design',
-        eyebrow: 'Engineering interface design',
+        eyebrow: '工程接口设计',
         title: '任务、命令与配方的接口设计',
         summary: '接口设计以任务分层为基础，定义 IO 镜像、命令握手、状态快照、错误处理、步骤超时、停止层级及配方切换规则。',
         points: [
@@ -189,13 +186,12 @@ export const capabilities: readonly Capability[] = [
     order: '03',
     route: '/motion',
     shortName: '运动控制',
-    EnglishName: 'MOTION / ZMOTION',
     title: '运动控制应用与轴状态核对',
     lead: '以正运动 ZMotion SDK 为例，梳理点动、绝对定位、多轴协调、停止调用与轴状态回读。',
     proofLine: '控制器调用链 + 轴状态语义 + 信号核对方法',
     accent: '#0e7490',
     accentSoft: '#466778',
-    tags: ['ZMotion SDK', 'Jog', 'ADDAX', 'Axis Diagnostic', 'Rapidstop'],
+    tags: ['ZMotion SDK', '点动', 'ADDAX', '轴诊断', 'Rapidstop'],
     heroMedia: {
       file: 'motion-code-runtime.svg',
       alt: '运动控制核心代码、控制器调用链和运行界面组合图',
@@ -207,11 +203,11 @@ export const capabilities: readonly Capability[] = [
       {
         id: 'call-chain',
         kind: 'review',
-        eyebrow: 'Controller call chain',
+        eyebrow: '控制器调用链',
         title: '界面事件必须追到底层 ZAux_* 返回值',
         summary: '业务层负责参数与状态判断，控制器实现把动作映射到 SDK。统一接口可以隔离品牌差异，但不能吞掉原生返回值和错误上下文。',
         points: [
-          'UI Command → Motion Service → Controller → Native SDK。',
+          '界面命令 → 运动服务 → 控制器 → 原生 SDK。',
           '连接、参数、轴故障与命令拒绝都回到状态层。',
           '界面只显示控制器反馈，不根据点击动作猜测运动结果。',
         ],
@@ -233,7 +229,7 @@ export const capabilities: readonly Capability[] = [
       {
         id: 'axes-buffer',
         kind: 'review',
-        eyebrow: 'Interpolation & buffer',
+        eyebrow: '插补与缓冲',
         title: '先建立轴组，再下发插补与缓冲事件',
         summary: '多轴联动不是同时发出多个单轴 Move。轴通过 ADDAX 进入同一插补组，路径段和输出事件再按控制器缓冲顺序执行。',
         points: [
@@ -246,7 +242,7 @@ export const capabilities: readonly Capability[] = [
       {
         id: 'stop-semantics',
         kind: 'review',
-        eyebrow: 'Stop semantics',
+        eyebrow: '停止方式',
         title: '正常停止、快速停止与复位',
         summary: '正常停止与快速停止使用不同控制器调用；停止后的状态、复位条件和设备安全链需分别确认。',
         points: [
@@ -260,7 +256,7 @@ export const capabilities: readonly Capability[] = [
       {
         id: 'verification',
         kind: 'design',
-        eyebrow: 'Controller diagnostics',
+        eyebrow: '控制器诊断',
         title: '控制器调用与反馈核对方法',
         summary: '这份核对方法按 SDK 接口、控制器状态和异常恢复三个层次组织。',
         points: [
@@ -276,7 +272,6 @@ export const capabilities: readonly Capability[] = [
     order: '04',
     route: '/vision',
     shortName: '机器视觉',
-    EnglishName: 'VISION / OPENCV',
     title: 'OpenCV & HALCON 工业视觉工作台',
     lead: '集成 OpenCvSharp 4.13 与 HALCON 24.11 Progress 双引擎，涵盖海康相机采集、76项原子算子库、流程配方引擎与独立标定。',
     proofLine: '工作台工程 + 76项原子方法 + HALCON算子库 + 标定验证',
@@ -294,7 +289,7 @@ export const capabilities: readonly Capability[] = [
       {
         id: 'wafer-edge',
         kind: 'project',
-        eyebrow: 'Wafer edge inspection',
+        eyebrow: '晶圆边缘检测',
         title: '晶圆外圈距离与连续性检测',
         summary: '外圈目标与背景可能亮度接近，单一阈值并不稳定。展示方案采用轮廓提取、配准和沿法向距离测量来组织检测。',
         points: [
@@ -307,7 +302,7 @@ export const capabilities: readonly Capability[] = [
       {
         id: 'workbench',
         kind: 'project',
-        eyebrow: 'Reusable workbench',
+        eyebrow: '复用工作台',
         title: '方法、参数、配方与执行流程分离',
         summary: '输入、标定、预处理、轮廓、配准、距离统计、判定和记录都是独立节点，由流程配方决定顺序，不把视觉能力写成一个巨型按钮。',
         points: [
@@ -329,7 +324,7 @@ export const capabilities: readonly Capability[] = [
       {
         id: 'distance',
         kind: 'project',
-        eyebrow: 'Algorithm evidence',
+        eyebrow: '算法验证',
         title: '沿参考轮廓法向输出带符号距离',
         summary: '配准后沿参考曲线采样法向，与检测外缘求交并计算带符号距离；统计结果交给独立判定节点，不在绘图层中暗藏结论。',
         points: [
@@ -346,7 +341,7 @@ export const capabilities: readonly Capability[] = [
       {
         id: 'halcon-direction',
         kind: 'project',
-        eyebrow: 'Offline workbench',
+        eyebrow: '离线工作台',
         title: 'HALCON 24.11 离线工作台与配方引擎',
         summary: '本地 v7 目录包含 249 个原生二维算子与 33 个组合方法；离线交付检查点的完整回归记录为 114/114。',
         points: [

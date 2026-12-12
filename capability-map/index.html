@@ -7,6 +7,25 @@
     <meta name="description" content="工业自动化能力展示站：上位机、PLC 控制架构与工程复盘、运动控制与机器视觉。" />
     <meta name="theme-color" content="#ffffff" />
     <title>工业自动化能力图谱</title>
+    <style>
+      @media (scripting: enabled) {
+        #root:empty::before {
+          content: "正在加载工程展示…";
+          position: fixed; inset: 0; display: grid; place-items: center;
+          color: white; font: 600 18px system-ui; letter-spacing: .12em;
+          background: radial-gradient(ellipse at 15% 75%,#1352cc,transparent 60%),
+            radial-gradient(ellipse at 80% 20%,#7d2ee8,transparent 65%),#071644;
+          background-size: 145% 145%;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #root:empty::before { animation: entry-colours 4s linear infinite; }
+        @keyframes entry-colours {
+          50% { background-position: 100% 100%; }
+          to { filter: hue-rotate(360deg); }
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

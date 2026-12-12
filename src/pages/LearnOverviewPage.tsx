@@ -37,7 +37,7 @@ export default function LearnOverviewPage() {
     <main ref={rootRef} id="main-content" className="learn-page" tabIndex={-1}>
       <section className="learn-hero">
         <div className="learn-hero__copy">
-          <p className="eyebrow">Learning Notes · 以教促学</p>
+          <p className="eyebrow">学习笔记 · 以教促学</p>
           <h1 ref={headingRef} tabIndex={-1}>四模块学习记录</h1>
           <p className="learn-hero__lead">
             围绕上位机、PLC、运动控制与机器视觉，沉淀原理说明、教学示例和排查过程。当前共 {total} 篇已发布文章。
@@ -50,7 +50,7 @@ export default function LearnOverviewPage() {
         <div className="learn-hero__index" aria-hidden="true">
           <span>04</span>
           <i />
-          <small>MODULES</small>
+          <small>模块</small>
         </div>
       </section>
 
@@ -60,7 +60,7 @@ export default function LearnOverviewPage() {
             <p className="eyebrow">01 · 模块索引</p>
             <h2 id="learn-modules-title">按能力模块进入</h2>
           </div>
-          <p>数量仅统计已发布文章，草稿不计入入口与列表。</p>
+          <p>选择主题，按模块查阅原理和调试记录。</p>
         </header>
         <div className="learn-modules__grid">
           {noteModules.map((module) => (

@@ -6,17 +6,6 @@ body {
   --spectrum: linear-gradient(110deg, #1f59fa, #6436ec 60%, #a532d1);
   background: #eef3ff;
 }
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 54% 68% at 6% 12%, #94e8ffd9, transparent),
-    radial-gradient(ellipse 55% 60% at 94% 32%, #c4a4ffad, transparent),
-    radial-gradient(ellipse 65% 68% at 42% 108%, #ffbcdd99, transparent),
-    linear-gradient(140deg, #def4ff, #edf3ff 52%, #d2e3ff);
-}
 .app-shell { position: relative; }
 .app-shell .detail-page .detail-hero, .app-shell :is(.detail-page, .detail-hero, .cases-page, .learn-page, .electrical-page) { background: transparent; }
 .app-shell .detail-hero::before { opacity: .35; }

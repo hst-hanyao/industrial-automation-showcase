@@ -49,7 +49,7 @@ export default function HomePage() {
     <section className="wafer-hero" aria-labelledby="home-title">
       <HeroMedia />
       <div className="hero-message">
-        <p className="hero-kicker">SEMICONDUCTOR AUTOMATION</p>
+        <p className="hero-kicker">半导体设备 · 晶圆电镀</p>
         <h1 ref={heading} id="home-title" tabIndex={-1}>工业自动化<br /><span>系统设计与开发</span></h1>
         <p className="hero-summary">从上位机的一次点击，追到设备的每一步动作。</p>
         <div className="hero-actions">
