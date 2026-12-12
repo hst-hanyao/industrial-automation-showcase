@@ -272,7 +272,11 @@
   .hero-message h1 span { color: CanvasText; }
 }
 
-.station-media .gesture-preview img {
+.station-media .gesture-preview .gesture-photo {
   background: radial-gradient(ellipse at 50% 80%, #225fa5, transparent 62%), linear-gradient(128deg,#021733,#24125f);
+}
+.station-media .gesture-preview img {
+  background: transparent;
+  height: auto;
   padding: 2%;
 }

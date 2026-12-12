@@ -10,8 +10,8 @@
   color: white;
   box-shadow: var(--glass-shadow);
 }
-.gesture-link > span { flex: 1; }
+.gesture-link > span:not(.gesture-photo) { flex: 1; }
 .gesture-link img { width: clamp(50px, 10vw, 88px); height: auto; }
 .gesture-link strong { display: block; font-size: clamp(16px, 2vw, 24px); }
-.gesture-link span span { color: #d6ecff; font-size: 14px; }
+.gesture-link > span:not(.gesture-photo) span { color: #d6ecff; font-size: 14px; }
 .gesture-link:hover { box-shadow: 0 14px 34px #3d279440; }

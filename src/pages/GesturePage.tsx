@@ -3,7 +3,7 @@ import { ArrowLeft, RotateCcw, ScanLine } from 'lucide-react'
 import { IntentLink } from '../components/IntentLink'
 import { defaultGate, examples, fingerCounts, gestureNames, passesGate, predictions, summarize } from '../data/gesture'
 import { usePageMeta } from '../hooks/usePageMeta'
-import { getMediaUrl } from '../lib/media'
+import { GesturePhoto } from '../components/GesturePhoto'
 import '../styles/gesture.css'
 
 const views = ['实拍', '叠加', '骨架'] as const
@@ -22,14 +22,17 @@ function HandView({ example }: { example: typeof examples[number] }) {
   return <section className="hand-scope" aria-label="样本画面">
     <div className="hand-tools">
       <span><ScanLine size={17} />{hasPhoto && view === '实拍' ? '手部实拍' : layer}</span>
+      {!hasPhoto && <button type="button" className="hand-retry" onClick={() => setFailedPhoto(undefined)}>
+        <RotateCcw size={15} />重新加载实拍
+      </button>}
       {hasPhoto && <div role="group" aria-label="切换画面">
         {views.map(name => <button key={name} type="button" aria-pressed={view === name}
           onClick={() => setView(name)}>{name}</button>)}
       </div>}
     </div>
     <div className="hand-screen" key={actual}>
-      {hasPhoto && view !== '骨架' && <img src={getMediaUrl(photo)} alt={gestureNames[actual] + '实拍，伸出 ' + fingerCounts[actual] + ' 根手指'}
-        width="704" height="768" className={overlay ? 'hand-dim' : undefined} onError={() => setFailedPhoto(photo)} />}
+      {hasPhoto && view !== '骨架' && <GesturePhoto file={photo} alt={gestureNames[actual] + '实拍，伸出 ' + fingerCounts[actual] + ' 根手指'}
+        overlay={overlay} onFailure={() => setFailedPhoto(photo)} />}
       {(!hasPhoto || view !== '实拍') && <svg viewBox="0 0 352 384" role="img"
         aria-label={gestureNames[actual] + (useReference ? '人工参考骨架，遮挡处为估计位置' : '样本的 21 个预测关键点') + '，橙色为指尖'}>
         <g fill="none" stroke="#5df6ff" strokeWidth="3" strokeLinejoin="round">
@@ -41,6 +44,7 @@ function HandView({ example }: { example: typeof examples[number] }) {
         })}
       </svg>}
     </div>
+    {!hasPhoto && <span className="hand-failure" role="status">实拍加载失败，已切换到骨架</span>}
     <div className="hand-caption">
       <span>实拍标注 <b>{gestureNames[actual]} · {fingerCounts[actual]} 根</b></span>
       {(!hasPhoto || view !== '实拍') && (reference

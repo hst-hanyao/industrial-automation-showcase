@@ -55,13 +55,16 @@
 .hand-tools { min-height: 72px; }
 .hand-tools div { background: #090c368f; padding: 3px; border-radius: 14px; }
 .hand-tools button { min-height: 37px; padding: 0 13px; border-radius: 11px; }
+.hand-tools .hand-retry { background: #87f6fe24; color: #aefaff; }
 .hand-tools button[aria-pressed=true] { color: #081941; background: #87f6fe; }
 .hand-screen { position: relative; min-height: 310px; flex: 1; }
-.hand-screen :is(img, svg) {
+.hand-screen > :is(.gesture-photo, svg), .hand-screen .gesture-photo img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
 }
 .hand-screen svg g:first-child { filter: drop-shadow(0 0 5px #14e8ff); }
-.hand-screen .hand-dim { opacity: .8; }
+.hand-screen .gesture-photo[data-state="loading"] + svg { opacity: .54; }
+.hand-screen .photo-status { z-index: 1; }
+.hand-failure { color: #ffdfab; text-align: center; font-size: 14px; }
 .hand-caption b { color: #fff; font-size: 16px; margin-left: 7px; }
 .hand-caption .hand-compare {
   min-height: 40px;
@@ -106,6 +109,7 @@
 .hand-audit p { max-width: 900px; margin: 10px 0; }
 @media (prefers-reduced-motion: no-preference) {
   .hand-screen { animation: hand-in .32s ease-out; }
+  .hand-screen > svg { transition: opacity .24s; }
   @keyframes hand-in { from { opacity: .3; transform: translateY(6px); } }
 }
 @media (max-width: 1060px) {

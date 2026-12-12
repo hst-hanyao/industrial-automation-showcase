@@ -1,6 +1,6 @@
 import { ArrowUpRight } from 'lucide-react'
 import { IntentLink } from '../components/IntentLink'
-import { getMediaUrl } from '../lib/media'
+import { GesturePhoto } from '../components/GesturePhoto'
 import '../styles/gesture-link.css'
 import { DetailPage } from '../components/DetailPage'
 import { VisionDualEngineExplorer } from '../components/VisionDualEngineExplorer'
@@ -16,7 +16,7 @@ export default function VisionPage() {
       heroLayout="architecture"
       afterHero={
         <IntentLink className="gesture-link" to="/vision/gesture">
-          <img src={getMediaUrl('gesture-three.webp')} alt="" width="88" height="96" loading="lazy" />
+          <GesturePhoto file="gesture-three.webp" alt="" thumbnail />
           <span>
             <strong>YOLO26s 手势识别与手指计数</strong>
             <span>切换七种手势的实拍，查看骨架和手指计数。</span>

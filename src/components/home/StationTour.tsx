@@ -5,6 +5,7 @@ import { stations, type Station, type StationView } from '../../data/quick-tour'
 import { demos, primaryPages } from '../../data/navigation'
 import { getMediaUrl, siteAsset } from '../../lib/media'
 import { useSharedTransition } from '../../features/motion/useSharedTransition'
+import { GesturePhoto } from '../GesturePhoto'
 import { IntentLink } from '../IntentLink'
 import { OperationTrace } from './OperationTrace'
 
@@ -49,7 +50,8 @@ function Exhibit({ station }: { station: Station }) {
           onClick={() => select(i)}>{view.label}</button>)}
       </div>
       {current ? <figure key={current.label} className={gesture ? 'gesture-preview' : undefined}>
-        <img src={viewUrl(current)} alt={current.label} decoding="async" />
+        {gesture ? <GesturePhoto file={gesture.file} alt={current.label} /> :
+          <img src={viewUrl(current)} alt={current.label} decoding="async" />}
         <figcaption>{gesture ? '手部实拍 · 三指' : concept ? 'AI 生成 · 概念示意' : 'drawing' in current ? '脱敏图纸 · 示例标注' :
           'simulation' in current ? '三维教学演示截图' : '软件界面截图'}</figcaption>
       </figure> : <p>从三维演示入口打开工作台</p>}

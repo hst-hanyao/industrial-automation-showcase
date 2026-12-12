@@ -68,10 +68,24 @@ async function check(page, width) {
       const photos = new Set()
       const tabs = page.locator('.hand-tabs button')
       assert.equal(await tabs.count(), 7)
+      const scanner = page.locator('.hand-screen .photo-scan')
+      const pending = Promise.withResolvers()
+      await page.route('**/media/gesture-fist.webp', async route => {
+        await pending.promise
+        await route.continue()
+      }, { times: 1 })
+      try {
+        await tabs.first().click()
+        await scanner.waitFor()
+        assert.equal(await page.locator('.hand-screen svg > circle').count(), 21)
+      } finally {
+        pending.resolve()
+      }
       for (const tab of await tabs.all()) {
         await tab.click()
         const photo = page.locator('.hand-screen img')
         await photo.evaluate(image => image.decode())
+        await scanner.waitFor({ state: 'detached' })
         photos.add(await photo.getAttribute('src'))
         assert.equal(await page.locator('.hand-screen svg > circle').count(), 21)
         assert.equal(await page.locator('.hand-answer span').innerText(), '手势和数量均正确')
