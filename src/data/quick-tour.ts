@@ -33,9 +33,9 @@ export const stations = [
       { label: '视觉工作台', file: 'vision-workbench.png' },
       { label: '离线 ROI 示教', file: 'halcon-offline-roi.png' },
       {
-        label: 'YOLO26s 手势识别', file: 'gesture-v.webp', gesture: true,
-        title: '两根手指，为什么识别成了三根？',
-        summary: '对照实拍和 21 个手部关键点，调节判断门槛，看看手势和手指数量各会错几次。',
+        label: 'YOLO26s 手势识别', file: 'gesture-three.webp', gesture: true,
+        title: '伸出了几根手指，做的是什么手势？',
+        summary: '切换七种手势的实拍，对照 21 个关键点，看看同样伸出一根手指，如何区分食指指向和点赞。',
       },
     ],
     links: [['查看双引擎工作台', '/vision'], ['手势与计数', '/vision/gesture'], ['视觉笔记', '/learn/vision']],

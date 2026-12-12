@@ -50,7 +50,7 @@ function Exhibit({ station }: { station: Station }) {
       </div>
       {current ? <figure key={current.label} className={gesture ? 'gesture-preview' : undefined}>
         <img src={viewUrl(current)} alt={current.label} decoding="async" />
-        <figcaption>{gesture ? '手部实拍 · V 手势' : concept ? 'AI 生成 · 概念示意' : 'drawing' in current ? '脱敏图纸 · 示例标注' :
+        <figcaption>{gesture ? '手部实拍 · 三指' : concept ? 'AI 生成 · 概念示意' : 'drawing' in current ? '脱敏图纸 · 示例标注' :
           'simulation' in current ? '三维教学演示截图' : '软件界面截图'}</figcaption>
       </figure> : <p>从三维演示入口打开工作台</p>}
     </div>

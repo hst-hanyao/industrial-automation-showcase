@@ -11,10 +11,9 @@ const chains = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [0, 9, 10, 11, 12], [0, 13, 14
 
 function HandView({ example }: { example: typeof examples[number] }) {
   const [view, setView] = useState<typeof views[number]>('叠加')
-  const [unavailable, setUnavailable] = useState(false)
-  const { prediction: [actual], points } = example
-  const hasPhoto = actual === 2 && !unavailable
-  const [tipX, tipY] = points[16]! // Ring fingertip in the V example
+  const [failedPhoto, setFailedPhoto] = useState<string>()
+  const { prediction: [actual], points, photo } = example
+  const hasPhoto = failedPhoto !== photo
   const overlay = hasPhoto && view === '叠加'
   return <section className="hand-scope" aria-label="样本画面">
     <div className="hand-tools">
@@ -25,8 +24,8 @@ function HandView({ example }: { example: typeof examples[number] }) {
       </div>}
     </div>
     <div className="hand-screen" key={actual}>
-      {hasPhoto && view !== '骨架' && <img src={getMediaUrl('gesture-v.webp')} alt="伸出两根手指的 V 手势实拍"
-        width="704" height="768" className={overlay ? 'hand-dim' : undefined} onError={() => setUnavailable(true)} />}
+      {hasPhoto && view !== '骨架' && <img src={getMediaUrl(photo)} alt={gestureNames[actual] + '实拍，伸出 ' + fingerCounts[actual] + ' 根手指'}
+        width="704" height="768" className={overlay ? 'hand-dim' : undefined} onError={() => setFailedPhoto(photo)} />}
       {(!hasPhoto || view !== '实拍') && <svg viewBox="0 0 352 384" role="img"
         aria-label={gestureNames[actual] + '样本的 21 个预测关键点，橙色为指尖'}>
         <g fill="none" stroke="#5df6ff" strokeWidth="3" strokeLinejoin="round">
@@ -36,11 +35,6 @@ function HandView({ example }: { example: typeof examples[number] }) {
           const tip = i > 0 && i % 4 === 0
           return <circle key={i} cx={x} cy={y} r={tip ? 6 : 4} fill={tip ? '#ffb34f' : '#fff'} stroke="#11245c" strokeWidth="1.5" />
         })}
-        {overlay && <g transform={`translate(${tipX} ${tipY})`}>
-          <circle r="12" fill="none" stroke="#ffc573" strokeWidth="1.5" />
-          <path d="M-12 0h-16l-14-14h-94" fill="none" stroke="#ffc573" strokeWidth="1.6" />
-          <text x="-46" y="-22" fill="#ffe1a3" fontSize="16" textAnchor="end">偏离的指尖</text>
-        </g>}
       </svg>}
     </div>
     <div className="hand-caption">
@@ -60,27 +54,10 @@ function GateControl({ title, value, onChange, unit }: {
   </label>
 }
 
-function explain(label: number, accepted: boolean) {
-  switch (label) {
-    case 2:
-      return accepted
-        ? '只伸了两根手指，骨架却多画了一根伸直的无名指。把最低置信度调到 60%，试着拦下这次误判。'
-        : '这次误判已被拦下。调整门槛只会改变是否输出，无法修正偏离手部的关键点。'
-    case 1:
-      return '食指指向和点赞都只伸出一根手指。即使数量正确，手势仍可能判错。'
-    case 6:
-      return accepted
-        ? '这一次点赞通过了门槛。再看看下方统计，降低门槛后多放行了几次误判？'
-        : '首选是点赞，但前两名很接近。试试把最低置信度调到 45%，再把最小分差降到 7 个百分点。'
-    default:
-      return '两项门槛都达到才输出。提高门槛时，原本正确的结果也可能被拦下。'
-  }
-}
-
 export default function GesturePage() {
   const heading = useRef<HTMLHeadingElement>(null)
   usePageMeta('YOLO26s 手势识别与手指计数', heading)
-  const [selected, select] = useState(2)
+  const [selected, select] = useState(3)
   const [gate, setGate] = useState(defaultGate)
   const example = examples[selected]!
   const [actual, best, confidence, margin] = example.prediction
@@ -125,7 +102,7 @@ export default function GesturePage() {
           onChange={confidence => setGate({ ...gate, confidence })} />
         <GateControl title="最小分差" unit=" 个百分点" value={gate.margin}
           onChange={margin => setGate({ ...gate, margin })} />
-        <p className="hand-insight">{explain(actual, accepted)}</p>
+        <p className="hand-insight">{accepted ? example.hint : '当前门槛拦下了这次正确预测。点击“恢复默认”可重新查看识别结果。'}</p>
       </section>
     </div>
 
@@ -139,7 +116,7 @@ export default function GesturePage() {
       <details>
         <summary>查看识别方法与样本来源</summary>
         <p>YOLO26s 提取手腕、指关节和指尖位置。分类器从 21 个点提取 85 维特征，综合 5 个神经网络的结果，再按首选类别给出手指数。握拳记为 0，张掌记为 5，食指指向和点赞都记为 1。</p>
-        <p>206 张实拍按组内拍摄顺序划分，每组末尾留出一部分，共 57 张用于评估，其余 149 张用于训练手势分类器。上方选取七个样本，其中 V 手势保留了去背景的实拍。橙色点标出五个指尖，包含弯曲的手指。</p>
+        <p>206 张实拍按组内拍摄顺序划分，每组末尾留出一部分，共 57 张用于评估，其余 149 张用于训练手势分类器。上方每种手势各选一张实拍，在默认门槛下手势和数量都判对了。橙色点标出五个指尖，包含弯曲的手指。</p>
         <p>滑块只改变已记录的单张预测是否输出。表内按相同门槛重新统计全部留出样本，未计入桌面程序的方向校验与多帧投票。页面无需摄像头。</p>
       </details>
     </section>

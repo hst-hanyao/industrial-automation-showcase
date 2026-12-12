@@ -62,9 +62,22 @@ async function check(page, width) {
       assert.deepEqual(await tally(), ['49', '2', '6', '50', '1', '6'])
       await page.getByRole('slider', { name: '最低置信度' }).fill('60')
       assert.deepEqual(await tally(), ['48', '1', '8', '49', '0', '8'])
+      await page.getByRole('slider', { name: '最低置信度' }).fill('100')
       await page.getByRole('heading', { name: '暂不判断' }).waitFor()
-      await page.locator('.hand-tabs button').last().click()
-      assert.equal(await page.locator('.hand-screen img').count(), 0)
+      await page.locator('.hand-reset').click()
+      const photos = new Set()
+      const tabs = page.locator('.hand-tabs button')
+      assert.equal(await tabs.count(), 7)
+      for (const tab of await tabs.all()) {
+        await tab.click()
+        const photo = page.locator('.hand-screen img')
+        await photo.evaluate(image => image.decode())
+        photos.add(await photo.getAttribute('src'))
+        assert.equal(await page.locator('.hand-screen svg > circle').count(), 21)
+        assert.equal(await page.locator('.hand-answer span').innerText(), '手势和数量均正确')
+        assert.equal(await page.locator('.hand-answer h2').innerText(), await page.locator('.hand-caption b').innerText())
+      }
+      assert.equal(photos.size, 7)
     }
     if (name === 'electrical') {
       await page.locator('.electrical-trace__table button').last().click()
