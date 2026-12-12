@@ -10,14 +10,14 @@ body {
 .app-shell .detail-page .detail-hero, .app-shell :is(.detail-page, .detail-hero, .cases-page, .learn-page, .electrical-page) { background: transparent; }
 .app-shell .detail-hero::before { opacity: .35; }
 .app-shell :is(.detail-block, .evidence-legend, .electrical-step, .electrical-check, .learn-module-card,
-  .note-card, .learn-article, .cases-method-card, .case-card, .plc-reading-links, .project-pagination, .site-footer) {
+  .note-card, .learn-article > article, .cases-method-card, .case-card, .plc-reading-links, .project-pagination, .site-footer) {
   background: var(--glass);
   backdrop-filter: blur(19px) saturate(145%);
   border-color: #ffffffbf;
   box-shadow: var(--glass-shadow);
 }
 .app-shell :is(.electrical-page, .learn-page) { padding-top: calc(var(--header-height) + clamp(32px, 5vw, 70px)); }
-.app-shell .learn-article { padding: clamp(16px, 3vw, 42px); border-radius: 24px; }
+.app-shell .learn-article > article { padding: clamp(16px, 3vw, 42px); border-radius: 24px; }
 .app-shell .detail-block { padding-inline: clamp(16px, 3vw, 48px); border-radius: 24px; margin-block: 22px; }
 .app-shell :is(.detail-hero__copy h1, .electrical-hero h1, .learn-hero h1) { color: #101b4e; }
 .app-shell .site-header {

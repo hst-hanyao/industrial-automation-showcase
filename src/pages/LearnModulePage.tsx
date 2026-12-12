@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
+import { practiceLinks } from '../lib/notes/types'
 import { IntentLink } from '../components/IntentLink'
 import { NoteCard } from '../components/learn/NoteCard'
 import { usePageMeta } from '../hooks/usePageMeta'
@@ -60,6 +61,7 @@ export default function LearnModulePage() {
           <h1 ref={headingRef} tabIndex={-1}>{module.name}</h1>
           <p className="learn-hero__lead">{module.description} 当前共 {notes.length} 篇已发布文章。</p>
           <div className="learn-hero__actions">
+            <IntentLink className="primary-action" to={practiceLinks[module.id].to}>{practiceLinks[module.id].title} ↗</IntentLink>
             <IntentLink className="secondary-action" to="/electrical"><span>电气选型与制图</span><span aria-hidden="true">↗</span></IntentLink>
           </div>
         </div>

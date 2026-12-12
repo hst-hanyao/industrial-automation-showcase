@@ -285,3 +285,20 @@
   .learn-article__back { order: -1; justify-self: center; padding: 10px; }
   .learn-article__neighbor--next { text-align: left; }
 }
+.learn-page .note-topics:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0; }
+.note-topics button {
+  cursor: pointer; border: 1px solid #fff; background: #ffffffad;
+  padding: 8px 14px; border-radius: 22px; color: #243163; font-size: 14px; font-weight: 600;
+  box-shadow: 0 3px 12px #1a2f8212;
+}
+.note-topics button:is(:hover,[aria-pressed=true]) { background: var(--spectrum); color: white; }
+.learn-article__meta a { color: #3341c6; font-weight: 650; }
+.learn-article__body h2 { scroll-margin-top: 100px; }
+.learn-article__body h2:focus { color: #4331bc; }
+.learn-page .learn-module-card {
+  border-top: 4px solid var(--note-accent);
+  background: linear-gradient(130deg, #ffffffec, color-mix(in srgb, var(--note-accent) 12%, #ffffff9c));
+}
+.learn-page .learn-module-card:hover { box-shadow: 0 16px 40px color-mix(in srgb, var(--note-accent) 20%, transparent); }
+.learn-article article { overflow-wrap: anywhere; }
+.learn-article .note-topics + .learn-article__body { padding-top: 12px; }

@@ -21,9 +21,10 @@ export default function LearnOverviewPage() {
   const query = searchParams.get('q') ?? ''
   const invalidModule = rawModule !== null && moduleId === undefined
   const notes = searchNotes(getPublishedNotes(moduleId), query)
+  const tags = [...new Set(getPublishedNotes(moduleId).flatMap(note => note.tags))]
   const total = getPublishedNoteCount()
 
-  usePageMeta('四模块学习记录', headingRef)
+  usePageMeta('工程学习笔记', headingRef)
   useScrollChoreography(rootRef)
 
   function updateParams(key: string, value: string) {
@@ -38,12 +39,12 @@ export default function LearnOverviewPage() {
       <section className="learn-hero">
         <div className="learn-hero__copy">
           <p className="eyebrow">学习笔记 · 以教促学</p>
-          <h1 ref={headingRef} tabIndex={-1}>四模块学习记录</h1>
+          <h1 ref={headingRef} tabIndex={-1}>工程学习笔记</h1>
           <p className="learn-hero__lead">
-            围绕上位机、PLC、运动控制与机器视觉，沉淀原理说明、教学示例和排查过程。当前共 {total} 篇已发布文章。
+            从上位机、PLC、运动控制和机器视觉四个方向，查阅 {total} 篇原理与调试笔记。
           </p>
           <div className="learn-hero__actions">
-            <button type="button" className="primary-action" onClick={() => document.getElementById('note-list')?.scrollIntoView({ behavior: 'smooth' })}><span>浏览全部笔记</span><span aria-hidden="true">↓</span></button>
+            <button type="button" className="primary-action" onClick={() => document.getElementById('note-list')?.scrollIntoView({ behavior: 'auto' })}><span>浏览全部笔记</span><span aria-hidden="true">↓</span></button>
             <IntentLink className="secondary-action" to="/electrical"><span>电气选型与制图</span><span aria-hidden="true">↗</span></IntentLink>
           </div>
         </div>
@@ -90,13 +91,14 @@ export default function LearnOverviewPage() {
 
         <div className="note-filters">
           <div className="note-filters__tabs" role="group" aria-label="按模块筛选">
-            <button type="button" className={!moduleId ? 'is-active' : ''} onClick={() => updateParams('module', '')}>
+            <button type="button" aria-pressed={!moduleId} className={!moduleId ? 'is-active' : ''} onClick={() => updateParams('module', '')}>
               全部 <span>{total}</span>
             </button>
             {noteModules.map((module) => (
               <button
                 key={module.id}
                 type="button"
+                aria-pressed={moduleId === module.id}
                 className={moduleId === module.id ? 'is-active' : ''}
                 onClick={() => updateParams('module', module.id)}
               >
@@ -114,6 +116,12 @@ export default function LearnOverviewPage() {
             />
           </label>
         </div>
+
+        {tags.length > 0 && <div className="note-topics" role="group" aria-label="常用标签">
+          {tags.map(tag => <button key={tag} aria-pressed={query === tag}
+            onClick={() => updateParams('q', tag === query ? '' : tag)}>{tag}</button>)}
+          {query && <button onClick={() => updateParams('q', '')}>清除关键词 ×</button>}
+        </div>}
 
         {invalidModule ? <p className="learn-notice" role="status">筛选参数中的模块不存在，当前显示全部模块。</p> : null}
         {notes.length > 0 ? (

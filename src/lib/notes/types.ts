@@ -2,6 +2,13 @@ export const noteModuleIds = ['hmi', 'plc', 'motion', 'vision'] as const
 
 export type NoteModuleId = (typeof noteModuleIds)[number]
 
+export const practiceLinks: Record<NoteModuleId, { title: string; to: string }> = {
+  hmi: { title: '查看状态读取链', to: '/hmi?chain=status' },
+  plc: { title: '推演一次开阀', to: '/?tour=valve' },
+  motion: { title: '查看多轴插补', to: '/hmi?section=motion-axes-buffer' },
+  vision: { title: '打开视觉工作台', to: '/vision' },
+}
+
 export interface NoteModule {
   readonly id: NoteModuleId
   readonly name: string

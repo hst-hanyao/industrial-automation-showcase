@@ -6,13 +6,32 @@ import { IntentLink } from '../components/IntentLink'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { getNoteNeighbors, getPublishedNote, loadNoteBody } from '../lib/notes/catalog'
 import { getNotesImageUrl } from '../lib/notes/media'
-import { getNoteModule, isNoteModuleId } from '../lib/notes/types'
+import { getNoteModule, isNoteModuleId, practiceLinks } from '../lib/notes/types'
 import '../styles/learn.css'
 
 interface ArticleBodyState {
   readonly key: string
   readonly body: string
   readonly error?: string
+}
+
+function ArticleIndex() {
+  const nav = useRef<HTMLElement>(null)
+  const [headings, setHeadings] = useState<HTMLElement[]>([])
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const nodes = nav.current?.closest('article')?.querySelectorAll<HTMLElement>('.learn-article__body h2')
+      if (nodes) setHeadings(Array.from(nodes))
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  return <nav ref={nav} className="note-topics" aria-label="本文目录" hidden={!headings.length}>
+    {headings.map((item, i) => <button key={i} onClick={() => {
+      item.tabIndex = -1
+      item.focus({ preventScroll: true })
+      item.scrollIntoView({ block: 'start' })
+    }}>{item.textContent}</button>)}
+  </nav>
 }
 
 function NoteMarkdownImage({ src, alt }: { readonly src?: string; readonly alt?: string }) {
@@ -91,6 +110,7 @@ export default function LearnArticlePage() {
           <h1 ref={headingRef} tabIndex={-1}>{note.title}</h1>
           <p className="learn-article__summary">{note.summary}</p>
           <div className="learn-article__meta">
+            <IntentLink to={practiceLinks[module.id].to}>{practiceLinks[module.id].title} ↗</IntentLink>
             <time dateTime={note.date}>{note.date}</time>
             {note.relatedSkill ? <span>关联能力：{note.relatedSkill}</span> : null}
           </div>
@@ -99,6 +119,7 @@ export default function LearnArticlePage() {
           </div>
         </header>
 
+        {!loading && !bodyState.error && <ArticleIndex key={note.filePath} />}
         <div className="learn-article__body">
           {loading ? <p role="status" data-buffering>正在加载文章正文…</p> : null}
           {!loading && bodyState.error ? <p className="learn-notice" role="alert">{bodyState.error}</p> : null}
