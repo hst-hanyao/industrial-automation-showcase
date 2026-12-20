@@ -7,3 +7,4 @@
 .nav-btn--switch{border-color:#b8c7b4;background:#eaf0e3;color:#214d3c;font-weight:600}
 .nav-btn--back{background:#f5f6ee;border-color:#cfd7cb}
 @media(max-width:800px){.nav-btn{padding:5px 9px;font-size:10px}}
+.footnote-filings{display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap}.footnote-filings a{margin-left:0;display:inline-flex;align-items:center;gap:4px}.footnote-filings a:hover{color:#214d3c;text-decoration:underline}.footnote-filings img{width:13px;height:13px;flex:none}

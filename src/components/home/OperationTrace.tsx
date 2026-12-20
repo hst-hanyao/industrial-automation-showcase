@@ -98,13 +98,13 @@ export function OperationTrace({ startPlaying }: { startPlaying: boolean }) {
     <div className="trace-title">
       <h3>{stations[1].title}</h3>
       <div className="station-switch" role="group" aria-label="选择开阀条件">
-        {(['normal', 'blocked'] as const).map(key => <button key={key} aria-pressed={scenario === key}
+        {(['normal', 'blocked'] as const).map(key => <button key={key} type="button" aria-pressed={scenario === key}
           onClick={() => { setScenario(key); seek(key !== scenario ? Math.max(4, index) : index) }}>{key === 'normal' ? '正常执行' : '许可不足'}</button>)}
       </div>
     </div>
     <div className="trace-layout">
       <div className="trace-steps" role="group" aria-label="选择推演步骤">
-        {traceSteps.map((step, i) => <button key={step.label} aria-current={index === i ? 'step' : undefined}
+        {traceSteps.map((step, i) => <button key={step.label} type="button" aria-current={index === i ? 'step' : undefined}
           data-complete={index > i} onClick={() => seek(i)}><span>0{i + 1}</span>{step.label}</button>)}
       </div>
       <div className="trace-view">
@@ -116,17 +116,17 @@ export function OperationTrace({ startPlaying }: { startPlaying: boolean }) {
     </div>
     <div className="trace-toolbar">
       <div className="trace-buttons">
-        <button onClick={() => { if (finished) setIndex(0); setView('signals'); setPlaying(!playing) }}>
+        <button type="button" onClick={() => { if (finished) setIndex(0); setView('signals'); setPlaying(!playing) }}>
           {playing ? <Pause /> : <Play />}{playing ? '暂停' : finished ? '重新演示' : '自动演示'}
         </button>
-        <button disabled={finished} onClick={() => seek(index + 1)}><StepForward />单步</button>
-        <button aria-label="重新开始" onClick={() => seek(0)}><RotateCcw /></button>
+        <button type="button" disabled={finished} onClick={() => seek(index + 1)}><StepForward />单步</button>
+        <button type="button" aria-label="重新开始" onClick={() => seek(0)}><RotateCcw /></button>
       </div>
       <div className="trace-buttons">
-        <button aria-pressed={view === 'code'} onClick={() => {
+        <button type="button" aria-pressed={view === 'code'} onClick={() => {
           setPlaying(false); setView(view === 'code' ? 'signals' : 'code')
         }}><Code2 />{view === 'code' ? '返回推演' : '查看源码'}</button>
-        {cabinet && <button aria-pressed={view === 'cabinet'} onClick={() => {
+        {cabinet && <button type="button" aria-pressed={view === 'cabinet'} onClick={() => {
           setPlaying(false); setView(view === 'cabinet' ? 'signals' : 'cabinet')
         }}>{view === 'cabinet' ? '返回推演' : '控制柜概念'}</button>}
       </div>

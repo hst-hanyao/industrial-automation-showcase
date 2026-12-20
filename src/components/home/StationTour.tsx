@@ -70,12 +70,12 @@ export function StationTour({ index, select, playRequest }: TourProps) {
       <h2 id="tour-title" tabIndex={-1}>工程速览</h2>
       <div className="tour-controls">
         <span>0{index + 1} / 05</span>
-        <button aria-label="上一站" onClick={() => select((index + 4) % 5)}><ChevronLeft /></button>
-        <button aria-label="下一站" onClick={() => select((index + 1) % 5)}><ChevronRight /></button>
+        <button type="button" aria-label="上一站" onClick={() => select((index + 4) % 5)}><ChevronLeft /></button>
+        <button type="button" aria-label="下一站" onClick={() => select((index + 1) % 5)}><ChevronRight /></button>
       </div>
     </div>
     <div className="tour-tabs" role="group" aria-label="选择工程站点">
-      {stations.map((item, i) => <button key={item.id} aria-pressed={i === index}
+      {stations.map((item, i) => <button key={item.id} type="button" aria-pressed={i === index}
         onClick={() => select(i)}>{item.name}</button>)}
     </div>
     <div className="tour-display" key={station.id}>

@@ -118,9 +118,9 @@ export default function LearnOverviewPage() {
         </div>
 
         {tags.length > 0 && <div className="note-topics" role="group" aria-label="常用标签">
-          {tags.map(tag => <button key={tag} aria-pressed={query === tag}
+          {tags.map(tag => <button key={tag} type="button" aria-pressed={query === tag}
             onClick={() => updateParams('q', tag === query ? '' : tag)}>{tag}</button>)}
-          {query && <button onClick={() => updateParams('q', '')}>清除关键词 ×</button>}
+          {query && <button type="button" onClick={() => updateParams('q', '')}>清除关键词 ×</button>}
         </div>}
 
         {invalidModule ? <p className="learn-notice" role="status">筛选参数中的模块不存在，当前显示全部模块。</p> : null}

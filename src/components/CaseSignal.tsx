@@ -25,7 +25,7 @@ export function CaseSignal({ id }: { id: string }) {
   return <section className="case-signal" aria-label={example.label}>
     <div>
       <strong>{example.label} · 原理示意，非实测</strong>
-      <div>{example.modes.map((label, i) => <button key={label} aria-pressed={mode === i}
+      <div>{example.modes.map((label, i) => <button key={label} type="button" aria-pressed={mode === i}
         onClick={() => setMode(i)}>{label}</button>)}</div>
       <p aria-live="polite">{example.tips[mode]}</p>
     </div>

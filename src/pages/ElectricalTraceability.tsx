@@ -106,7 +106,7 @@ function DrawingGrid({ drawings, width, height, active, select }: { active?: num
     <div className="electrical-trace__figures">
       {drawings.map((drawing, i) => (
         <figure key={drawing.image} data-highlight={active === i}>
-          {select && <button className="wire-choice" aria-pressed={active === i} onClick={() => select(i)}>{connections[i]?.wire} · {drawing.title}</button>}
+          {select && <button type="button" className="wire-choice" aria-pressed={active === i} onClick={() => select(i)}>{connections[i]?.wire} · {drawing.title}</button>}
           <a href={`${assetBase}${drawing.image}`} aria-label={`放大查看${drawing.title}`} target="_blank" rel="noreferrer">
             <img src={`${assetBase}${drawing.image}`} alt={drawing.alt} width={width} height={height} loading="lazy" decoding="async" />
           </a>
@@ -174,7 +174,7 @@ export function ElectricalTraceability() {
           <tbody>
             {connections.map((connection, i) => (
               <tr key={connection.wire} data-highlight={i === active}>
-                <th scope="row"><button className="wire-choice" aria-pressed={active === i} onClick={() => select(i)}>{connection.wire}</button></th>
+                <th scope="row"><button type="button" className="wire-choice" aria-pressed={active === i} onClick={() => select(i)}>{connection.wire}</button></th>
                 <td>{connection.from}</td>
                 <td>{connection.to}</td>
               </tr>

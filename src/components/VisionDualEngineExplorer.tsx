@@ -66,8 +66,12 @@ function WorkbenchPanels({ engine }: { engine: VisionEngine }) {
   )
 }
 
-export function VisionDualEngineExplorer() {
-  const [activeId, setActiveId] = useState<VisionEngine['id']>('opencv')
+interface VisionDualEngineExplorerProps {
+  readonly requestedEngine?: VisionEngine['id']
+}
+
+export function VisionDualEngineExplorer({ requestedEngine }: VisionDualEngineExplorerProps = {}) {
+  const [activeId, setActiveId] = useState<VisionEngine['id']>(requestedEngine ?? 'opencv')
 
   const currentEngine: VisionEngine | undefined =
     visionEngines.find((item) => item.id === activeId) ?? visionEngines[0]

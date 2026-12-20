@@ -26,7 +26,7 @@ function ArticleIndex() {
     return () => cancelAnimationFrame(frame)
   }, [])
   return <nav ref={nav} className="note-topics" aria-label="本文目录" hidden={!headings.length}>
-    {headings.map((item, i) => <button key={i} onClick={() => {
+    {headings.map((item, i) => <button key={i} type="button" onClick={() => {
       item.tabIndex = -1
       item.focus({ preventScroll: true })
       item.scrollIntoView({ block: 'start' })

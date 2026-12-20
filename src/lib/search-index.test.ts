@@ -39,6 +39,11 @@ describe('site search', () => {
     expect(searchSite('InputMapping')[0]?.to).toBe('/plc?section=plc-interlock-handoff&module=io-mapping')
     expect(searchSite('FB_Chamber_StatePublish')[0]?.to).toBe('/plc?section=plc-interlock-handoff&module=state-publish')
     expect(searchSite('原位二次确认')).toContainEqual(expect.objectContaining({ to: '/plc?section=plc-interlock-handoff&module=command' }))
+    for (const term of ['去边', '灰度化', '双圆拟合']) {
+      expect(searchSite(term)[0]?.to).toBe('/vision?section=wafer-edge')
+    }
+    expect(searchSite('76 项原子')[0]?.to).toBe('/vision?engine=opencv')
+    expect(searchSite('HALCON 24.11')[0]?.to).toBe('/vision?engine=halcon')
     expect(searchSite('手动 123xyz')).toEqual([])
     expect(searchSite('3D').filter(item => item.external)).toHaveLength(2)
   })

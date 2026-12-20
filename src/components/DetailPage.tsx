@@ -23,9 +23,10 @@ interface DetailPageProps {
   readonly heroVisual?: ReactNode
   readonly heroLayout?: 'default' | 'architecture'
   readonly afterHero?: ReactNode
+  readonly heroAction?: ReactNode
 }
 
-export function DetailPage({ capability, heroVisual, heroLayout = 'default', afterHero }: DetailPageProps) {
+export function DetailPage({ capability, heroVisual, heroLayout = 'default', afterHero, heroAction }: DetailPageProps) {
   const rootRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const motionMode = useMotionMode()
@@ -85,9 +86,12 @@ export function DetailPage({ capability, heroVisual, heroLayout = 'default', aft
           <div className="tag-row" data-detail-intro>
             {capability.tags.map((tag) => <span key={tag} translate="no">{tag}</span>)}
           </div>
-          <IntentLink to={`/learn/${capability.id}`} className="detail-learning-link" data-detail-intro>
-            学习记录（{getPublishedNoteCount(capability.id)} 篇）<span aria-hidden="true">↗</span>
-          </IntentLink>
+          <div className="detail-hero__links" data-detail-intro>
+            {heroAction}
+            <IntentLink to={`/learn/${capability.id}`} className="detail-learning-link">
+              学习记录（{getPublishedNoteCount(capability.id)} 篇）<span aria-hidden="true">↗</span>
+            </IntentLink>
+          </div>
         </div>
 
         <div className="detail-hero__visual" data-detail-intro>

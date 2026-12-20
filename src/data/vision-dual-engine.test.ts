@@ -49,6 +49,11 @@ describe('vision dual engine content consistency', () => {
     const declared = new Set<string>(localMediaFiles)
 
     expect(waferSection?.diagram).toBe('wafer')
+    expect(waferSection?.title).toContain('双圆')
+    expect(waferSection?.summary).toContain('Huber')
+    expect(waferSection?.points.join(' ')).toContain('31.05 px')
+    expect(waferSection?.points.join(' ')).not.toContain('参考轮廓与检测轮廓需要先完成配准')
+    expect(getCapability('hmi').title).toBe('上位机与运动控制')
     expect(waferProcessSteps).toHaveLength(15)
     expect(waferProcessSteps[1]?.operator).toContain('grayscale')
 

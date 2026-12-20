@@ -194,6 +194,16 @@
   color: var(--accent, var(--signal));
 }
 
+.detail-hero__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  margin-top: 22px;
+}
+.detail-hero__links .detail-learning-link { margin-top: 0; }
+.detail-learning-link--back:hover span { transform: translateX(-3px); }
+
 .detail-learning-link {
   display: inline-flex;
   align-items: center;

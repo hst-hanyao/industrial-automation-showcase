@@ -56,9 +56,9 @@ export default function CasesPage() {
     <main ref={rootRef} id="main-content" className="detail-page cases-page" tabIndex={-1}>
       <section className="detail-hero detail-hero--architecture cases-hero">
         <div className="detail-hero__index" aria-hidden="true">
-          <span>05</span>
+          <span>04</span>
           <i />
-          <small>05</small>
+          <small>现场</small>
         </div>
 
         <div className="detail-hero__copy">
@@ -133,8 +133,8 @@ export default function CasesPage() {
 
       <nav className="project-pagination" aria-label="相邻能力项目">
         <IntentLink to="/vision">
-          <span>上一页 · 04</span>
-          <strong>OpenCV & HALCON 机器视觉工作台</strong>
+          <span>上一页 · 03</span>
+          <strong>OpenCV & HALCON 工业视觉工作台</strong>
         </IntentLink>
         <IntentLink to="/capabilities" className="project-pagination__home">
           <span>能力全景</span>
@@ -142,7 +142,7 @@ export default function CasesPage() {
         </IntentLink>
         <IntentLink to="/hmi">
           <span>下一页 · 01</span>
-          <strong>工业上位机系统</strong>
+          <strong>上位机与运动控制</strong>
         </IntentLink>
       </nav>
     </main>
