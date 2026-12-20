@@ -482,7 +482,7 @@
       "group": "equipment-chamber",
       "shard": "system",
       "summary": "工艺腔室模块顶层实例：仅负责 Online/Offline 模式管理（ACT_ManageMode）与按扫描顺序编排内部功能块",
-      "lineCount": 261,
+      "lineCount": 268,
       "sections": [
         {
           "id": "declaration",
@@ -492,7 +492,7 @@
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 155
+          "lineCount": 162
         },
         {
           "id": "action-act_managemode",
@@ -537,18 +537,18 @@
       "language": "st",
       "group": "equipment-chamber",
       "shard": "system",
-      "summary": "自动流程示例状态机：Start（10→20→30）/ Stop（800 不被报警打断）/ Error C&D（900，A/B 不触发）与绝对定位交接示例",
-      "lineCount": 142,
+      "summary": "升降轴自动定位示例 10→20→25→30，核对本次 Busy 和 Done，超时转 800，C/D 异常转 900",
+      "lineCount": 169,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 49
+          "lineCount": 57
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 93
+          "lineCount": 112
         }
       ]
     },
@@ -583,18 +583,18 @@
       "language": "st",
       "group": "equipment-chamber",
       "shard": "system",
-      "summary": "上位机原始请求采样与原位二次确认：43 路单拍上升沿（含单腔报警复位、Offline 自动启停）",
-      "lineCount": 406,
+      "summary": "采样 43 路命令上升沿，校验原位确认并转交 Offline 启停请求，由 Auto 回报受理",
+      "lineCount": 400,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 23
+          "lineCount": 20
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 383
+          "lineCount": 380
         }
       ]
     },
@@ -785,8 +785,8 @@
       "language": "st",
       "group": "tasks-unit",
       "shard": "system",
-      "summary": "Logic 2 ms 任务：三轴快照取锁、调用 fbCH1、调试泵与三台定量加液泵手动通道及状态发布",
-      "lineCount": 71,
+      "summary": "Logic 2 ms 先映射输入，读取三轴快照，调用 fbCH1 和各泵，最后映射输出并发布状态",
+      "lineCount": 75,
       "sections": [
         {
           "id": "declaration",
@@ -796,7 +796,7 @@
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 54
+          "lineCount": 58
         }
       ]
     },
@@ -877,13 +877,13 @@
       "language": "st",
       "group": "tasks-unit",
       "shard": "system",
-      "summary": "整机输出映射程序：以头尾序号整包发布 GVL_HMI.State，并通过 0..16 数组安全映射 DO/AO（通道 0 不启用）",
+      "summary": "整包发布 HMI 状态，逐扫重建 DO/AO，旧通道清零并检测 DO 重复分配",
       "lineCount": 71,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 14
+          "lineCount": 18
         },
         {
           "id": "implementation",
@@ -898,7 +898,7 @@
         {
           "id": "action-act_mapphysicaloutputs",
           "label": "ACT_MapPhysicalOutputs",
-          "lineCount": 43
+          "lineCount": 39
         }
       ]
     },

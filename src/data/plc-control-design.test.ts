@@ -82,6 +82,15 @@ describe('PLC Control-layer design & source manifest', () => {
     }
   })
 
+  it('loads the current Logic wiring, alarm order and positioning example', async () => {
+    const source = async (id: string) => (await loadPlcSourceFile(id))?.allSection.lines.join('\n')
+    expect(await source('POU2ms_Logic')).toMatch(/InputMapping\(\);[\s\S]*stInput\s*:= GVL_IO.stCH1Input[\s\S]*stOutput\s*=> GVL_IO.stCH1Output[\s\S]*OutputMapping\(/)
+    expect(await source('FB_Chamber')).toMatch(/fbError\.ACT_CheckPermitLost\(\);[\s\S]*ACT_ManageMode\(\);[\s\S]*fbAuto.bStartAccepted THEN\s+stState.bHomeConfirmed := FALSE/)
+    expect(await source('FB_Chamber_HostCommand')).not.toMatch(/IF stPlcCommand\.bAutoStart THEN\s+bHomeConfirmed := FALSE/)
+    expect(await source('FB_Chamber_Auto')).toMatch(/20:[\s\S]*stLiftAxisState\.bBusy THEN\s+nStep := 25;[\s\S]*25:[\s\S]*NOT stLiftAxisState\.bBusy THEN\s+IF stLiftAxisState\.bDone/)
+    expect(await source('OutputMapping')).toContain('_bDoChannelConflict := TRUE;')
+  })
+
   it('contains no stale variable names or outdated alarm FB names in the PLC architecture diagram', () => {
     const serialized = JSON.stringify([nodesA, nodesB])
     const legacyPrefix = ['FB', 'P' + 'LT'].join('_')

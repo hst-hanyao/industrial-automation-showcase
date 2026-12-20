@@ -41,6 +41,16 @@ describe('PlcControlWorkbench SSR rendering', () => {
     expect(autoHtml).toContain('FB_Chamber_Auto')
     expect(autoHtml).toContain('800')
     expect(autoHtml).toContain('900')
+    expect(autoHtml).toContain('bStartAccepted')
+    expect(autoHtml).toContain('tAcceptTimeout')
+    expect(autoHtml).toContain('tMoveTimeout')
+
+    const ioHtml = renderToStaticMarkup(
+      createElement(PlcControlWorkbench, { initialModuleId: 'io-mapping' }),
+    )
+    expect(ioHtml).toContain('POU2ms_Logic')
+    expect(ioHtml).toContain('_bDoChannelConflict')
+    expect(ioHtml).toContain('stCH1Output')
 
     const html = renderToStaticMarkup(
       createElement(PlcControlWorkbench, { initialModuleId: 'state-publish' }),

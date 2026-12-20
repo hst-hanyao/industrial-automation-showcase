@@ -280,7 +280,7 @@ export default function PlcControlWorkbench({
             <h2 id="plc-interlock-title">命令、Alarm、手动、Interlock、Auto、状态发布与整机 I/O 映射</h2>
           </div>
           <p className="plc-wb-section__lead">
-            按实际扫描顺序拆解上位机命令采样、ABCD 四层 64 路报警检测、手动互斥转发、逐动作互锁、自动流程示例、整包状态发布与整机 0..16 防越界映射。
+            从输入映射开始，查看逐动作许可、四层报警与模式判断，再跟踪手动命令和自动定位，直到状态发布与输出映射。
           </p>
         </header>
 

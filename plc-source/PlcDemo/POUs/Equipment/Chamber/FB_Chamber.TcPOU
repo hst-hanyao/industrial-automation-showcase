@@ -2,9 +2,9 @@
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
   <POU Name="FB_Chamber" Id="{779025f1-2ee9-46f1-95f6-c4c4e7704018}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber
-// 腔室 腔室顶层功能块仅做两件事：
+// 腔室顶层功能块仅做两件事：
 //   1. 模式管理（Online / Offline 切换与退出 Manual 时撤回未消费普通手动轴请求）
-//   2. 按扫描顺序调用内部功能块（Alarm → Interlock → HostCommand → Alarm 许可丢失与单腔复位 → Manual → Auto → ComponentControl → StatePublish）
+//   2. 按扫描顺序调用内部功能块（Interlock → Alarm → 模式管理 → HostCommand → 报警复位 → Manual → Auto → ComponentControl → StatePublish）
 VAR_INPUT
     // ---------- 腔室内部逻辑输入（来自整机 InputMapping 映射到 0..16 数组后的结果） ----------
     stInput : Chamber_Input;
@@ -49,7 +49,7 @@ END_VAR
 VAR
     _bAtHomeEffective       : BOOL;        // 本扫有效原位条件（stInput.bAtHomeValid AND stInput.bAtHomeSensor）
     _bPumpFaultEffective    : BOOL;        // 本扫有效泵故障常闭反馈
-    _bSingleRunEnterScan    : BOOL;        // 本扫刚由 Chamber_Command.bAutoStart 进入 SingleRun
+    _bSingleRunRequest      : BOOL;        // 手动模式下已通过原位检查的单次启动请求
     stPlcCommand            : Chamber_Command; // 本腔室内部脉冲命令区
     _stLiftAxisForInterlock : AxisState;   // 锁竞争时仅向 Interlock 置低 ready，不污染对外发布的稳定快照
     _stTiltAxisForInterlock : AxisState;
@@ -66,15 +66,7 @@ VAR
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[// =========================================================================
-// 一、模式管理（Online / Offline 与退出 Manual 时撤回未消费普通手动请求）
-// =========================================================================
-_bSingleRunEnterScan := FALSE;
-ACT_ManageMode();
-
-// =========================================================================
-// 二、按扫描顺序调用内部功能块
-// =========================================================================
+      <ST><![CDATA[// 1. 采样本扫输入和反馈。
 _bAtHomeEffective := stInput.bAtHomeValid AND stInput.bAtHomeSensor;
 _bPumpFaultEffective := SEL(stInput.bPumpFaultValid, bPumpFaultInputNC, stInput.bPumpFaultInputNC);
 stState.bAtHome := _bAtHomeEffective;
@@ -89,18 +81,9 @@ IF NOT bAxisSnapshotFresh THEN
     _stSpinAxisForInterlock.bCommandReceiverReady := FALSE;
 END_IF;
 
-// 2.1 Alarm 前置纯检测（本扫 Interlock 与 Auto 立即可见 Error A/B/C/D）
-fbError(
-    stInput         := stInput,
-    stLiftAxisState := stLiftAxisState,
-    stTiltAxisState := stTiltAxisState,
-    stSpinAxisState := stSpinAxisState,
-    stPumpState     := stPumpState
-);
-
-// 2.2 Interlock 逐动作命令许可与持续执行许可计算
+// 2.1 先取得本扫持续执行许可，模式变化时再刷新手动入口。
 fbInterlock(
-    bManualLicensing    := stState.bManualLicensing,
+    bManualLicensing    := (stState.eMode = E_ChamberMode.Manual),
     bAtHome             := stState.bAtHome,
     stLiftAxisState     := _stLiftAxisForInterlock,
     stTiltAxisState     := _stTiltAxisForInterlock,
@@ -114,6 +97,31 @@ fbInterlock(
     bSpinAxisExecutePermit => bSpinAxisExecutePermit
 );
 
+// 2.2 先检测本扫报警及执行许可下降沿，再判断能否切入 Online。
+// 复位脉冲由后面的 HostCommand 采样，不能沿用上扫输入。
+fbError(
+    stInput                := stInput,
+    stLiftAxisState        := stLiftAxisState,
+    stTiltAxisState        := stTiltAxisState,
+    stSpinAxisState        := stSpinAxisState,
+    stPumpState            := stPumpState,
+    bLiftAxisExecutePermit := bLiftAxisExecutePermit,
+    bTiltAxisExecutePermit := bTiltAxisExecutePermit,
+    bSpinAxisExecutePermit := bSpinAxisExecutePermit,
+    bPumpExecutePermit     := fbInterlock.bPumpExecutePermit,
+    bAlarmReset            := FALSE,
+    bLiftAxisReset         := FALSE,
+    bTiltAxisReset         := FALSE,
+    bSpinAxisReset         := FALSE,
+    bPumpReset             := FALSE
+);
+fbError.ACT_CheckPermitLost();
+ACT_ManageMode();
+IF fbInterlock.bManualLicensing <> stState.bManualLicensing THEN
+    // 其余输入仍是本扫快照，执行许可与模式无关。
+    fbInterlock(bManualLicensing := stState.bManualLicensing);
+END_IF;
+
 // 2.3 HostCommand 采样上位机 43 路上升沿（含原位二次确认、单腔报警复位、Offline 自动启停）
 fbHostCommand(
     bManualLicensing   := stState.bManualLicensing,
@@ -122,34 +130,26 @@ fbHostCommand(
     bAtHome            := stState.bAtHome,
     stHostCommand      := stHostCommand,
     stPlcCommand       := stPlcCommand,
-    bHomeConfirmed     => stState.bHomeConfirmed
+    bHomeConfirmed     := stState.bHomeConfirmed
 );
 
-// 2.4 Alarm 后置更新：四项执行许可丢失下降沿 + 单腔 bAlarmReset（实时数组无报警才复位锁存数组）
-fbError(
-    bAlarmReset            := stPlcCommand.bAlarmReset,
-    bLiftAxisExecutePermit := fbInterlock.bLiftAxisExecutePermit,
-    bLiftAxisReset         := stPlcCommand.stLiftAxis.bReset AND fbInterlock.bManualLiftAxisResetPermit
-        AND NOT stPlcCommand.stLiftAxis.bStop AND NOT stPlcCommand.stLiftAxis.bDisable,
-    bTiltAxisExecutePermit := fbInterlock.bTiltAxisExecutePermit,
-    bTiltAxisReset         := stPlcCommand.stTiltAxis.bReset AND fbInterlock.bManualTiltAxisResetPermit
-        AND NOT stPlcCommand.stTiltAxis.bStop AND NOT stPlcCommand.stTiltAxis.bDisable,
-    bSpinAxisExecutePermit := fbInterlock.bSpinAxisExecutePermit,
-    bSpinAxisReset         := stPlcCommand.stSpinAxis.bReset AND fbInterlock.bManualSpinAxisResetPermit
-        AND NOT stPlcCommand.stSpinAxis.bStop AND NOT stPlcCommand.stSpinAxis.bDisable,
-    bPumpExecutePermit     := fbInterlock.bPumpExecutePermit,
-    bPumpReset             := stPlcCommand.stPump.bReset AND fbInterlock.bManualPumpResetPermit
-        AND NOT stPlcCommand.stPump.bStop
-);
-fbError.ACT_CheckPermitLost();
-
-// 2.5 Offline 单次自动启动切换（已在 HostCommand 校验 Offline + bAtHome + bHomeConfirmed）
-IF (stState.eMode = E_ChamberMode.Manual) AND stPlcCommand.bAutoStart
-    AND (NOT fbError.bErrorC) AND (NOT fbError.bErrorD) THEN
-    stState.eMode := E_ChamberMode.SingleRun;
-    _bSingleRunEnterScan := TRUE;
-    ACT_ManageMode();
+// 2.4 仅收到复位请求时处理复位，使用本扫模式与逐动作许可。
+IF stPlcCommand.bAlarmReset OR stPlcCommand.stLiftAxis.bReset OR stPlcCommand.stTiltAxis.bReset
+    OR stPlcCommand.stSpinAxis.bReset OR stPlcCommand.stPump.bReset THEN
+    fbError.bAlarmReset := stPlcCommand.bAlarmReset;
+    fbError.bLiftAxisReset := stPlcCommand.stLiftAxis.bReset AND fbInterlock.bManualLiftAxisResetPermit
+        AND NOT stPlcCommand.stLiftAxis.bStop AND NOT stPlcCommand.stLiftAxis.bDisable;
+    fbError.bTiltAxisReset := stPlcCommand.stTiltAxis.bReset AND fbInterlock.bManualTiltAxisResetPermit
+        AND NOT stPlcCommand.stTiltAxis.bStop AND NOT stPlcCommand.stTiltAxis.bDisable;
+    fbError.bSpinAxisReset := stPlcCommand.stSpinAxis.bReset AND fbInterlock.bManualSpinAxisResetPermit
+        AND NOT stPlcCommand.stSpinAxis.bStop AND NOT stPlcCommand.stSpinAxis.bDisable;
+    fbError.bPumpReset := stPlcCommand.stPump.bReset AND fbInterlock.bManualPumpResetPermit
+        AND NOT stPlcCommand.stPump.bStop;
+    fbError.ACT_CheckPermitLost();
 END_IF;
+
+// 2.5 先让 Auto 判断是否受理，启动被拒绝时保留原位确认和手动模式。
+_bSingleRunRequest := (stState.eMode = E_ChamberMode.Manual) AND stPlcCommand.bAutoStart;
 
 // 2.6 Manual 手动命令转发（始终执行以消费清空未被接受的脉冲）
 fbManual(
@@ -163,13 +163,14 @@ fbManual(
 
 // 2.7 Auto 自动流程状态机（Online 走输入引脚；Offline 走 Chamber_Command）
 fbAuto(
-    bAutoActive       := (stState.eMode = E_ChamberMode.SingleRun) OR (stState.eMode = E_ChamberMode.Online),
+    bAutoActive       := _bSingleRunRequest OR (stState.eMode = E_ChamberMode.SingleRun) OR stState.bOnline,
     bStart            := SEL(stState.bOnline, stPlcCommand.bAutoStart, bUnitAutoStart),
     bStop             := SEL(stState.bOnline, stPlcCommand.bAutoStop, bUnitAutoStop),
     bErrorA           := fbError.bErrorA,
     bErrorB           := fbError.bErrorB,
     bErrorC           := fbError.bErrorC,
     bErrorD           := fbError.bErrorD,
+    bAxisSnapshotFresh := bAxisSnapshotFresh,
     stLiftAxisState   := stLiftAxisState,
     stTiltAxisState   := stTiltAxisState,
     stSpinAxisState   := stSpinAxisState,
@@ -179,6 +180,12 @@ fbAuto(
     stSpinAxisExecute := stSpinAxisExecute,
     stPumpExecute     := stPumpExecute
 );
+
+IF _bSingleRunRequest AND fbAuto.bStartAccepted THEN
+    stState.bHomeConfirmed := FALSE;
+    stState.eMode := E_ChamberMode.SingleRun;
+    ACT_ManageMode();
+END_IF;
 
 // 2.8 ComponentControl 组件驱动调用并汇总腔室逻辑输出 stOutput
 fbComponentControl(
@@ -233,7 +240,7 @@ IF bReqOnline AND (NOT fbAuto.bBusy) AND (NOT fbError.bErrorC) AND (NOT fbError.
     stState.eMode := E_ChamberMode.Online;
 ELSIF bReqOffline AND (NOT fbAuto.bBusy) THEN
     stState.eMode := E_ChamberMode.Manual;
-ELSIF (stState.eMode = E_ChamberMode.SingleRun) AND (fbAuto.nStep = 0) AND (NOT fbAuto.bBusy) AND (NOT _bSingleRunEnterScan) THEN
+ELSIF (stState.eMode = E_ChamberMode.SingleRun) AND (fbAuto.nStep = 0) AND (NOT fbAuto.bBusy) THEN
     stState.eMode := E_ChamberMode.Manual;
 END_IF;
 

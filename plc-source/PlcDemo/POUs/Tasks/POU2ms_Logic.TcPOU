@@ -20,7 +20,9 @@ VAR
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[IF Tc2_System.TestAndSet(GVL_Task.bCH1AxisStateLock) THEN
+      <ST><![CDATA[InputMapping();
+
+IF Tc2_System.TestAndSet(GVL_Task.bCH1AxisStateLock) THEN
     _stLiftAxisStable := GVL_Task.stCH1LiftAxisState;
     _stTiltAxisStable := GVL_Task.stCH1TiltAxisState;
     _stSpinAxisStable := GVL_Task.stCH1SpinAxisState;
@@ -31,6 +33,7 @@ ELSE
 END_IF;
 
 fbCH1(
+    stInput := GVL_IO.stCH1Input,
     stLiftAxisState := _stLiftAxisStable,
     stTiltAxisState := _stTiltAxisStable,
     stSpinAxisState := _stSpinAxisStable,
@@ -43,6 +46,7 @@ fbCH1(
     bLiftAxisExecutePermit => GVL_Task.bCH1LiftAxisExecutePermit,
     bTiltAxisExecutePermit => GVL_Task.bCH1TiltAxisExecutePermit,
     bSpinAxisExecutePermit => GVL_Task.bCH1SpinAxisExecutePermit,
+    stOutput => GVL_IO.stCH1Output,
     stPumpState => GVL_Task.stCH1PumpState
 );
 

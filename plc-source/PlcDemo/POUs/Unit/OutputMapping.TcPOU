@@ -2,7 +2,7 @@
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
   <POU Name="OutputMapping" Id="{e9d6f521-e2b5-4d27-afc1-2b3aaa0033f0}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM OutputMapping
-// 整机外部输出映射与 HMI 整包发布（非 腔室 内部映射，保留现有接口签名不改 POU2ms_Logic）。
+// 整机外部输出映射与 HMI 整包发布。
 // 硬件输出数组统一为 0..16：通道 0 约定为“不启用”，且始终置安全值，防止数组越界。
 VAR_INPUT
     stCH1State : Chamber_State; // CH1 本扫完整状态，含手动许可、原位确认、报警与工艺循环泵反馈
@@ -13,6 +13,10 @@ END_VAR
 VAR
     _udiSeq   : UDINT; // HMI 整包发布递增序号（跳过 0）
     _nCh      : INT;   // 当前逻辑点选择的物理输出通道号
+    _nPoint   : INT;
+    _aDoValue : ARRAY[1..4] OF BOOL;
+    _aDoUsed  : ARRAY[0..16] OF BOOL;
+    _bDoChannelConflict : BOOL; // 本扫有多个逻辑点占用同一 DO，冲突通道不输出
     _lrScaled : LREAL; // AO 工程量转原始值中间量
 END_VAR
 ]]></Declaration>
@@ -40,34 +44,30 @@ GVL_HMI.State.aDosingPumpState := aDosingState;
     </Action>
     <Action Name="ACT_MapPhysicalOutputs" Id="{a4426d39-b6f3-4ae6-b58f-8c20fb6e0003}">
       <Implementation>
-        <ST><![CDATA[// 0 号占位通道始终保持安全输出（不启用，防越界）
-GVL_IO.IO_List.OutputDO[0] := FALSE;
-GVL_IO.IO_List.OutputAO[0] := 0;
+        <ST><![CDATA[// 每扫重建整机输出，改号、禁用或越界后不保留旧通道的值。
+_bDoChannelConflict := FALSE;
+FOR _nCh := 0 TO 16 DO
+    GVL_IO.IO_List.OutputDO[_nCh] := FALSE;
+    GVL_IO.IO_List.OutputAO[_nCh] := 0;
+    _aDoUsed[_nCh] := FALSE;
+END_FOR;
 
-// ---- 数字输出 DO 映射（0..16） ----
-// 逻辑点 1：CH1 工艺循环泵运行使能 DO
-_nCh := GVL_IO.IO_List.OutputDO_ChannelNumber[1];
-IF (_nCh >= 1) AND (_nCh <= 16) THEN
-    GVL_IO.IO_List.OutputDO[_nCh] := stCH1State.stPump.bRunEnableOut;
-END_IF;
-
-// 逻辑点 2：CH1 工艺循环泵故障复位脉冲 DO
-_nCh := GVL_IO.IO_List.OutputDO_ChannelNumber[2];
-IF (_nCh >= 1) AND (_nCh <= 16) THEN
-    GVL_IO.IO_List.OutputDO[_nCh] := stCH1State.stPump.bResetOut;
-END_IF;
-
-// 逻辑点 3：CH1 进液阀 DO（示例）
-_nCh := GVL_IO.IO_List.OutputDO_ChannelNumber[3];
-IF (_nCh >= 1) AND (_nCh <= 16) THEN
-    GVL_IO.IO_List.OutputDO[_nCh] := GVL_IO.stCH1Output.bValveInlet;
-END_IF;
-
-// 逻辑点 4：CH1 排液阀 DO（示例）
-_nCh := GVL_IO.IO_List.OutputDO_ChannelNumber[4];
-IF (_nCh >= 1) AND (_nCh <= 16) THEN
-    GVL_IO.IO_List.OutputDO[_nCh] := GVL_IO.stCH1Output.bValveDrain;
-END_IF;
+_aDoValue[1] := GVL_IO.stCH1Output.bPumpRunEnable;
+_aDoValue[2] := GVL_IO.stCH1Output.bPumpReset;
+_aDoValue[3] := GVL_IO.stCH1Output.bValveInlet;
+_aDoValue[4] := GVL_IO.stCH1Output.bValveDrain;
+FOR _nPoint := 1 TO 4 DO
+    _nCh := GVL_IO.IO_List.OutputDO_ChannelNumber[_nPoint];
+    IF (_nCh >= 1) AND (_nCh <= 16) THEN
+        IF _aDoUsed[_nCh] THEN
+            _bDoChannelConflict := TRUE;
+            GVL_IO.IO_List.OutputDO[_nCh] := FALSE;
+        ELSE
+            _aDoUsed[_nCh] := TRUE;
+            GVL_IO.IO_List.OutputDO[_nCh] := _aDoValue[_nPoint];
+        END_IF;
+    END_IF;
+END_FOR;
 
 // ---- 模拟输出 AO 映射（0..16） ----
 // 模拟量点 1：CH1 入口流量 AO 给定（示例）

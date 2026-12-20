@@ -7,7 +7,7 @@
 //       * Online 模式：取自 FB_Chamber 输入引脚 bUnitAutoStart / bUnitAutoStop（由整机调配控制）
 //       * Offline 模式：取自 Chamber_Command.bAutoStart / bAutoStop（启动须同时满足 Offline + 实际原位 + 原位二次确认）
 //   - 状态切换约定：
-//       * 按下 Start：0 → 10 → 20 → 30 → 0
+//       * 按下 Start：0 → 10 → 20 → 25 → 30 → 0
 //       * 按下 Stop ：10..799 → 800（停止流程）→ 810 → 0
 //       * 触发 Error：仅 Error C 和 Error D 触发切入 900（异常流程）；Error A 和 Error B 不触发
 //       * 停止流程保护：一旦进入 800 停止流程，突发报警不打断 800（认为设备已立即进入停机流程；具体视工艺和设备情况而定）
@@ -24,7 +24,12 @@ VAR_INPUT
     bErrorC : BOOL; // Error C 触发进入 900 异常流程
     bErrorD : BOOL; // Error D 触发进入 900 异常流程
 
+    // 示例超时，可按工艺调整。总时限包括等空闲、等受理和等待定位完成。
+    tAcceptTimeout : TIME := T#1S;
+    tMoveTimeout   : TIME := T#30S;
+
     // 设备反馈快照
+    bAxisSnapshotFresh : BOOL := TRUE;
     stLiftAxisState : AxisState;
     stTiltAxisState : AxisState;
     stSpinAxisState : AxisState;
@@ -39,7 +44,8 @@ VAR_IN_OUT
 END_VAR
 
 VAR_OUTPUT
-    nStep    : INT;  // 当前自动状态机步号（0/10/20/30/800/810/900/910）
+    bStartAccepted : BOOL; // 仅在空闲步实际受理启动的本扫为 TRUE
+    nStep    : INT;  // 当前自动状态机步号（0/10/20/25/30/800/810/900/910）
     bBusy    : BOOL; // 自动流程运行中（含 800 停止流程与 900 异常流程）
     bDone    : BOOL; // 最近一次自动流程正常完成
     bStopped : BOOL; // 最近一次通过 800 停止流程完成停机
@@ -49,10 +55,16 @@ END_VAR
 VAR
     _rtrigStart : R_TRIG;
     _rtrigStop  : R_TRIG;
+    _tonAccept  : TON;
+    _tonMove    : TON;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[// 非自动模式时保持空闲，不写入跨任务交接区，避免与 Manual 模式冲突。
+      <ST><![CDATA[bStartAccepted := FALSE;
+_tonAccept(IN := bAutoActive AND (nStep = 20), PT := tAcceptTimeout);
+_tonMove(IN := bAutoActive AND (nStep >= 10) AND (nStep <= 25), PT := tMoveTimeout);
+
+// 非自动模式时保持空闲，不写入跨任务交接区，避免与 Manual 模式冲突。
 IF NOT bAutoActive THEN
     _rtrigStart(CLK := FALSE);
     _rtrigStop(CLK := FALSE);
@@ -73,7 +85,11 @@ IF (nStep >= 10) AND (nStep < 800) THEN
         bStopped := FALSE;
         bError := TRUE;
         nStep := 900;
-    ELSIF _rtrigStop.Q THEN
+    ELSIF _rtrigStop.Q OR _tonAccept.Q OR _tonMove.Q THEN
+        // 等待受理超时或被停止时，撤回 Motion 尚未读取的本次定位脉冲。
+        IF nStep = 20 THEN
+            stLiftAxisExecute.bMoveAbsolute := FALSE;
+        END_IF;
         bDone := FALSE;
         nStep := 800;
     END_IF;
@@ -87,19 +103,30 @@ CASE nStep OF
             bStopped := FALSE;
             bError := FALSE;
             bBusy := TRUE;
+            bStartAccepted := TRUE;
             nStep := 10;
         END_IF;
 
-    10: // 示例动作：写入升降轴绝对定位交接区变量
-        stLiftAxisExecute.lrVelocity    := 10.0;
-        stLiftAxisExecute.lrAbsPosition := 50.0;
-        // 写入交接区后置 TRUE 不用在本块复位；轴程序（POU1ms_Motion）接收拆包后会自己复位。
-        stLiftAxisExecute.bMoveAbsolute := TRUE;
-        nStep := 20;
+    10: // 等轴空闲后只发一次定位请求，不检查使能。
+        IF bAxisSnapshotFresh AND NOT stLiftAxisState.bBusy AND NOT stLiftAxisExecute.bMoveAbsolute THEN
+            stLiftAxisExecute.lrVelocity    := 10.0;
+            stLiftAxisExecute.lrAbsPosition := 50.0;
+            stLiftAxisExecute.bMoveAbsolute := TRUE;
+            nStep := 20;
+        END_IF;
 
-    20: // 等待轴程序接收脉冲并完成绝对定位（先确认 bMoveAbsolute 已被消费清零，避免误判上一次 bDone）
-        IF (NOT stLiftAxisExecute.bMoveAbsolute) AND stLiftAxisState.bDone AND (NOT stLiftAxisState.bBusy) THEN
-            nStep := 30;
+    20: // 取走脉冲不代表受理，须看到本次定位进入 Busy。
+        IF bAxisSnapshotFresh AND NOT stLiftAxisExecute.bMoveAbsolute AND stLiftAxisState.bBusy THEN
+            nStep := 25;
+        END_IF;
+
+    25: // Busy 结束后核对本次结果。未完成或超时均走现有停止流程。
+        IF bAxisSnapshotFresh AND NOT stLiftAxisState.bBusy THEN
+            IF stLiftAxisState.bDone THEN
+                nStep := 30;
+            ELSE
+                nStep := 800;
+            END_IF;
         END_IF;
 
     30: // 示例流程正常完成收尾
