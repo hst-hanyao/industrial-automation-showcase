@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_AxisPermitState" Id="{d2b6db14-f5cb-4880-946d-8c1e7fea315d}">
+    <Declaration><![CDATA[TYPE Chamber_AxisPermitState :
+STRUCT
+    bExecutePermit      : BOOL; // 本轴持续执行许可（独立于命令来源与忙闲）
+    bEnablePermit       : BOOL; // 允许手动使能
+    bDisablePermit      : BOOL; // 允许手动去使能
+    bResetPermit        : BOOL; // 允许手动复位
+    bHomePermit         : BOOL; // 允许手动回参 / 设零
+    bSetPositionPermit  : BOOL; // 允许手动设软件坐标
+    bMoveAbsolutePermit : BOOL; // 允许手动绝对定位
+    bMoveRelativePermit : BOOL; // 允许手动相对定位
+    bMoveModuloPermit   : BOOL; // 允许手动模数定位
+    bMoveVelocityPermit : BOOL; // 允许手动连续速度运行
+    bHaltPermit         : BOOL; // 允许手动暂停减速
+    bStopPermit         : BOOL; // 允许手动停止
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

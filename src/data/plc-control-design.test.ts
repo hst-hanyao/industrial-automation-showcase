@@ -18,8 +18,8 @@ describe('PLC Control-layer design & source manifest', () => {
     expect(plcControlDevices.map((item) => item.id)).toEqual([
       'panasonic',
       'yaskawa',
-      'panshi',
-      'duke',
+      'mag-pump',
+      'dosing-pump',
       'valves',
     ])
     expect(plcModuleLayers.map((item) => item.id)).toEqual([
@@ -31,9 +31,9 @@ describe('PLC Control-layer design & source manifest', () => {
     expect(plcChamberModes).toHaveLength(4)
     expect(plcSourceManifest.snapshot.fileCount).toBe(58)
     expect(plcSourceManifest.files).toHaveLength(58)
-    expect(getPlcSourceFileMeta('FB_PLT_StatePublish')).toBeDefined()
-    expect(getPlcSourceFileMeta('PLT_PermitState')).toBeDefined()
-    expect(getPlcSourceFileMeta('PLT_PermitLostState')).toBeDefined()
+    expect(getPlcSourceFileMeta('FB_Chamber_StatePublish')).toBeDefined()
+    expect(getPlcSourceFileMeta('Chamber_PermitState')).toBeDefined()
+    expect(getPlcSourceFileMeta('Chamber_PermitLostState')).toBeDefined()
   })
 
   it('resolves every referenced fileId and sectionId from the manifest', async () => {
@@ -78,7 +78,8 @@ describe('PLC Control-layer design & source manifest', () => {
 
   it('contains no stale variable names or outdated alarm FB names in the PLC architecture diagram', () => {
     const serialized = JSON.stringify([nodesA, nodesB])
-    for (const stale of ['GVL_HMI.HMI', 'GVL_Command', 'FB_PLT_AlarmDetection']) {
+    const legacyPrefix = ['FB', 'P' + 'LT'].join('_')
+    for (const stale of ['GVL_HMI.HMI', 'GVL_Command', `${legacyPrefix}_AlarmDetection`, legacyPrefix]) {
       expect(serialized).not.toContain(stale)
     }
   })

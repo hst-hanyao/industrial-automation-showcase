@@ -45,10 +45,10 @@ export interface HmiCallChain {
 }
 
 export const hmiSourceSnapshot = {
-  project: 'WaferElectroplatingMachine',
+  project: 'ProcessEquipmentHmi',
   capturedAt: '2026-10-04',
-  revision: 'd4349bbccffce50577e07098ba916c755859f820',
-  note: '当前工作区源码摘录；revision 为读取时的 HEAD，摘录可包含工作区变化。片段保留源文件相对路径和原始行号，仅代表静态源码关系。',
+  revision: 'sanitized-demo',
+  note: '已脱敏的静态源码摘录（模块标识与符号名已泛化为 CH1 / Chamber）；保留代码相对路径与原始行号，仅代表静态源码关系。',
   verification: '源码片段已按原始行号核对，展示范围为静态代码阅读。',
 } as const
 
@@ -69,11 +69,11 @@ export const hmiLayers: readonly HmiLayer[] = [
 export const hmiNodes: readonly HmiNode[] = [
   { id: 'app', label: 'App', roleTitle: '应用启动', description: '初始化本地结构后创建并显示主窗口。', layerId: 'entry', kind: 'code', snippetIds: ['app-startup'], defaultSnippetId: 'app-startup' },
   { id: 'main-window', label: 'MainWindow', roleTitle: '主窗口与状态栏', description: '设置 ShellViewModel，显示通讯与设备状态。', layerId: 'entry', kind: 'code', snippetIds: ['window-init', 'window-binding'], defaultSnippetId: 'window-init' },
-  { id: 'manual-view', label: 'PltManualIoView', roleTitle: '手动操作入口', description: '解析按钮参数，将手动输出动作转发给 ViewModel。', layerId: 'views', kind: 'code', snippetIds: ['manual-click', 'manual-binding'], defaultSnippetId: 'manual-click' },
+  { id: 'manual-view', label: 'ChamberManualIoView', roleTitle: '手动操作入口', description: '解析按钮参数，将手动输出动作转发给 ViewModel。', layerId: 'views', kind: 'code', snippetIds: ['manual-click', 'manual-binding'], defaultSnippetId: 'manual-click' },
   { id: 'recipe-view', label: 'RecipeView', roleTitle: '配方操作入口', description: '配方保存按钮通过 Click 事件进入业务方法。', layerId: 'views', kind: 'code', snippetIds: ['recipe-click'], defaultSnippetId: 'recipe-click' },
   { id: 'history-view', label: 'HistoryView', roleTitle: '历史曲线页面', description: '加载选定记录，取消过期请求，并把快照交给趋势控件。', layerId: 'views', kind: 'code', snippetIds: ['history-click', 'history-display'], defaultSnippetId: 'history-display' },
   { id: 'shell', label: 'ShellViewModel', roleTitle: '轮询与运行协调', description: '持有页面状态、PLC 客户端及 100 ms 读取计时器。', layerId: 'viewmodels', kind: 'code', snippetIds: ['shell-composition', 'shell-timer', 'shell-read', 'shell-ui'], defaultSnippetId: 'shell-read' },
-  { id: 'manual-vm', label: 'PltR1ManualViewModel', roleTitle: '手动请求与权限状态', description: '经 IPlcClient 发出请求；读回状态独立刷新写权限与绑定。', layerId: 'viewmodels', kind: 'code', snippetIds: ['manual-write', 'manual-update'], defaultSnippetId: 'manual-write' },
+  { id: 'manual-vm', label: 'Chamber1ManualViewModel', roleTitle: '手动请求与权限状态', description: '经 IPlcClient 发出请求；读回状态独立刷新写权限与绑定。', layerId: 'viewmodels', kind: 'code', snippetIds: ['manual-write', 'manual-update'], defaultSnippetId: 'manual-write' },
   { id: 'recipe-vm', label: 'Stage4DataViewModel', roleTitle: '配方业务与审计', description: '保存前授权，保存后审计并重新加载配方。', layerId: 'viewmodels', kind: 'code', snippetIds: ['recipe-save'], defaultSnippetId: 'recipe-save' },
   { id: 'history-vm', label: 'HistoryViewModel', roleTitle: '查询取消与结果保护', description: '可取消读取四通道数据，只有最新请求能够返回有效结果。', layerId: 'viewmodels', kind: 'code', snippetIds: ['history-query', 'history-result'], defaultSnippetId: 'history-query' },
   { id: 'startup-service', label: 'StartupDataInitializer', roleTitle: '启动数据初始化', description: '主界面显示前初始化 SQLite，SQL Server 留待后台初始化。', layerId: 'services', kind: 'code', snippetIds: ['startup-local'], defaultSnippetId: 'startup-local' },

@@ -256,7 +256,7 @@ export function PlcSourceBrowser({
           <header className="plc-code-pane__head">
             <div>
               <strong translate="no">{selectedMeta?.name ?? '未选择文件'}</strong>
-              <span translate="no">{selectedMeta ? `Untitled1/${selectedMeta.path}` : ''}</span>
+              <span translate="no">{selectedMeta ? `PlcDemo/${selectedMeta.path}` : ''}</span>
             </div>
             <div className="plc-code-pane__actions">
               <button
@@ -340,7 +340,7 @@ export function PlcSourceBrowser({
           </div>
 
           <footer className="plc-code-pane__foot">
-            <span>原始 TwinCAT 3 源码保存在仓库 <code>plc-source/Untitled1/</code></span>
+            <span>脱敏后的 TwinCAT 3 示例源码保存在仓库 <code>plc-source/PlcDemo/</code></span>
             <span>{activeSection ? `${activeSection.lines.length} 行` : `${selectedMeta?.lineCount ?? 0} 行`}</span>
           </footer>
         </div>

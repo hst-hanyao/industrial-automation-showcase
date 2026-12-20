@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="PumpCommand" Id="{d61200bf-452d-4704-b6f7-54061f891ecf}">
+    <Declaration><![CDATA[TYPE PumpCommand :
+STRUCT
+    // ---------- 磁悬浮循环泵操作命令（上位机与 Logic 内部共用的一次性请求，消费后自动复位） ----------
+    bStart         : BOOL;  // 泵启动/使能请求（硬线 DO 置位）
+    bStop          : BOOL;  // 泵停止/去使能请求（硬线 DO 拉低，最高优先级）
+    bReset         : BOOL;  // 泵手动故障复位请求（输出 1 s 硬线复位脉冲并清除 PLC 通信错误锁存）
+    bSetSpeed      : BOOL;  // RS485 设定转速请求（自动切换至转速模式）
+    bSetFlow       : BOOL;  // RS485 设定 PID 流量请求（自动切换至 PID 闭环模式）
+    bReadSpeedTest : BOOL;  // RS485 单次读取当前转速通讯测试请求（按需触发，通信失败由 Com 重试）
+
+    // ---------- 泵机目标参数 ----------
+    udiTargetRpm   : UDINT; // 目标转速给定值（RPM）
+    lrTargetFlow   : LREAL; // PID 目标流量百分比给定值（0.0..100.0 %）
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

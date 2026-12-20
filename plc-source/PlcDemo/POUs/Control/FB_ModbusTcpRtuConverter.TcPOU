@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="FB_ModbusTcpRtuConverter" Id="{77e466e0-dbea-4a8e-a7b1-1f8cb5b97825}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_ModbusTcpRtuConverter
+// 一台非存储型网关一个实例，各串口独立收发，空闲时不轮询。
+VAR_INPUT
+    // ---------- 转换器与 8 路串口网络配置 ----------
+    sIPAddr         : STRING(15) := '192.0.2.11';                                           // 1 转 8 转换器统一 IPv4 地址
+    aChannelTCPPort : ARRAY[1..8] OF UINT := [15001, 15002, 15003, 15004, 15005, 15006, 15007, 15008]; // 8 路串口各自 TCP 端口号
+    aChannelUnitID  : ARRAY[1..8] OF BYTE := [1, 2, 3, 4, 5, 6, 7, 8];                         // 8 路串口各自 Modbus RTU 从站号
+END_VAR
+
+VAR_IN_OUT
+    aChannel : ARRAY[1..8] OF ST_ModbusChannel; // 本网关 8 路物理串口各自的交接区
+END_VAR
+
+VAR
+    _aPort : ARRAY[1..8] OF FB_ModbusChannel; // 各物理串口独立的单笔队列及通信状态机
+    _nPort : INT;                            // 当前扫描的物理串口下标
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[FOR _nPort := 1 TO 8 DO
+    _aPort[_nPort](
+        sIPAddr  := sIPAddr,
+        nTCPPort := aChannelTCPPort[_nPort],
+        nUnitID  := aChannelUnitID[_nPort],
+        stComm   := aChannel[_nPort]
+    );
+END_FOR;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

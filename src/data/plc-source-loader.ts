@@ -5,11 +5,11 @@ export type PlcSourceGroupId =
   | 'control-axis'
   | 'control-pump'
   | 'control-valve'
-  | 'equipment-plt'
+  | 'equipment-chamber'
   | 'tasks-unit'
   | 'duts-gvls'
 
-export type PlcSourceShardId = 'axes' | 'duke' | 'panshi-valves' | 'system'
+export type PlcSourceShardId = 'axes' | 'dosing' | 'pump-valves' | 'system'
 
 export interface PlcSourceGroupMeta {
   readonly id: PlcSourceGroupId
@@ -81,11 +81,11 @@ function importShard(shardId: PlcSourceShardId): Promise<ShardPayload> {
     case 'axes':
       loader = import('./plc-source/shard-axes.json')
       break
-    case 'duke':
-      loader = import('./plc-source/shard-duke.json')
+    case 'dosing':
+      loader = import('./plc-source/shard-dosing.json')
       break
-    case 'panshi-valves':
-      loader = import('./plc-source/shard-panshi-valves.json')
+    case 'pump-valves':
+      loader = import('./plc-source/shard-pump-valves.json')
       break
     case 'system':
       loader = import('./plc-source/shard-system.json')

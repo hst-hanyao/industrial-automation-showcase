@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="FB_DosingManual" Id="{81060a2a-d325-4620-b2a5-d40f0bf58315}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_DosingManual
+VAR_IN_OUT
+    stHost     : DosingPumpCommand; // 上位机写入的本通道命令和参数
+    stChannel  : ST_DosingChannel;    // 本路 Logic 与 Com 请求交接区
+    stFeedback : DosingPumpState;   // Com 写回的驱动反馈，与请求共用同一把锁
+END_VAR
+VAR_OUTPUT
+    stState : DosingPumpState;      // 发布给上位机的本次一致状态快照
+END_VAR
+VAR
+    _stSample      : DosingPumpCommand; // 当前扫描一次性采样的请求和工艺参数
+    _nCommands     : INT;               // 同时收到的普通请求个数，防止多命令误动作
+    _tonSetStart     : TON;  // 只对尚未被 Com 接收的 SetStart 计时
+    _bSetStartPending : BOOL; // 锁竞争期间保持上一已知 SetStart 状态，避免交接超时计时停顿
+    _bTimedOut       : BOOL; // 交接超时反馈，下一次有效请求或关闭连接时清零
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 锁竞争时保留上位机请求，下一扫描再采样，但持续推进已待受理请求的 100 ms 超时计时。
+IF NOT Tc2_System.TestAndSet(stChannel.bLock) THEN
+    _tonSetStart(IN := _bSetStartPending, PT := T#100MS);
+    RETURN;
+END_IF;
+
+_stSample := stHost;
+stChannel.bEnable := _stSample.bEnable;
+// 只清本次采样到的请求位，使能、速度与目标量保持。忙时普通请求同样消费，不排队。
+IF _stSample.bInit THEN stHost.bInit := FALSE; END_IF;
+IF _stSample.bDispense THEN stHost.bDispense := FALSE; END_IF;
+IF _stSample.bStop THEN stHost.bStop := FALSE; END_IF;
+IF _stSample.bReset THEN stHost.bReset := FALSE; END_IF;
+IF _stSample.bValveInput THEN stHost.bValveInput := FALSE; END_IF;
+IF _stSample.bValveOutput THEN stHost.bValveOutput := FALSE; END_IF;
+IF _stSample.bMoveAbsolute THEN stHost.bMoveAbsolute := FALSE; END_IF;
+IF _stSample.bReadVelocity THEN stHost.bReadVelocity := FALSE; END_IF;
+IF _stSample.bSetVelocity THEN stHost.bSetVelocity := FALSE; END_IF;
+_nCommands := BOOL_TO_INT(_stSample.bInit)
+    + BOOL_TO_INT(_stSample.bDispense)
+    + BOOL_TO_INT(_stSample.bReset)
+    + BOOL_TO_INT(_stSample.bValveInput)
+    + BOOL_TO_INT(_stSample.bValveOutput)
+    + BOOL_TO_INT(_stSample.bMoveAbsolute)
+    + BOOL_TO_INT(_stSample.bReadVelocity)
+    + BOOL_TO_INT(_stSample.bSetVelocity);
+
+IF NOT stChannel.bEnable THEN
+    stChannel.SetStart := FALSE;
+    _bTimedOut := FALSE;
+ELSIF _stSample.bStop OR ((_nCommands = 1) AND NOT stChannel.SetStart AND NOT stChannel.Busy) THEN
+    // 中止优先，可覆盖未受理的普通命令。Com 只转交中止位。
+    stChannel.stCommand := _stSample;
+    _bTimedOut := FALSE;
+    _tonSetStart(IN := FALSE, PT := T#100MS);
+    stChannel.SetStart := TRUE;
+END_IF;
+
+_tonSetStart(IN := stChannel.SetStart, PT := T#100MS);
+IF _tonSetStart.Q THEN
+    stChannel.SetStart := FALSE;
+    _bTimedOut := TRUE;
+END_IF;
+
+stState := stFeedback;
+stState.bSetStart := stChannel.SetStart;
+stState.bBusy := stChannel.Busy;
+_bSetStartPending := stChannel.SetStart;
+stChannel.bLock := FALSE;
+
+stState.bSetStartTimeout := _bTimedOut;
+IF stState.bSetStart OR stState.bBusy OR _bTimedOut THEN
+    stState.bReady := FALSE;
+    stState.bDone := FALSE;
+END_IF;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

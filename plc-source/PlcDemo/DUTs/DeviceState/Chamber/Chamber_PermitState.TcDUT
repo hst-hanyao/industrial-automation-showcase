@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_PermitState" Id="{cc9defb0-4e2c-4828-8d6a-9989a84e85a4}">
+    <Declaration><![CDATA[TYPE Chamber_PermitState :
+STRUCT
+    bHomeConfirmPermit : BOOL;                // 允许腔室原位二次确认（bManualLicensing AND bAtHome）
+    stLiftAxis         : Chamber_AxisPermitState; // 升降轴 1 项执行许可 + 11 项命令许可
+    stTiltAxis         : Chamber_AxisPermitState; // 倾斜轴 1 项执行许可 + 11 项命令许可
+    stSpinAxis         : Chamber_AxisPermitState; // 旋转轴 1 项执行许可 + 11 项命令许可
+    stPump             : Chamber_PumpPermitState; // 工艺循环泵 1 项执行许可 + 6 项命令许可
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

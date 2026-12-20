@@ -1,0 +1,65 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_Chamber_Alarm" Id="{4bfaa6ca-94ea-4a18-9f86-1ba6f407c9d4}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber_Alarm
+VAR_INPUT
+    bLiftAxisExecutePermit : BOOL;
+    bLiftAxisReset : BOOL;
+    bTiltAxisExecutePermit : BOOL;
+    bTiltAxisReset : BOOL;
+    bSpinAxisExecutePermit : BOOL;
+    bSpinAxisReset : BOOL;
+    bPumpExecutePermit : BOOL;
+    bPumpReset : BOOL;
+END_VAR
+
+VAR_OUTPUT
+    bLiftAxisExecutePermitLost : BOOL;
+    bTiltAxisExecutePermitLost : BOOL;
+    bSpinAxisExecutePermitLost : BOOL;
+    bPumpExecutePermitLost : BOOL;
+END_VAR
+
+VAR
+    _bPrevLiftAxisPermit : BOOL;
+    _bPrevTiltAxisPermit : BOOL;
+    _bPrevSpinAxisPermit : BOOL;
+    _bPrevPumpPermit : BOOL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Error 记录本次运行期间各设备的执行许可下降沿。首扫不虚报，多个原因可共存。
+// 实际互锁接入后在这里依据原始反馈细分原因，不让 Interlock 记录故障。
+// 仅许可恢复后的设备复位可清除对应记录，腔室原位确认不参与。
+
+IF _bPrevLiftAxisPermit AND NOT bLiftAxisExecutePermit THEN
+    bLiftAxisExecutePermitLost := TRUE;
+ELSIF bLiftAxisReset AND bLiftAxisExecutePermit THEN
+    bLiftAxisExecutePermitLost := FALSE;
+END_IF;
+_bPrevLiftAxisPermit := bLiftAxisExecutePermit;
+
+IF _bPrevTiltAxisPermit AND NOT bTiltAxisExecutePermit THEN
+    bTiltAxisExecutePermitLost := TRUE;
+ELSIF bTiltAxisReset AND bTiltAxisExecutePermit THEN
+    bTiltAxisExecutePermitLost := FALSE;
+END_IF;
+_bPrevTiltAxisPermit := bTiltAxisExecutePermit;
+
+IF _bPrevSpinAxisPermit AND NOT bSpinAxisExecutePermit THEN
+    bSpinAxisExecutePermitLost := TRUE;
+ELSIF bSpinAxisReset AND bSpinAxisExecutePermit THEN
+    bSpinAxisExecutePermitLost := FALSE;
+END_IF;
+_bPrevSpinAxisPermit := bSpinAxisExecutePermit;
+
+IF _bPrevPumpPermit AND NOT bPumpExecutePermit THEN
+    bPumpExecutePermitLost := TRUE;
+ELSIF bPumpReset AND bPumpExecutePermit THEN
+    bPumpExecutePermitLost := FALSE;
+END_IF;
+_bPrevPumpPermit := bPumpExecutePermit;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

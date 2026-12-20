@@ -1,0 +1,80 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="POU2ms_Logic" Id="{232c8d0e-ec8d-46c2-8551-8690fb1b118d}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM POU2ms_Logic
+VAR
+    fbCH1 : FB_Chamber; // CH1 设备模块实例
+
+    // 保留上一帧完整三轴反馈快照；锁竞争时不篡改快照字段，仅通过 _bAxisSnapshotFresh 通知 FB_Chamber 对互锁降级。
+    _stLiftAxisStable  : AxisState;
+    _stTiltAxisStable  : AxisState;
+    _stSpinAxisStable  : AxisState;
+    _bAxisSnapshotFresh : BOOL;
+
+    // CH2、CH3 和 辅助液槽 尚未接入，保留三台泵各自的手动调试入口
+    aPumpDebugCommand : ARRAY[2..4] OF PumpCommand;    // 通道 2、3 工艺循环泵和通道 4 循环泵的本地调试请求
+    aPumpDebug        : ARRAY[2..4] OF FB_MagPump; // 三台泵独立的驱动及状态，后续移交所属模块
+    aDosingManual       : ARRAY[1..3] OF FB_DosingManual;   // 逐台消费定量加液泵上位机手动请求
+    aDosingState        : ARRAY[1..3] OF DosingPumpState; // 本扫三台定量加液泵的发布快照
+    _nChannel         : INT;                          // 当前调用的调试泵物理串口号
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF Tc2_System.TestAndSet(GVL_Task.bCH1AxisStateLock) THEN
+    _stLiftAxisStable := GVL_Task.stCH1LiftAxisState;
+    _stTiltAxisStable := GVL_Task.stCH1TiltAxisState;
+    _stSpinAxisStable := GVL_Task.stCH1SpinAxisState;
+    GVL_Task.bCH1AxisStateLock := FALSE;
+    _bAxisSnapshotFresh := TRUE;
+ELSE
+    _bAxisSnapshotFresh := FALSE;
+END_IF;
+
+fbCH1(
+    stLiftAxisState := _stLiftAxisStable,
+    stTiltAxisState := _stTiltAxisStable,
+    stSpinAxisState := _stSpinAxisStable,
+    bAxisSnapshotFresh := _bAxisSnapshotFresh,
+    stHostCommand := GVL_HMI.stCH1Command,
+    stLiftAxisExecute := GVL_Task.stCH1LiftAxisExecute,
+    stTiltAxisExecute := GVL_Task.stCH1TiltAxisExecute,
+    stSpinAxisExecute := GVL_Task.stCH1SpinAxisExecute,
+    stPumpChannel := GVL_Task.aModbusGateway1[1],
+    bLiftAxisExecutePermit => GVL_Task.bCH1LiftAxisExecutePermit,
+    bTiltAxisExecutePermit => GVL_Task.bCH1TiltAxisExecutePermit,
+    bSpinAxisExecutePermit => GVL_Task.bCH1SpinAxisExecutePermit,
+    stPumpState => GVL_Task.stCH1PumpState
+);
+
+// 模块接管对应通道后移除该路调试实例，确保每个物理串口只有一个请求来源。
+FOR _nChannel := 2 TO 4 DO
+    aPumpDebug[_nChannel](
+        tSetStartTimeout := T#100MS,
+        stComm           := GVL_Task.aModbusGateway1[_nChannel],
+        bStart           := aPumpDebugCommand[_nChannel].bStart,
+        bStop            := aPumpDebugCommand[_nChannel].bStop,
+        bReset           := aPumpDebugCommand[_nChannel].bReset,
+        bSetSpeed        := aPumpDebugCommand[_nChannel].bSetSpeed,
+        udiTargetRpm     := aPumpDebugCommand[_nChannel].udiTargetRpm,
+        bSetFlow         := aPumpDebugCommand[_nChannel].bSetFlow,
+        lrTargetFlow     := aPumpDebugCommand[_nChannel].lrTargetFlow,
+        bReadSpeedTest   := aPumpDebugCommand[_nChannel].bReadSpeedTest
+    );
+END_FOR;
+
+// 定量加液泵只通过网关通信，不占用硬接线输入输出。
+FOR _nChannel := 1 TO 3 DO
+    aDosingManual[_nChannel](
+        stHost     := GVL_HMI.aDosingPumpCommand[_nChannel],
+        stChannel  := GVL_Task.aDosingPumpExecute[_nChannel],
+        stFeedback := GVL_Task.aDosingPumpState[_nChannel],
+        stState    => aDosingState[_nChannel]
+    );
+END_FOR;
+
+// 设备处理结束后，将本扫腔室与泵状态发布给上位机。
+OutputMapping(stCH1State := fbCH1.stState, aDosingState := aDosingState);
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

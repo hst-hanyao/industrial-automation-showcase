@@ -1,0 +1,378 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="POU1ms_Motion" Id="{5e778c66-063d-4cbd-8d9c-82612367846c}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM POU1ms_Motion
+VAR
+    fbCH1LiftAxis : FB_AxisPanasonic; // CH1 升降轴控制实例
+    fbCH1TiltAxis : FB_AxisPanasonic; // CH1 倾斜轴控制实例
+    fbCH1SpinAxis : FB_AxisYaskawa;   // CH1 安川旋转轴控制实例
+
+    // 拆包 GVL_Task 一次性请求时使用的临时采样位，仅清空本拍采样为 TRUE 的请求。
+    _bSampleEnable       : BOOL; // 本拍采样的使能请求
+    _bSampleDisable      : BOOL; // 本拍采样的去使能请求
+    _bSampleReset        : BOOL; // 本拍采样的故障复位请求
+    _bSampleHome         : BOOL; // 本拍采样的伺服设零请求
+    _bSampleSetPosition  : BOOL; // 本拍采样的设定软件坐标请求
+    _bSampleMoveAbsolute : BOOL; // 本拍采样的绝对定位请求
+    _bSampleMoveRelative : BOOL; // 本拍采样的相对定位请求
+    _bSampleMoveModulo   : BOOL; // 本拍采样的模数定位请求
+    _bSampleMoveVelocity : BOOL; // 本拍采样的速度运行请求
+    _bSampleHalt         : BOOL; // 本拍采样的暂停请求
+    _bSampleStop         : BOOL; // 本拍采样的停止请求
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// ============================================================
+// 一、将跨任务 AxisCommand 结构体拆包到 CH1 三轴平铺引脚
+// ============================================================
+ACT_UnpackAxisCommand();
+
+// ============================================================
+// 二、调用 CH1 三个伺服控制实例
+// ============================================================
+fbCH1LiftAxis(
+    Axis := GVL_IO.CH1_Lift,
+    bExecutePermit := GVL_Task.bCH1LiftAxisExecutePermit,
+    bHomePermit := fbCH1LiftAxis.bHome OR fbCH1LiftAxis.bHomeBusy
+);
+
+fbCH1TiltAxis(
+    Axis := GVL_IO.CH1_Tilt,
+    bExecutePermit := GVL_Task.bCH1TiltAxisExecutePermit,
+    bHomePermit := fbCH1TiltAxis.bHome OR fbCH1TiltAxis.bHomeBusy
+);
+
+fbCH1SpinAxis(
+    Axis := GVL_IO.CH1_Spin,
+    bExecutePermit := GVL_Task.bCH1SpinAxisExecutePermit,
+    diRotaryEncoderRange := 1048576, // DD 单圈计数，设零前按驱动器 6064 实际单位核对
+    bHomePermit := fbCH1SpinAxis.bHome OR fbCH1SpinAxis.bHomeBusy
+);
+
+// ============================================================
+// 三、发布 CH1 三轴实时状态到 GVL_Task
+// ============================================================
+IF Tc2_System.TestAndSet(GVL_Task.bCH1AxisStateLock) THEN
+    ACT_PublishAxisState();
+    GVL_Task.bCH1AxisStateLock := FALSE;
+END_IF;
+]]></ST>
+    </Implementation>
+    <Action Name="ACT_PublishAxisState" Id="{5e778c66-063d-4cbd-8d9c-82612367846e}">
+      <Implementation>
+        <ST><![CDATA[// 将 CH1 三轴控制实例输出汇总到 GVL_Task，bCommandReceiverReady 最后置位。
+
+// ---------- 1. CH1 升降轴 ----------
+GVL_Task.stCH1LiftAxisState.bReady := fbCH1LiftAxis.bReady;
+GVL_Task.stCH1LiftAxisState.bEnabled := fbCH1LiftAxis.bEnabled;
+GVL_Task.stCH1LiftAxisState.bInMoving := fbCH1LiftAxis.bInMoving;
+GVL_Task.stCH1LiftAxisState.bStandstill := fbCH1LiftAxis.bStandstill;
+GVL_Task.stCH1LiftAxisState.bBusy := fbCH1LiftAxis.bBusy;
+GVL_Task.stCH1LiftAxisState.bDone := fbCH1LiftAxis.bDone;
+GVL_Task.stCH1LiftAxisState.bInVelocity := fbCH1LiftAxis.bInVelocity;
+GVL_Task.stCH1LiftAxisState.bCanHome := fbCH1LiftAxis.bCanHome;
+GVL_Task.stCH1LiftAxisState.bHomeBusy := fbCH1LiftAxis.bHomeBusy;
+GVL_Task.stCH1LiftAxisState.bHomeDone := fbCH1LiftAxis.bHomeDone;
+GVL_Task.stCH1LiftAxisState.bHomeAborted := fbCH1LiftAxis.bHomeAborted;
+GVL_Task.stCH1LiftAxisState.uHomeErrorID := fbCH1LiftAxis.uHomeErrorID;
+GVL_Task.stCH1LiftAxisState.bError := fbCH1LiftAxis.bError;
+GVL_Task.stCH1LiftAxisState.uErrorID := fbCH1LiftAxis.uErrorID;
+GVL_Task.stCH1LiftAxisState.uDriveErrorCode := fbCH1LiftAxis.uDriveErrorCode;
+GVL_Task.stCH1LiftAxisState.lrActualPosition := fbCH1LiftAxis.lrActualPosition;
+GVL_Task.stCH1LiftAxisState.lrActualModuloPosition := fbCH1LiftAxis.lrActualModuloPosition;
+GVL_Task.stCH1LiftAxisState.lrActualVelocity := fbCH1LiftAxis.lrActualVelocity;
+GVL_Task.stCH1LiftAxisState.lrActualAcceleration := fbCH1LiftAxis.lrActualAcceleration;
+GVL_Task.stCH1LiftAxisState.bCommandReceiverReady := TRUE;
+
+// ---------- 2. CH1 倾斜轴 ----------
+GVL_Task.stCH1TiltAxisState.bReady := fbCH1TiltAxis.bReady;
+GVL_Task.stCH1TiltAxisState.bEnabled := fbCH1TiltAxis.bEnabled;
+GVL_Task.stCH1TiltAxisState.bInMoving := fbCH1TiltAxis.bInMoving;
+GVL_Task.stCH1TiltAxisState.bStandstill := fbCH1TiltAxis.bStandstill;
+GVL_Task.stCH1TiltAxisState.bBusy := fbCH1TiltAxis.bBusy;
+GVL_Task.stCH1TiltAxisState.bDone := fbCH1TiltAxis.bDone;
+GVL_Task.stCH1TiltAxisState.bInVelocity := fbCH1TiltAxis.bInVelocity;
+GVL_Task.stCH1TiltAxisState.bCanHome := fbCH1TiltAxis.bCanHome;
+GVL_Task.stCH1TiltAxisState.bHomeBusy := fbCH1TiltAxis.bHomeBusy;
+GVL_Task.stCH1TiltAxisState.bHomeDone := fbCH1TiltAxis.bHomeDone;
+GVL_Task.stCH1TiltAxisState.bHomeAborted := fbCH1TiltAxis.bHomeAborted;
+GVL_Task.stCH1TiltAxisState.uHomeErrorID := fbCH1TiltAxis.uHomeErrorID;
+GVL_Task.stCH1TiltAxisState.bError := fbCH1TiltAxis.bError;
+GVL_Task.stCH1TiltAxisState.uErrorID := fbCH1TiltAxis.uErrorID;
+GVL_Task.stCH1TiltAxisState.uDriveErrorCode := fbCH1TiltAxis.uDriveErrorCode;
+GVL_Task.stCH1TiltAxisState.lrActualPosition := fbCH1TiltAxis.lrActualPosition;
+GVL_Task.stCH1TiltAxisState.lrActualModuloPosition := fbCH1TiltAxis.lrActualModuloPosition;
+GVL_Task.stCH1TiltAxisState.lrActualVelocity := fbCH1TiltAxis.lrActualVelocity;
+GVL_Task.stCH1TiltAxisState.lrActualAcceleration := fbCH1TiltAxis.lrActualAcceleration;
+GVL_Task.stCH1TiltAxisState.bCommandReceiverReady := TRUE;
+
+// ---------- 3. CH1 旋转轴 ----------
+GVL_Task.stCH1SpinAxisState.bReady := fbCH1SpinAxis.bReady;
+GVL_Task.stCH1SpinAxisState.bEnabled := fbCH1SpinAxis.bEnabled;
+GVL_Task.stCH1SpinAxisState.bInMoving := fbCH1SpinAxis.bInMoving;
+GVL_Task.stCH1SpinAxisState.bStandstill := fbCH1SpinAxis.bStandstill;
+GVL_Task.stCH1SpinAxisState.bBusy := fbCH1SpinAxis.bBusy;
+GVL_Task.stCH1SpinAxisState.bDone := fbCH1SpinAxis.bDone;
+GVL_Task.stCH1SpinAxisState.bInVelocity := fbCH1SpinAxis.bInVelocity;
+GVL_Task.stCH1SpinAxisState.bCanHome := fbCH1SpinAxis.bCanHome;
+GVL_Task.stCH1SpinAxisState.bHomeBusy := fbCH1SpinAxis.bHomeBusy;
+GVL_Task.stCH1SpinAxisState.bHomeDone := fbCH1SpinAxis.bHomeDone;
+GVL_Task.stCH1SpinAxisState.bHomeAborted := fbCH1SpinAxis.bHomeAborted;
+GVL_Task.stCH1SpinAxisState.uHomeErrorID := fbCH1SpinAxis.uHomeErrorID;
+GVL_Task.stCH1SpinAxisState.bError := fbCH1SpinAxis.bError;
+GVL_Task.stCH1SpinAxisState.uErrorID := fbCH1SpinAxis.uErrorID;
+GVL_Task.stCH1SpinAxisState.uDriveErrorCode := fbCH1SpinAxis.uDriveErrorCode;
+GVL_Task.stCH1SpinAxisState.lrActualPosition := fbCH1SpinAxis.lrActualPosition;
+GVL_Task.stCH1SpinAxisState.lrActualModuloPosition := fbCH1SpinAxis.lrActualModuloPosition;
+GVL_Task.stCH1SpinAxisState.lrActualVelocity := fbCH1SpinAxis.lrActualVelocity;
+GVL_Task.stCH1SpinAxisState.lrActualAcceleration := fbCH1SpinAxis.lrActualAcceleration;
+GVL_Task.stCH1SpinAxisState.bCommandReceiverReady := TRUE;
+]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="ACT_UnpackAxisCommand" Id="{5e778c66-063d-4cbd-8d9c-82612367846d}">
+      <Implementation>
+        <ST><![CDATA[// 仅当 GVL_Task 中存在新请求时，拆包写入对应轴 FB 的平铺引脚并清零请求位；
+// 无外部请求时不覆写 FB 引脚，方便在线调试时直接修改 FB 命令与参数。
+
+// ---------- 1. CH1 升降轴 ----------
+_bSampleEnable       := GVL_Task.stCH1LiftAxisExecute.bEnable;
+_bSampleDisable      := GVL_Task.stCH1LiftAxisExecute.bDisable;
+_bSampleReset        := GVL_Task.stCH1LiftAxisExecute.bReset;
+_bSampleHome         := GVL_Task.stCH1LiftAxisExecute.bHome;
+_bSampleSetPosition  := GVL_Task.stCH1LiftAxisExecute.bSetPosition;
+_bSampleMoveAbsolute := GVL_Task.stCH1LiftAxisExecute.bMoveAbsolute;
+_bSampleMoveRelative := GVL_Task.stCH1LiftAxisExecute.bMoveRelative;
+_bSampleMoveModulo   := GVL_Task.stCH1LiftAxisExecute.bMoveModulo;
+_bSampleMoveVelocity := GVL_Task.stCH1LiftAxisExecute.bMoveVelocity;
+_bSampleHalt         := GVL_Task.stCH1LiftAxisExecute.bHalt;
+_bSampleStop         := GVL_Task.stCH1LiftAxisExecute.bStop;
+
+IF _bSampleMoveAbsolute OR _bSampleMoveRelative OR _bSampleMoveModulo OR _bSampleMoveVelocity THEN
+    fbCH1LiftAxis.lrAbsPosition    := GVL_Task.stCH1LiftAxisExecute.lrAbsPosition;
+    fbCH1LiftAxis.lrRelaPosition   := GVL_Task.stCH1LiftAxisExecute.lrRelaPosition;
+    fbCH1LiftAxis.lrModuloPosition := GVL_Task.stCH1LiftAxisExecute.lrModuloPosition;
+    CASE GVL_Task.stCH1LiftAxisExecute.nModuloDirection OF
+        2: fbCH1LiftAxis.eModuloDirection := MC_Shortest_Way;
+        3: fbCH1LiftAxis.eModuloDirection := MC_Negative_Direction;
+        4: fbCH1LiftAxis.eModuloDirection := MC_Current_Direction;
+    ELSE
+        fbCH1LiftAxis.eModuloDirection := MC_Positive_Direction;
+    END_CASE;
+    fbCH1LiftAxis.lrVelocity     := GVL_Task.stCH1LiftAxisExecute.lrVelocity;
+    fbCH1LiftAxis.lrAcceleration := GVL_Task.stCH1LiftAxisExecute.lrAcceleration;
+    fbCH1LiftAxis.lrDeceleration := GVL_Task.stCH1LiftAxisExecute.lrDeceleration;
+    fbCH1LiftAxis.lrJerk         := GVL_Task.stCH1LiftAxisExecute.lrJerk;
+END_IF;
+
+IF _bSampleSetPosition THEN
+    fbCH1LiftAxis.lrSetPosition := GVL_Task.stCH1LiftAxisExecute.lrSetPosition;
+END_IF;
+
+IF _bSampleEnable THEN
+    fbCH1LiftAxis.bEnable := TRUE;
+    GVL_Task.stCH1LiftAxisExecute.bEnable := FALSE;
+END_IF;
+IF _bSampleDisable THEN
+    fbCH1LiftAxis.bDisable := TRUE;
+    GVL_Task.stCH1LiftAxisExecute.bDisable := FALSE;
+END_IF;
+IF _bSampleReset THEN
+    fbCH1LiftAxis.bReset := TRUE;
+    GVL_Task.stCH1LiftAxisExecute.bReset := FALSE;
+END_IF;
+IF _bSampleHome THEN
+    fbCH1LiftAxis.bHome := TRUE;
+    GVL_Task.stCH1LiftAxisExecute.bHome := FALSE;
+END_IF;
+IF _bSampleSetPosition THEN
+    fbCH1LiftAxis.bSetPosition := TRUE;
+    GVL_Task.stCH1LiftAxisExecute.bSetPosition := FALSE;
+END_IF;
+IF _bSampleMoveAbsolute THEN
+    fbCH1LiftAxis.bMoveAbsolute := TRUE;
+    GVL_Task.stCH1LiftAxisExecute.bMoveAbsolute := FALSE;
+END_IF;
+IF _bSampleMoveRelative THEN
+    fbCH1LiftAxis.bMoveRelative := TRUE;
+    GVL_Task.stCH1LiftAxisExecute.bMoveRelative := FALSE;
+END_IF;
+IF _bSampleMoveModulo THEN
+    fbCH1LiftAxis.bMoveModulo := TRUE;
+    GVL_Task.stCH1LiftAxisExecute.bMoveModulo := FALSE;
+END_IF;
+IF _bSampleMoveVelocity THEN
+    fbCH1LiftAxis.bMoveVelocity := TRUE;
+    GVL_Task.stCH1LiftAxisExecute.bMoveVelocity := FALSE;
+END_IF;
+IF _bSampleHalt THEN
+    fbCH1LiftAxis.bHalt := TRUE;
+    GVL_Task.stCH1LiftAxisExecute.bHalt := FALSE;
+END_IF;
+IF _bSampleStop THEN
+    fbCH1LiftAxis.bStop := TRUE;
+    GVL_Task.stCH1LiftAxisExecute.bStop := FALSE;
+END_IF;
+
+// ---------- 2. CH1 倾斜轴 ----------
+_bSampleEnable       := GVL_Task.stCH1TiltAxisExecute.bEnable;
+_bSampleDisable      := GVL_Task.stCH1TiltAxisExecute.bDisable;
+_bSampleReset        := GVL_Task.stCH1TiltAxisExecute.bReset;
+_bSampleHome         := GVL_Task.stCH1TiltAxisExecute.bHome;
+_bSampleSetPosition  := GVL_Task.stCH1TiltAxisExecute.bSetPosition;
+_bSampleMoveAbsolute := GVL_Task.stCH1TiltAxisExecute.bMoveAbsolute;
+_bSampleMoveRelative := GVL_Task.stCH1TiltAxisExecute.bMoveRelative;
+_bSampleMoveModulo   := GVL_Task.stCH1TiltAxisExecute.bMoveModulo;
+_bSampleMoveVelocity := GVL_Task.stCH1TiltAxisExecute.bMoveVelocity;
+_bSampleHalt         := GVL_Task.stCH1TiltAxisExecute.bHalt;
+_bSampleStop         := GVL_Task.stCH1TiltAxisExecute.bStop;
+
+IF _bSampleMoveAbsolute OR _bSampleMoveRelative OR _bSampleMoveModulo OR _bSampleMoveVelocity THEN
+    fbCH1TiltAxis.lrAbsPosition    := GVL_Task.stCH1TiltAxisExecute.lrAbsPosition;
+    fbCH1TiltAxis.lrRelaPosition   := GVL_Task.stCH1TiltAxisExecute.lrRelaPosition;
+    fbCH1TiltAxis.lrModuloPosition := GVL_Task.stCH1TiltAxisExecute.lrModuloPosition;
+    CASE GVL_Task.stCH1TiltAxisExecute.nModuloDirection OF
+        2: fbCH1TiltAxis.eModuloDirection := MC_Shortest_Way;
+        3: fbCH1TiltAxis.eModuloDirection := MC_Negative_Direction;
+        4: fbCH1TiltAxis.eModuloDirection := MC_Current_Direction;
+    ELSE
+        fbCH1TiltAxis.eModuloDirection := MC_Positive_Direction;
+    END_CASE;
+    fbCH1TiltAxis.lrVelocity     := GVL_Task.stCH1TiltAxisExecute.lrVelocity;
+    fbCH1TiltAxis.lrAcceleration := GVL_Task.stCH1TiltAxisExecute.lrAcceleration;
+    fbCH1TiltAxis.lrDeceleration := GVL_Task.stCH1TiltAxisExecute.lrDeceleration;
+    fbCH1TiltAxis.lrJerk         := GVL_Task.stCH1TiltAxisExecute.lrJerk;
+END_IF;
+
+IF _bSampleSetPosition THEN
+    fbCH1TiltAxis.lrSetPosition := GVL_Task.stCH1TiltAxisExecute.lrSetPosition;
+END_IF;
+
+IF _bSampleEnable THEN
+    fbCH1TiltAxis.bEnable := TRUE;
+    GVL_Task.stCH1TiltAxisExecute.bEnable := FALSE;
+END_IF;
+IF _bSampleDisable THEN
+    fbCH1TiltAxis.bDisable := TRUE;
+    GVL_Task.stCH1TiltAxisExecute.bDisable := FALSE;
+END_IF;
+IF _bSampleReset THEN
+    fbCH1TiltAxis.bReset := TRUE;
+    GVL_Task.stCH1TiltAxisExecute.bReset := FALSE;
+END_IF;
+IF _bSampleHome THEN
+    fbCH1TiltAxis.bHome := TRUE;
+    GVL_Task.stCH1TiltAxisExecute.bHome := FALSE;
+END_IF;
+IF _bSampleSetPosition THEN
+    fbCH1TiltAxis.bSetPosition := TRUE;
+    GVL_Task.stCH1TiltAxisExecute.bSetPosition := FALSE;
+END_IF;
+IF _bSampleMoveAbsolute THEN
+    fbCH1TiltAxis.bMoveAbsolute := TRUE;
+    GVL_Task.stCH1TiltAxisExecute.bMoveAbsolute := FALSE;
+END_IF;
+IF _bSampleMoveRelative THEN
+    fbCH1TiltAxis.bMoveRelative := TRUE;
+    GVL_Task.stCH1TiltAxisExecute.bMoveRelative := FALSE;
+END_IF;
+IF _bSampleMoveModulo THEN
+    fbCH1TiltAxis.bMoveModulo := TRUE;
+    GVL_Task.stCH1TiltAxisExecute.bMoveModulo := FALSE;
+END_IF;
+IF _bSampleMoveVelocity THEN
+    fbCH1TiltAxis.bMoveVelocity := TRUE;
+    GVL_Task.stCH1TiltAxisExecute.bMoveVelocity := FALSE;
+END_IF;
+IF _bSampleHalt THEN
+    fbCH1TiltAxis.bHalt := TRUE;
+    GVL_Task.stCH1TiltAxisExecute.bHalt := FALSE;
+END_IF;
+IF _bSampleStop THEN
+    fbCH1TiltAxis.bStop := TRUE;
+    GVL_Task.stCH1TiltAxisExecute.bStop := FALSE;
+END_IF;
+
+// ---------- 3. CH1 旋转轴 ----------
+_bSampleEnable       := GVL_Task.stCH1SpinAxisExecute.bEnable;
+_bSampleDisable      := GVL_Task.stCH1SpinAxisExecute.bDisable;
+_bSampleReset        := GVL_Task.stCH1SpinAxisExecute.bReset;
+_bSampleHome         := GVL_Task.stCH1SpinAxisExecute.bHome;
+_bSampleSetPosition  := GVL_Task.stCH1SpinAxisExecute.bSetPosition;
+_bSampleMoveAbsolute := GVL_Task.stCH1SpinAxisExecute.bMoveAbsolute;
+_bSampleMoveRelative := GVL_Task.stCH1SpinAxisExecute.bMoveRelative;
+_bSampleMoveModulo   := GVL_Task.stCH1SpinAxisExecute.bMoveModulo;
+_bSampleMoveVelocity := GVL_Task.stCH1SpinAxisExecute.bMoveVelocity;
+_bSampleHalt         := GVL_Task.stCH1SpinAxisExecute.bHalt;
+_bSampleStop         := GVL_Task.stCH1SpinAxisExecute.bStop;
+
+IF _bSampleMoveAbsolute OR _bSampleMoveRelative OR _bSampleMoveModulo OR _bSampleMoveVelocity THEN
+    fbCH1SpinAxis.lrAbsPosition    := GVL_Task.stCH1SpinAxisExecute.lrAbsPosition;
+    fbCH1SpinAxis.lrRelaPosition   := GVL_Task.stCH1SpinAxisExecute.lrRelaPosition;
+    fbCH1SpinAxis.lrModuloPosition := GVL_Task.stCH1SpinAxisExecute.lrModuloPosition;
+    CASE GVL_Task.stCH1SpinAxisExecute.nModuloDirection OF
+        2: fbCH1SpinAxis.eModuloDirection := MC_Shortest_Way;
+        3: fbCH1SpinAxis.eModuloDirection := MC_Negative_Direction;
+        4: fbCH1SpinAxis.eModuloDirection := MC_Current_Direction;
+    ELSE
+        fbCH1SpinAxis.eModuloDirection := MC_Positive_Direction;
+    END_CASE;
+    fbCH1SpinAxis.lrVelocity     := GVL_Task.stCH1SpinAxisExecute.lrVelocity;
+    fbCH1SpinAxis.lrAcceleration := GVL_Task.stCH1SpinAxisExecute.lrAcceleration;
+    fbCH1SpinAxis.lrDeceleration := GVL_Task.stCH1SpinAxisExecute.lrDeceleration;
+    fbCH1SpinAxis.lrJerk         := GVL_Task.stCH1SpinAxisExecute.lrJerk;
+END_IF;
+
+IF _bSampleSetPosition THEN
+    fbCH1SpinAxis.lrSetPosition := GVL_Task.stCH1SpinAxisExecute.lrSetPosition;
+END_IF;
+
+IF _bSampleEnable THEN
+    fbCH1SpinAxis.bEnable := TRUE;
+    GVL_Task.stCH1SpinAxisExecute.bEnable := FALSE;
+END_IF;
+IF _bSampleDisable THEN
+    fbCH1SpinAxis.bDisable := TRUE;
+    GVL_Task.stCH1SpinAxisExecute.bDisable := FALSE;
+END_IF;
+IF _bSampleReset THEN
+    fbCH1SpinAxis.bReset := TRUE;
+    GVL_Task.stCH1SpinAxisExecute.bReset := FALSE;
+END_IF;
+IF _bSampleHome THEN
+    fbCH1SpinAxis.bHome := TRUE;
+    GVL_Task.stCH1SpinAxisExecute.bHome := FALSE;
+END_IF;
+IF _bSampleSetPosition THEN
+    fbCH1SpinAxis.bSetPosition := TRUE;
+    GVL_Task.stCH1SpinAxisExecute.bSetPosition := FALSE;
+END_IF;
+IF _bSampleMoveAbsolute THEN
+    fbCH1SpinAxis.bMoveAbsolute := TRUE;
+    GVL_Task.stCH1SpinAxisExecute.bMoveAbsolute := FALSE;
+END_IF;
+IF _bSampleMoveRelative THEN
+    fbCH1SpinAxis.bMoveRelative := TRUE;
+    GVL_Task.stCH1SpinAxisExecute.bMoveRelative := FALSE;
+END_IF;
+IF _bSampleMoveModulo THEN
+    fbCH1SpinAxis.bMoveModulo := TRUE;
+    GVL_Task.stCH1SpinAxisExecute.bMoveModulo := FALSE;
+END_IF;
+IF _bSampleMoveVelocity THEN
+    fbCH1SpinAxis.bMoveVelocity := TRUE;
+    GVL_Task.stCH1SpinAxisExecute.bMoveVelocity := FALSE;
+END_IF;
+IF _bSampleHalt THEN
+    fbCH1SpinAxis.bHalt := TRUE;
+    GVL_Task.stCH1SpinAxisExecute.bHalt := FALSE;
+END_IF;
+IF _bSampleStop THEN
+    fbCH1SpinAxis.bStop := TRUE;
+    GVL_Task.stCH1SpinAxisExecute.bStop := FALSE;
+END_IF;
+]]></ST>
+      </Implementation>
+    </Action>
+  </POU>
+</TcPlcObject>

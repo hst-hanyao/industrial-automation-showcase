@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="DosingPumpState" Id="{591f4f13-2b97-42fb-b874-f4dc8dec67f8}">
+    <Declaration><![CDATA[TYPE DosingPumpState :
+STRUCT
+    // ---------- 通信与命令通道状态（通用定量加液泵接口，不绑定具体协议） ----------
+    bCommandReceiverReady : BOOL;  // 通信任务已至少完成一次驱动调用，允许交接请求
+    bConnected            : BOOL;  // 底层通信链路已连接
+    bCommValid            : BOOL;  // 当前连接收到过有效应答，最近一次通信未失败
+    bCommError            : BOOL;  // 底层通信异常（断连/收发失败/应答超时/校验失败）
+    uCommErrorID          : UDINT; // 最近非零通信错误号（正常时为 0）
+
+    // ---------- 业务执行状态 ----------
+    bInitialized          : BOOL;  // 泵已完成初始化（未初始化、过载或急停中止后自动清零）
+    bReady                : BOOL;  // 在线、已初始化、无故障且处于空闲态，可直接接收加液请求
+    bBusy                 : BOOL;  // 正在执行初始化、定量加液或手动动作
+    bDone                 : BOOL;  // 最近一次动作成功完成
+    bError                : BOOL;  // 动作执行失败或泵本体故障（锁存）
+    uErrorID              : UDINT; // 最近一次动作或泵体错误号（正常时为 0）
+
+    // ---------- 泵本体故障反馈 ----------
+    bFault                : BOOL;  // 泵本体报告硬件或运行故障
+    dwFaultCode           : DWORD; // 泵本体原始错误码（品牌相关，仅透传上位机诊断展示）
+
+    // ---------- 体积与进度反馈 ----------
+    lrActualVolumeMl      : LREAL; // 当前柱塞位置折算体积（mL）
+    lrTargetVolumeMl      : LREAL; // 本次/最近一次定量加液锁存目标总体积（mL）
+    lrDispensedVolumeMl   : LREAL; // 本次/最近一次定量加液已完成加液体积（mL）
+
+    // ---------- 手动调试与跨任务交接 ----------
+    bEnabled              : BOOL;       // 本通道已使能 TCP 通信
+    bSetStart             : BOOL;       // 等待 Com 接收当前请求
+    bSetStartTimeout      : BOOL;       // 最近一次请求在 100 ms 内未被 Com 接收
+    bDispenseAborted      : BOOL;       // 本次加液被中止，剩余行程未计入已加量
+    bVelocityValid        : BOOL;       // 当前速度来自有效的手动读回应答
+    byLastStatusByte      : BYTE;       // 最近应答中的泵状态字节
+    byAddress             : BYTE;       // 本通道泵的示例协议节点地址
+    nRetryCount           : UINT;       // 当前或最近一帧的重发次数
+    udiActualVelocity     : UDINT;      // 最近手动读回的速度（步/秒）
+    udiTargetTotalSteps   : UDINT;      // 最近加液目标折算的总步数
+    udiDispensedSteps     : UDINT;      // 已完成行程累计的步数
+    udiFullStrokeSteps    : UDINT;      // 单行程标定步数
+    lrSyringeUl           : LREAL;      // 标定使用的量筒容量（微升）
+    nPort                 : UDINT;      // 本通道 TCP 透传端口
+    sIPAddr               : STRING(15); // 透传网关 IPv4 地址
+    sLastCmdAscii         : STRING(80); // 最近一帧发送的指令正文
+    sLastRespData         : STRING(40); // 最近一帧有效应答的数据正文
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

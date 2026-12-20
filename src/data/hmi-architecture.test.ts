@@ -93,9 +93,9 @@ describe('HMI source-backed architecture', () => {
   })
 
   it('retains source-relative provenance and bounded original line excerpts', () => {
-    expect(hmiSourceSnapshot.project).toBe('WaferElectroplatingMachine')
-    expect(hmiSourceSnapshot.revision).toMatch(/^[a-f0-9]{40}$/)
-    expect(hmiSourceSnapshot.note).toContain('工作区变化')
+    expect(hmiSourceSnapshot.project).toBe('ProcessEquipmentHmi')
+    expect(hmiSourceSnapshot.revision).toBe('sanitized-demo')
+    expect(hmiSourceSnapshot.note).toContain('脱敏')
     for (const snippet of hmiCodeSnippets) {
       expect(snippet.file, snippet.id).toMatch(/^[A-Za-z][A-Za-z0-9/]*\.xaml(?:\.cs)?$|^[A-Za-z][A-Za-z0-9/]*\.cs$/)
       expect(snippet.file, snippet.id).not.toMatch(/(?:Password|Login|UserRepository|ConnectionFactory|\.config)/i)
@@ -110,8 +110,8 @@ describe('HMI source-backed architecture', () => {
 
   it('preserves the current ADS contract and distinguishes commands from UI facts', () => {
     const snippets = new Map(hmiCodeSnippets.map((snippet) => [snippet.id, snippet.lines.join('\n')]))
-    expect(snippets.get('ads-contract')).toContain('GVL_ADS.PLT1_AdsStatus')
-    expect(snippets.get('ads-contract')).toContain('GVL_ADS.PLT1_AdsInput')
+    expect(snippets.get('ads-contract')).toContain('GVL_ADS.CH1_AdsStatus')
+    expect(snippets.get('ads-contract')).toContain('GVL_ADS.CH1_AdsInput')
     expect(snippets.get('shell-read')).toContain('snapshot = await plcClient.ReadSnapshotAsync')
     expect(snippets.get('shell-read')).toContain('UiStatusSnapshot = BuildUiStatus(PlcRawSnapshot)')
     expect(snippets.get('ads-coherence')).toContain('value.PlcSequenceBegin == value.PlcSequenceEnd')

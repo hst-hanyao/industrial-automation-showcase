@@ -106,10 +106,10 @@ export const capabilities: readonly Capability[] = [
     proofLine: '控制工程源码 + 调用链复盘 + 工程设计说明',
     accent: '#52657f',
     accentSoft: '#64748b',
-    tags: ['TwinCAT', 'IEC 61131-3', 'PackML', 'FB_PLT', 'ADS 状态包'],
+    tags: ['TwinCAT', 'IEC 61131-3', 'PackML', 'FB_Chamber', 'ADS 状态包'],
     primaryDocument: {
       title: 'PLC 程序框架',
-      lead: '以晶圆电镀 TwinCAT Template Project（Untitled1）为例，查看命令接收、手动转发、逐动作互锁、完整状态发布、Control 层四类设备功能块与 58 个真实 ST 源码文件。',
+      lead: '以脱敏示例工程（PlcDemo）为例，查看命令接收、手动转发、逐动作互锁、完整状态发布、Control 层四类设备功能块与 58 个 ST 源码文件。',
       proofLine: '命令/手动/互锁/状态发布 + Control 层四类功能块 + PackML + 58 个 ST 源码',
     },
     sections: [

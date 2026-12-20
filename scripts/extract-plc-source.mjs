@@ -5,16 +5,16 @@ import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 
 const repoRoot = fileURLToPath(new URL('../', import.meta.url))
-const sourceRoot = path.join(repoRoot, 'plc-source', 'Untitled1')
+const sourceRoot = path.join(repoRoot, 'plc-source', 'PlcDemo')
 const outputDir = path.join(repoRoot, 'src', 'data', 'plc-source')
 
 const ALLOWED_EXTS = new Set(['.TcPOU', '.TcDUT', '.TcGVL', '.TcTTO'])
 
 const GROUPS = [
   { id: 'control-axis', label: '轴控功能块', shortLabel: '轴控', description: '松下伺服、安川 DD 旋转轴与 CoE 单圈设零' },
-  { id: 'control-pump', label: '泵与通信功能块', shortLabel: '泵与通信', description: '磐石泵混合控制、Modbus 网关、度科注射泵与 TCP 透传' },
+  { id: 'control-pump', label: '泵与通信功能块', shortLabel: '泵与通信', description: '磁悬浮循环泵混合控制、Modbus 网关、精密加液泵与 TCP 透传' },
   { id: 'control-valve', label: '阀门功能块', shortLabel: '阀门', description: '单/双线圈与反馈组合的四类气动阀控制块' },
-  { id: 'equipment-plt', label: 'PLT 腔室模块', shortLabel: 'PLT 腔室', description: '腔室模式、逐动作互锁、原位二次确认、手动转发与许可丢失记录' },
+  { id: 'equipment-chamber', label: '工艺腔室模块', shortLabel: '工艺腔室', description: '腔室模式、逐动作互锁、原位二次确认、手动转发与许可丢失记录' },
   { id: 'tasks-unit', label: '任务与 Unit 层', shortLabel: '任务/Unit', description: '1 ms / 2 ms 周期任务、任务配置与状态映射' },
   { id: 'duts-gvls', label: '数据类型与 GVL', shortLabel: 'DUT/GVL', description: '命令/状态结构体、枚举与跨任务/HMI 全局变量' },
 ]
@@ -25,32 +25,32 @@ const SUMMARIES = {
   FB_AxisYaskawa: '安川 DD 旋转轴 Control 功能块：NC 独占 PDO、最短路径模数定位与独立 CoE 设零入口',
   FB_YaskawaHomeCoE: '安川 DD 单圈绝对值设零功能块：607Ch 清除/写入/回读校验、2700h 应用与 1010:01h EEPROM 保存',
   // Control - Pumps & Comms
-  FB_PanShiPump: '磐石磁悬浮泵 Control 功能块：硬线启停/1s 复位脉冲与 RS485 转速/流量按需读写双路径',
+  FB_MagPump: '磁悬浮循环泵 Control 功能块：硬线启停/1s 复位脉冲与 RS485 转速/流量按需读写双路径',
   FB_ModbusChannel: '单路物理串口 Modbus TCP 单笔队列：锁内复核 SetStart、首发 + 2 次重试与 TF6250 原始错误透传',
   FB_ModbusTcpRtuConverter: '1 转 8 路 Modbus TCP 转 RTU 非存储型转换器封装：8 路串口独立收发、空闲不轮询',
-  FB_DuKePump: '度科 SP60-1A 注射泵 Control 功能块：OEM 协议组帧校验、多行程拆分定量加液与许可撤销 T 中止',
-  FB_DuKeChannel: '度科泵单路 Com 交接封装：250 µL / 6000 步 / Z1R 通道标定与 Busy 生命周期同步',
+  FB_DosingPump: '精密定量加液泵 Control 功能块：示例帧协议校验、多行程拆分定量加液与许可撤销 ABORT 中止',
+  FB_DosingChannel: '定量加液泵单路 Com 交接封装：示例量筒标定（1000 µL / 10000 步）与 Busy 生命周期同步',
   FB_TcpPassthroughClient: '通用非阻塞 TCP 透传客户端：长连接保活、退避重连、发送前排空残留字节与递增接收序号',
   // Control - Valves
   FB_ValveSingleNoFeedback: '单线圈无反馈气动阀 Control 功能块：命令/执行许可隔离与单线圈保持输出',
   FB_ValveSingleOpenFeedback: '单线圈单开反馈气动阀 Control 功能块：开启到位检测与许可撤销保护',
   FB_ValveDoubleOpenFeedback: '双线圈单开反馈气动阀 Control 功能块：互斥线圈输出与状态码发布',
   FB_ValveDoubleBothFeedback: '双线圈双反馈气动阀 Control 功能块：双反馈冲突检测优先与两向执行许可独立校验',
-  // Equipment - PLT
-  FB_PLT: 'PLT 腔室模块顶层实例：独立维护 E_PLTMode、退出 Manual 撤回未消费普通轴请求与子块编排',
-  FB_PLT_Interlock: 'PLT 逐动作命令许可与执行许可：40 项 BOOL 动作许可、4 项执行许可与泵复位互斥条件',
-  FB_PLT_HostCommand: '上位机原始请求采样与原位二次确认：40 路单拍上升沿消费、改变状态尝试立即撤销确认',
-  FB_PLT_Manual: 'PLT 手动命令转发：逐条核对许可并遵循“停止 > 复位 > 启动”硬线互斥优先级',
-  FB_PLT_Alarm: 'PLT 执行许可丢失记录（fbError）：按设备锁存 TRUE→FALSE 下降沿，获准复位后清除',
-  FB_PLT_ComponentControl: 'PLT 阴极泵组件层：连接硬线反馈、许可、本地命令与独占 Modbus 通道',
-  FB_PLT_Auto: 'PLT 自动工艺预留功能块骨架（待接入腔室自动工艺步骤）',
-  FB_PLT_StatePublish: 'PLT 模块级状态发布功能块：汇总模式、三轴稳定快照、44 项许可与 4 项许可丢失记录，以头尾序号配对写入 PLT_State',
+  // Equipment - Chamber
+  FB_Chamber: '工艺腔室模块顶层实例：独立维护 E_ChamberMode、退出 Manual 撤回未消费普通轴请求与子块编排',
+  FB_Chamber_Interlock: '腔室逐动作命令许可与执行许可：40 项 BOOL 动作许可、4 项执行许可与泵复位互斥条件',
+  FB_Chamber_HostCommand: '上位机原始请求采样与原位二次确认：40 路单拍上升沿消费、改变状态尝试立即撤销确认',
+  FB_Chamber_Manual: '腔室手动命令转发：逐条核对许可并遵循“停止 > 复位 > 启动”硬线互斥优先级',
+  FB_Chamber_Alarm: '腔室执行许可丢失记录（fbError）：按设备锁存 TRUE→FALSE 下降沿，获准复位后清除',
+  FB_Chamber_ComponentControl: '腔室工艺循环泵组件层：连接硬线反馈、许可、本地命令与独占 Modbus 通道',
+  FB_Chamber_Auto: '腔室自动工艺预留功能块骨架（待接入腔室自动工艺步骤）',
+  FB_Chamber_StatePublish: '腔室模块级状态发布功能块：汇总模式、三轴稳定快照、44 项许可与 4 项许可丢失记录，以头尾序号配对写入 Chamber_State',
   // Tasks & Unit
-  POU1ms_Motion: 'Motion 1 ms 任务：轴命令拆包、调用 PLT1 三轴实例、TestAndSet 成组发布轴反馈快照',
-  POU2ms_Logic: 'Logic 2 ms 任务：三轴快照取锁、调用 fbPLT1、调试泵与三台度科泵手动通道及状态发布',
-  POU1ms_Com: 'Com 1 ms 任务：调用 8 路 Modbus 网关与 3 路度科泵 TCP 透传通道',
-  FB_DuKeManual: '度科泵 Logic 层手动交接：维持长连接 bEnable、锁竞争不中断 100 ms SetStart 超时计时',
-  OutputMapping: '输出映射程序：以非零递增头尾序号整包发布 PLT1_State 与三台度科泵状态快照至 GVL_HMI.State',
+  POU1ms_Motion: 'Motion 1 ms 任务：轴命令拆包、调用 CH1 三轴实例、TestAndSet 成组发布轴反馈快照',
+  POU2ms_Logic: 'Logic 2 ms 任务：三轴快照取锁、调用 fbCH1、调试泵与三台定量加液泵手动通道及状态发布',
+  POU1ms_Com: 'Com 1 ms 任务：调用 8 路 Modbus 网关与 3 路定量加液泵 TCP 透传通道',
+  FB_DosingManual: '定量加液泵 Logic 层手动交接：维持长连接 bEnable、锁竞争不中断 100 ms SetStart 超时计时',
+  OutputMapping: '输出映射程序：以非零递增头尾序号整包发布 CH1_State 与三台定量加液泵状态快照至 GVL_HMI.State',
   InputMapping: '输入映射程序预留骨架',
   ModuleInvocation: '模块调用程序预留骨架',
   Scheduler: '整机调度程序预留骨架',
@@ -58,28 +58,28 @@ const SUMMARIES = {
   LogicTask: 'LogicTask 周期任务 XML 配置（2 ms，优先级 10）',
   MotionTask: 'MotionTask 周期任务 XML 配置（1 ms，优先级 20）',
   // GVLs
-  GVL_HMI: '上位机公开接口全局变量：stPLT1Command、aDuKePumpCommand[1..3] 与 State 快照',
-  GVL_Task: '跨任务交接全局变量：三轴执行区/许可/快照锁、8 路 Modbus 网关与 3 路度科泵通道',
-  GVL_IO: '硬件 IO 与 NC 轴引用全局变量：PLT1_Lift / PLT1_Tilt / PLT1_Spin',
+  GVL_HMI: '上位机公开接口全局变量：stCH1Command、aDosingPumpCommand[1..3] 与 State 快照',
+  GVL_Task: '跨任务交接全局变量：三轴执行区/许可/快照锁、8 路 Modbus 网关与 3 路定量加液泵通道',
+  GVL_IO: '硬件 IO 与 NC 轴引用全局变量：CH1_Lift / CH1_Tilt / CH1_Spin',
   // DUTs
   AxisCommand: '轴控制命令契约结构（11 项一次性请求 + 定位/速度/动态参数）',
   AxisState: '轴实时反馈状态结构（使能/就绪/停稳/回参/错误汇总与位置速度）',
   COM_Command: '通用通讯命令数据结构',
-  DosingPumpCommand: '度科定量加液泵命令结构（持续 bEnable 与初始化/加液/速度读写脉冲）',
-  DosingPumpState: '度科定量加液泵状态结构（连接/初始化/加液进度/交接超时与最近报文）',
-  PLT_Command: 'PLT 腔室上位机命令结构（三轴、阴极泵与腔室原位确认 bReset）',
-  PLT_State: 'PLT 腔室发布状态结构（前 40 B 兼容既有 PumpState + 三轴稳定快照 + 44 项许可 + 4 项丢失锁存 + 头尾序号）',
-  PLT_AxisPermitState: '单轴许可发布结构（1 项执行许可 + 11 项逐动作命令许可）',
-  PLT_PumpPermitState: '阴极泵许可发布结构（1 项执行许可 + 6 项逐动作命令许可）',
-  PLT_PermitState: 'PLT 腔室 44 项许可汇总发布结构（原位确认 + 三轴 + 阴极泵）',
-  PLT_PermitLostState: 'PLT 腔室 fbError 四设备执行许可丢失锁存发布结构',
-  E_PLTMode: 'PLT 腔室模式枚举（Unknown / Manual / SingleRun / Online）',
-  PumpCommand: '磐石泵命令结构（硬线启停复位与转速/流量读写脉冲）',
-  PumpState: '磐石泵状态结构（硬线输出、实际/通信转速、交接超时与错误码）',
-  SRD_Command: 'SRD 腔室命令结构预留',
-  ST_DuKeChannel: '度科泵跨任务交接结构（bLock、SetStart、Busy、bEnable 与命令快照）',
+  DosingPumpCommand: '定量加液泵命令结构（持续 bEnable 与初始化/加液/速度读写脉冲）',
+  DosingPumpState: '定量加液泵状态结构（连接/初始化/加液进度/交接超时与最近报文）',
+  Chamber_Command: '工艺腔室上位机命令结构（三轴、工艺循环泵与腔室原位确认 bReset）',
+  Chamber_State: '工艺腔室发布状态结构（前 40 B 兼容既有 PumpState + 三轴稳定快照 + 44 项许可 + 4 项丢失锁存 + 头尾序号）',
+  Chamber_AxisPermitState: '单轴许可发布结构（1 项执行许可 + 11 项逐动作命令许可）',
+  Chamber_PumpPermitState: '工艺循环泵许可发布结构（1 项执行许可 + 6 项逐动作命令许可）',
+  Chamber_PermitState: '工艺腔室 44 项许可汇总发布结构（原位确认 + 三轴 + 工艺循环泵）',
+  Chamber_PermitLostState: '工艺腔室 fbError 四设备执行许可丢失锁存发布结构',
+  E_ChamberMode: '工艺腔室模式枚举（Unknown / Manual / SingleRun / Online）',
+  PumpCommand: '磁悬浮循环泵命令结构（硬线启停复位与转速/流量读写脉冲）',
+  PumpState: '磁悬浮循环泵状态结构（硬线输出、实际/通信转速、交接超时与错误码）',
+  AuxStation_Command: '辅助工位命令结构预留',
+  ST_DosingChannel: '定量加液泵跨任务交接结构（bLock、SetStart、Busy、bEnable 与命令快照）',
   IO_List: '设备 IO 点表结构定义',
-  HMI_State: '上位机读取总状态快照结构（头尾序号 + PLT1_State + aDuKePumpState[1..3]）',
+  HMI_State: '上位机读取总状态快照结构（头尾序号 + CH1_State + aDosingPumpState[1..3]）',
   ModbusTcpWriteState: 'Modbus TCP 写状态辅助结构',
   ModbusChannelReadResult: 'Modbus 通道读取结果结构',
   ModbusChannelReadTable: 'Modbus 通道读取表结构',
@@ -130,18 +130,18 @@ function classifyFile(relPosix, baseName, ext) {
     if (baseName === 'FB_AxisPanasonic' || baseName === 'FB_AxisYaskawa' || baseName === 'FB_YaskawaHomeCoE') {
       return { group: 'control-axis', shard: 'axes' }
     }
-    if (baseName === 'FB_DuKePump' || baseName === 'FB_DuKeChannel' || baseName === 'FB_TcpPassthroughClient') {
-      return { group: 'control-pump', shard: 'duke' }
+    if (baseName === 'FB_DosingPump' || baseName === 'FB_DosingChannel' || baseName === 'FB_TcpPassthroughClient') {
+      return { group: 'control-pump', shard: 'dosing' }
     }
-    if (baseName === 'FB_PanShiPump' || baseName === 'FB_ModbusChannel' || baseName === 'FB_ModbusTcpRtuConverter') {
-      return { group: 'control-pump', shard: 'panshi-valves' }
+    if (baseName === 'FB_MagPump' || baseName === 'FB_ModbusChannel' || baseName === 'FB_ModbusTcpRtuConverter') {
+      return { group: 'control-pump', shard: 'pump-valves' }
     }
     if (baseName.startsWith('FB_Valve')) {
-      return { group: 'control-valve', shard: 'panshi-valves' }
+      return { group: 'control-valve', shard: 'pump-valves' }
     }
   }
-  if (relPosix.startsWith('POUs/Equipment/PLT/')) {
-    return { group: 'equipment-plt', shard: 'system' }
+  if (relPosix.startsWith('POUs/Equipment/Chamber/')) {
+    return { group: 'equipment-chamber', shard: 'system' }
   }
   return { group: 'tasks-unit', shard: 'system' }
 }
@@ -179,8 +179,8 @@ async function main() {
   const manifestFiles = []
   const shards = {
     axes: {},
-    duke: {},
-    'panshi-valves': {},
+    dosing: {},
+    'pump-valves': {},
     system: {},
   }
   const seenIds = new Set()
@@ -296,8 +296,8 @@ async function main() {
 
   const manifest = {
     snapshot: {
-      project: 'TwinCAT Template Project / Untitled1',
-      revision: '41df76e',
+      project: 'TwinCAT 3 PLC Architecture Demo / PlcDemo',
+      revision: 'sanitized-demo',
       capturedAt: '2026-12-20',
       fileCount: manifestFiles.length,
     },

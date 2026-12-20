@@ -115,7 +115,7 @@ export default function PlcControlWorkbench({
             <h2 id="plc-control-design-title">四类设备功能块与四类阀门设计解析</h2>
           </div>
           <p className="plc-wb-section__lead">
-            基于 TwinCAT Template Project（Untitled1）真实 ST 源码，按轴控、泵控与阀控拆解调用链、许可边界、通信握手与故障码。
+            基于 TwinCAT 3 脱敏示例工程（PlcDemo）ST 源码，按轴控、泵控与阀控拆解调用链、许可边界、通信握手与故障码。
           </p>
         </header>
 
@@ -276,7 +276,7 @@ export default function PlcControlWorkbench({
       >
         <header className="plc-wb-section__head">
           <div>
-            <p className="plc-wb__eyebrow">PLT 腔室 · 四大核心模块</p>
+            <p className="plc-wb__eyebrow">工艺腔室 · 四大核心模块</p>
             <h2 id="plc-interlock-title">命令、手动、Interlock 与状态发布设计解析</h2>
           </div>
           <p className="plc-wb-section__lead">
@@ -287,7 +287,7 @@ export default function PlcControlWorkbench({
         <div
           className="plc-device-tabs"
           role="tablist"
-          aria-label="PLT 核心模块层选择"
+          aria-label="腔室核心模块层选择"
           onKeyDown={onModuleTabKeyDown}
         >
           {plcModuleLayers.map((mod) => {
@@ -433,7 +433,7 @@ export default function PlcControlWorkbench({
         </article>
 
         <div className="plc-mode-card plc-mode-card--spaced">
-          <p className="plc-subhead">E_PLTMode 四态控制权真值表（各腔室独立维护，整机按盒调度、腔室按片运行）</p>
+          <p className="plc-subhead">E_ChamberMode 四态控制权真值表（各腔室独立维护，整机按盒调度、腔室按片运行）</p>
           <div className="plc-table-wrap">
             <table className="plc-table plc-table--modes">
               <thead>
