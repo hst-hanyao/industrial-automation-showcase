@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <DUT Name="SRD_Command" Id="{af86e6c8-22eb-492f-bc50-1406ac72b2ae}">
+    <Declaration><![CDATA[TYPE SRD_Command :
+STRUCT
+	// ---------- 夹指打开阀 ----------
+
+    bClampOpenValveOpen  : BOOL; // 夹指打开阀打开请求
+    bClampOpenValveClose : BOOL; // 夹指打开阀关闭请求
+
+    // ---------- 正面 DI 水阀 ----------
+
+    bTopDiValveOpen  : BOOL; // 正面 DI 水阀打开请求
+    bTopDiValveClose : BOOL; // 正面 DI 水阀关闭请求
+
+    // ---------- 背面 DI 水阀 ----------
+
+    bBackDiValveOpen  : BOOL; // 背面 DI 水阀打开请求
+    bBackDiValveClose : BOOL; // 背面 DI 水阀关闭请求
+
+    // ---------- 干燥氮气阀 ----------
+
+    bDryN2ValveOpen  : BOOL; // 干燥氮气阀打开请求
+    bDryN2ValveClose : BOOL; // 干燥氮气阀关闭请求
+
+    // ---------- 旋转轴 ----------
+
+    stSpinAxis : AxisCommand; // 旋转轴命令
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

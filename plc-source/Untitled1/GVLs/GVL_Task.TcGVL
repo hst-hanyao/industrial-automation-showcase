@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <GVL Name="GVL_Task" Id="{c6f4b218-9d4e-4b71-a312-8e5c4a910004}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL
+	// Logic 与 Motion 共用以下请求区；手动层发布请求，Motion 拆包消费后复位
+    stPLT1LiftAxisExecute : AxisCommand; // PLT1 升降轴命令区
+    stPLT1TiltAxisExecute : AxisCommand; // PLT1 倾斜轴命令区
+    stPLT1SpinAxisExecute : AxisCommand; // PLT1 旋转轴命令区
+
+    // Logic 每扫独立发布执行许可。Motion 不依赖命令脉冲或反馈锁来撤销使能。
+    bPLT1LiftAxisExecutePermit : BOOL;
+    bPLT1TiltAxisExecutePermit : BOOL;
+    bPLT1SpinAxisExecutePermit : BOOL;
+    bPLT1AxisStateLock : BOOL; // 仅保护三轴反馈的成组发布和读取
+
+    // Logic 与 Com 按网关和物理串口交接，每路独立受理一笔请求
+    aModbusGateway1       : ARRAY[1..8] OF ST_ModbusChannel; // 网关 1 各串口请求与应答，1..3 阴极泵、4 循环泵、5..8 预留
+    aDuKePumpExecute      : ARRAY[1..3] OF ST_DuKeChannel;    // 网关 2 度科泵交接区，每路独立受理一笔请求
+
+    // ---------- Motion 任务（1 ms）输出状态 ----------
+    stPLT1LiftAxisState   : AxisState; // PLT1 升降轴实时状态反馈
+    stPLT1TiltAxisState   : AxisState; // PLT1 倾斜轴实时状态反馈
+    stPLT1SpinAxisState   : AxisState; // PLT1 旋转轴实时状态反馈
+
+    // ---------- Logic 任务（2 ms）输出状态 ----------
+    stPLT1PumpState       : PumpState;                      // PLT1 阴极泵硬线与通信状态，保留原状态读取入口
+
+    // ---------- Com 任务（1 ms）输出状态 ----------
+    aDuKePumpState        : ARRAY[1..3] OF DosingPumpState;   // 3 台度科定量加液泵状态及加液进度反馈（网关 2 通道 1..3）
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

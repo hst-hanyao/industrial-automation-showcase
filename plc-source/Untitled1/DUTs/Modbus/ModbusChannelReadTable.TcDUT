@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="ModbusChannelReadTable" Id="{e8609e49-7a88-41d4-98fd-4cc776ffe82c}">
+    <Declaration><![CDATA[TYPE ModbusChannelReadTable :
+STRUCT
+    // 单路 RS485 通道的 8 槽周期读点表（由 Control 层设备 FB 填写输出给转换器 FB）。
+    // 须从下标 0 连续填写；转换器轮询到首个无效/空槽（aValid=FALSE 或功能码与数量均为 0）后自动跳过本通道后续槽位。
+    aValid    : ARRAY[0..7] OF BOOL; // 条目有效标志，TRUE 表示该槽位参与周期读取
+    aFunction : ARRAY[0..7] OF BYTE; // 读功能码：3（读保持寄存器）、4（读输入寄存器）
+    aAddress  : ARRAY[0..7] OF WORD; // 零基寄存器起始地址
+    aQuantity : ARRAY[0..7] OF WORD; // 读取寄存器数量（1..16）
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

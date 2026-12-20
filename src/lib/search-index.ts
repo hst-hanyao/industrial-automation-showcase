@@ -37,6 +37,9 @@ const entries: SearchHit[] = [
   { title: '运动控制与轴状态核对', to: '/hmi?section=motion-call-chain', group: '工程能力', keywords: 'ZAux 插补 缓冲 停止 复位' },
   { title: '按下开阀，为什么还没动作？', to: '/?tour=valve', group: '教学推演', keywords: 'PLC 许可不足 正常执行 反馈 单步 推演' },
   { title: 'PLC 操作流程', to: '/plc?view=operations', group: 'PLC', keywords: '开阀 手动 控制' },
+  { title: 'Control 层四类设备功能块设计', to: '/plc?section=plc-control-design', group: 'PLC', keywords: 'FB_AxisPanasonic FB_AxisYaskawa FB_YaskawaHomeCoE FB_PanShiPump FB_DuKePump FB_DuKeChannel FB_ModbusChannel FB_TcpPassthroughClient FB_Valve 松下 安川 磐石 度科 阀门' },
+  { title: 'PLT 腔室手自动互锁与命令交接', to: '/plc?section=plc-interlock-handoff', group: 'PLC', keywords: 'E_PLTMode 原位二次确认 Reset 40项许可 bManualLicensing TestAndSet 跨任务交接 FB_PLT FB_PLT_Interlock FB_PLT_HostCommand' },
+  { title: 'TwinCAT PLC 完整源码浏览', to: '/plc?section=plc-source-browser', group: 'PLC', keywords: 'ST 源码 Untitled1 POU1ms_Motion POU2ms_Logic POU1ms_Com GVL_Task GVL_HMI' },
   { title: 'PackML 状态机', to: '/plc?view=packml', group: 'PLC', keywords: '设备状态' },
   { title: 'TwinCAT 多任务控制案例复盘', to: '/plc/case', group: 'PLC', keywords: '任务周期' },
 ]

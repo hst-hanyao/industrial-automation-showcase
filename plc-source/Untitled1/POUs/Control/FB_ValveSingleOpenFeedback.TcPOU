@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <POU Name="FB_ValveSingleOpenFeedback" Id="{32dd3041-9e3b-406f-b7d0-20bb231a27e5}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_ValveSingleOpenFeedback
+
+VAR_INPUT
+    bCommandPermit : BOOL := TRUE; // 命令许可；为 FALSE 时拒收新的打开与关闭上升沿请求，不断开已通电线圈
+    bOpenPermit    : BOOL; // 工作方向执行许可，须每周期保持
+    bClosePermit   : BOOL; // 关闭执行许可；线圈断电后的回位由阀结构决定
+    bOpenRequest   : BOOL; // 打开请求，只接收 FALSE 到 TRUE 的上升沿
+    bCloseRequest  : BOOL; // 关闭请求，只接收 FALSE 到 TRUE 的上升沿
+    bOpenFeedback  : BOOL; // 工作位到位信号
+END_VAR
+
+VAR_OUTPUT
+    bCoil : BOOL; // 单线圈输出；FALSE 后的物理回位由阀结构决定
+    byState : BYTE; // 10 工作位，20 未检测到工作位（非初始位到位确认），30 开启中，40 关闭中
+    Error   : BOOL; // 本扫描的请求错误、命令/执行许可撤销或反馈冲突
+    ErrorID : UDINT; // 0 正常，1 请求冲突，2 工作方向无执行许可，3 初始方向无执行许可，5 无命令许可
+END_VAR
+
+VAR
+    _fbOpenRequestEdge  : R_TRIG; // 打开请求上升沿
+    _fbCloseRequestEdge : R_TRIG; // 关闭请求上升沿
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 一、请求沿检测；输入只读，不在本 FB 中清零。
+_fbOpenRequestEdge(CLK := bOpenRequest);
+_fbCloseRequestEdge(CLK := bCloseRequest);
+ErrorID := 0;
+
+// 二、持续检查打开执行许可；撤销时立即断电，不自动恢复。
+IF bCoil AND NOT bOpenPermit THEN
+    bCoil := FALSE;
+    ErrorID := 2;
+END_IF;
+
+// 三、只受理新的请求沿；两个请求同时有效时拒绝；无命令许可时拒收新开/关请求，不影响已通电线圈。
+IF bOpenRequest AND bCloseRequest THEN
+    ErrorID := 1;
+ELSIF _fbOpenRequestEdge.Q THEN
+    IF NOT bCommandPermit THEN
+        IF ErrorID = 0 THEN
+            ErrorID := 5;
+        END_IF;
+    ELSIF bOpenPermit THEN
+        bCoil := TRUE;
+    ELSE
+        ErrorID := 2;
+    END_IF;
+ELSIF _fbCloseRequestEdge.Q THEN
+    IF NOT bCommandPermit THEN
+        IF ErrorID = 0 THEN
+            ErrorID := 5;
+        END_IF;
+    ELSIF bClosePermit THEN
+        bCoil := FALSE;
+    ELSE
+        ErrorID := 3;
+    END_IF;
+END_IF;
+
+// 四、线圈自身保持打开状态。单线圈断电后的物理回位由阀结构决定；
+// 关闭请求受理后线圈已断电，之后关闭许可变化不再单独报告撤销。
+
+// 五、只有工作位反馈；反馈为 FALSE 不能证明已到初始位。
+IF bCoil AND bOpenFeedback THEN
+    byState := 10;
+ELSIF NOT bCoil AND NOT bOpenFeedback THEN
+    byState := 20;
+ELSIF bCoil AND NOT bOpenFeedback THEN
+    byState := 30;
+ELSE
+    byState := 40;
+END_IF;
+
+Error := ErrorID <> 0;]]></ST>
+    </Implementation>
+    <LineIds Name="FB_ValveSingleOpenFeedback">
+      <LineId Id="9" Count="0" />
+    </LineIds>
+  </POU>
+</TcPlcObject>

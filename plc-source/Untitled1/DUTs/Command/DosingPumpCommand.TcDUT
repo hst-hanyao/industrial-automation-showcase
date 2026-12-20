@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="DosingPumpCommand" Id="{2fb18e62-5d93-4d9e-938a-485f55ddd250}">
+    <Declaration><![CDATA[TYPE DosingPumpCommand :
+STRUCT
+    // ---------- 定量加液泵通用操作命令（一次性请求，消费后自动复位，与具体品牌/协议解耦） ----------
+    bInit            : BOOL;  // 初始化/回零请求（上电、故障或中止后执行）
+    bDispense        : BOOL;  // 定量加液请求（按 lrTargetVolumeMl 自动完成吸液与排液，超单行程自动拆分）
+    bStop            : BOOL;  // 急停/中止请求（最高优先级，立即中断当前动作）
+    bReset           : BOOL;  // 清除驱动层故障锁存请求
+    bValveInput      : BOOL;  // 手动调试：换向阀切换至输入口（吸液口）
+    bValveOutput     : BOOL;  // 手动调试：换向阀切换至输出口（排液口）
+    bMoveAbsolute    : BOOL;  // 手动调试：柱塞移动到目标体积对应绝对位置（单行程范围内）
+
+    // ---------- 目标工艺参数 ----------
+    lrTargetVolumeMl : LREAL; // 目标体积（mL），用于定量加液总量或手动绝对位置
+    udiVelocity      : UDINT; // 运行速度（步/秒；为 0 时使用驱动块默认速度）
+
+    // ---------- 通信调试（使能保持，速度读写均为单次请求） ----------
+    bEnable          : BOOL;  // 当前通道 TCP 连接使能，关闭后不保留待发请求
+    bReadVelocity    : BOOL;  // 手动读取一次运行速度（?2）
+    bSetVelocity     : BOOL;  // 单独写入运行速度（V<速度>R），不执行加液
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="ST_ModbusChannel" Id="{5d08e842-ae21-46ca-8bb3-5f32981cf50f}">
+    <Declaration><![CDATA[TYPE ST_ModbusChannel :
+STRUCT
+    // 一台设备独占一路物理串口。仅在交接请求、撤销未受理请求或发布结果时短暂持锁。
+    bLock          : BOOL;                    // Logic 和 Com 用 TestAndSet 互斥访问本通道，不跨扫描持锁
+    SetStart       : BOOL;                    // Logic 填完参数置位，Com 置 Busy 后复位，未受理超时由 Logic 撤回
+    byFunctionCode : BYTE;                    // 本次 Modbus 功能码（03、04、05、06、16）
+    wAddress       : WORD;                    // 本次操作的零基起始地址
+    wQuantity      : WORD;                    // 寄存器或线圈数量（1..16，单写为 1）
+    aWriteData     : ARRAY[0..15] OF WORD;   // 设备 FB 按寄存器顺序准备的写入值
+
+    // Com 发布结果后最后撤 Busy，终态保持到下一笔受理，允许 Logic 错过 Busy 上升沿。
+    Busy           : BOOL;                    // 本通道已受理，正在执行或重试
+    Done           : BOOL;                    // 本次读写成功，应答已校验
+    Error          : BOOL;                    // 本次请求最终失败
+    ErrorID        : UDINT;                   // 配置、读长度或底层通信错误码
+    nRetryCount    : UINT;                    // 本笔已安排的重试次数（0 为首发，最多 2）
+    aReadData      : ARRAY[0..15] OF WORD;   // 最近成功读取的原始寄存器，仅本次读取数量范围内有效
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

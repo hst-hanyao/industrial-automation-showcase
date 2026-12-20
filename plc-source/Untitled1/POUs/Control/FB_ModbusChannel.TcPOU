@@ -1,0 +1,258 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="FB_ModbusChannel" Id="{c1e8839a-1081-4cd8-adb5-8153e02f1942}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_ModbusChannel
+// Com 任务内一路物理串口的单笔请求队列。受理时锁存参数，读写共用首发和两次重试。
+VAR_INPUT
+    sIPAddr  : STRING(15); // 所属转换器的 IPv4 地址
+    nTCPPort : UINT;       // 此物理串口映射的 TCP 端口
+    nUnitID  : BYTE;       // 该串口唯一设备的 RTU 从站地址
+END_VAR
+
+VAR_IN_OUT
+    stComm : ST_ModbusChannel; // 本串口与 Logic 共用的请求和结果
+END_VAR
+
+VAR CONSTANT
+    cStepIdle         : INT   := 0;           // 等待 Logic 提交请求
+    cStepStart        : INT   := 10;          // 发出一次底层功能块触发上升沿
+    cStepWait         : INT   := 20;          // 等待本次应答或底层超时
+    cStepFinish       : INT   := 30;          // 决定重试或发布最终结果
+    tCommTimeout      : TIME  := T#1S;        // 单次 Modbus 操作的应答超时
+    cMaxRetries       : UINT  := 2;           // 读写通信失败最多再试两次
+    cMaxRegs          : WORD  := 16;          // 单笔读写缓冲区的寄存器容量
+    cErrInvalidConfig : UDINT := 16#E1000001; // 目标、功能码或寄存器参数非法
+    cErrReadLength    : UDINT := 16#E1000002; // 成功应答的字节数与请求不匹配
+    cMbFunctionUnsupported : UDINT := 16#8001; // TF6250：请求的功能未实现
+    cMbAddressOrLength     : UDINT := 16#8002; // TF6250：地址或长度无效
+    cMbRegisterCount       : UDINT := 16#8003; // TF6250：寄存器数量参数错误
+    cErrNoDetail      : UDINT := 16#E1000003; // 底层报错但未返回错误码
+END_VAR
+
+VAR
+    _nStep          : INT;                   // 本串口当前通信步骤
+    _sActiveIPAddr  : STRING(15);            // 受理时锁存的转换器地址
+    _nActiveTCPPort : UINT;                  // 本次执行及重试使用的 TCP 端口
+    _nActiveUnitID  : BYTE;                  // 本次执行及重试使用的从站地址
+    _byMbFunc       : BYTE;                  // 本次执行的标准 Modbus 功能码
+    _wMbAddr        : WORD;                  // 本次执行的零基起始地址
+    _wMbQty         : WORD;                  // 本次执行的寄存器或线圈数量
+    _aWriteBuf      : ARRAY[0..15] OF WORD;  // 本次写入快照，所有重试使用同一份数据
+    _aReadBuf       : ARRAY[0..15] OF WORD;  // 当前读取的临时缓冲，成功后才发布
+    _bRead          : BOOL;                  // 本次为读寄存器操作，需要检查返回长度
+    _bValid         : BOOL;                  // 本次地址、数量和功能码均有效
+    _bExecute       : BOOL;                  // 选中的底层功能块单拍触发信号
+    _bMbBusy        : BOOL;                  // 底层功能块正在等待应答
+    _bMbError       : BOOL;                  // 底层功能块本次执行失败
+    _uMbErrorID     : UDINT;                 // 底层功能块本次错误码
+    _cbMbRead       : UDINT;                 // 实际读回的字节数
+    _uResult        : UDINT;                 // 本次尝试的结果，零表示成功
+    _bRetryable     : BOOL;                  // 本次失败属于允许重试的通信故障
+    _nRetryCount    : UINT;                  // 本笔请求已安排的重试次数
+
+    _fbReadHolding   : FB_MBReadRegs;        // FC03 读取保持寄存器
+    _fbReadInput     : FB_MBReadInputRegs;   // FC04 读取输入寄存器
+    _fbWriteCoil     : FB_MBWriteSingleCoil; // FC05 写单个线圈
+    _fbWriteSingle   : FB_MBWriteSingleReg;  // FC06 写单个保持寄存器
+    _fbWriteMultiple : FB_MBWriteRegs;       // FC16 写多个保持寄存器
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 先在锁内复核 SetStart，防止 Logic 超时撤回后被迟到的 Com 再次受理。
+IF stComm.SetStart THEN
+    IF Tc2_System.TestAndSet(stComm.bLock) THEN
+        IF stComm.SetStart THEN
+            IF _nStep = cStepIdle THEN
+                ACT_Accept();
+            END_IF;
+            // 执行中重复提交直接丢弃，不修改本笔快照或重试计数。
+            stComm.SetStart := FALSE;
+        END_IF;
+        stComm.bLock := FALSE;
+    END_IF;
+END_IF;
+
+// 网络调用均在锁外完成。每扫只调用本通道选中的一个功能块。
+CASE _nStep OF
+    cStepStart, cStepWait:
+        _bExecute := (_nStep = cStepStart);
+        IF _bExecute AND _bRead THEN
+            // 首发和重试均清空私有读缓存，短请求不能带出上笔尾部数据。
+            MEMSET(ADR(_aReadBuf), 0, SIZEOF(_aReadBuf));
+        END_IF;
+        ACT_Transfer();
+        IF _bMbBusy THEN
+            _nStep := cStepWait;
+        ELSE
+            _uResult := 0;
+            IF _bMbError THEN
+                _uResult := _uMbErrorID;
+                IF _uResult = 0 THEN
+                    _uResult := cErrNoDetail;
+                END_IF;
+            ELSIF _bRead AND (_cbMbRead <> WORD_TO_UDINT(_wMbQty) * 2) THEN
+                _uResult := cErrReadLength;
+            END_IF;
+            // 保留库原始错误号。功能及参数错误不重试，8004 服务器错误仍按原策略重试。
+            _bRetryable := (_uResult <> 0) AND (_uResult <> cMbFunctionUnsupported)
+                AND (_uResult <> cMbAddressOrLength) AND (_uResult <> cMbRegisterCount);
+            _nStep := cStepFinish;
+        END_IF;
+
+    cStepFinish:
+        // 若触发当扫就返回终态，补一次低电平，确保下一笔或重试有新的上升沿。
+        IF _bExecute THEN
+            _bExecute := FALSE;
+            ACT_Transfer();
+        END_IF;
+        IF Tc2_System.TestAndSet(stComm.bLock) THEN
+            stComm.SetStart := FALSE;
+            IF _bRetryable AND (_nRetryCount < cMaxRetries) THEN
+                _nRetryCount := _nRetryCount + 1;
+                stComm.nRetryCount := _nRetryCount;
+                _nStep := cStepStart;
+            ELSE
+                IF _bRead AND (_uResult = 0) THEN
+                    stComm.aReadData := _aReadBuf;
+                END_IF;
+                stComm.ErrorID := _uResult;
+                stComm.Error := (_uResult <> 0);
+                stComm.Done := (_uResult = 0);
+                stComm.Busy := FALSE;
+                _nStep := cStepIdle;
+            END_IF;
+            stComm.bLock := FALSE;
+        END_IF;
+END_CASE;
+]]></ST>
+    </Implementation>
+    <Action Name="ACT_Accept" Id="{e41dcf50-8753-49bb-894f-8fb34bc51fc2}">
+      <Implementation>
+        <ST><![CDATA[// 受理整笔请求并清除旧终态，随后由调用处复位 SetStart。
+_sActiveIPAddr := sIPAddr;
+_nActiveTCPPort := nTCPPort;
+_nActiveUnitID := nUnitID;
+_byMbFunc := stComm.byFunctionCode;
+_wMbAddr := stComm.wAddress;
+_wMbQty := stComm.wQuantity;
+_aWriteBuf := stComm.aWriteData;
+_nRetryCount := 0;
+stComm.nRetryCount := 0;
+stComm.Done := FALSE;
+stComm.Error := FALSE;
+stComm.ErrorID := 0;
+stComm.Busy := TRUE;
+
+// 先校验缓冲区和地址范围，禁止广播写及无应答请求。
+_bRead := (_byMbFunc = 3) OR (_byMbFunc = 4);
+_bValid := (_sActiveIPAddr <> '') AND (_nActiveTCPPort > 0)
+    AND (_nActiveUnitID >= 1) AND (_nActiveUnitID <= 247)
+    AND (_wMbQty >= 1) AND (_wMbQty <= cMaxRegs)
+    AND (WORD_TO_UDINT(_wMbAddr) + WORD_TO_UDINT(_wMbQty) <= 65536);
+CASE _byMbFunc OF
+    5:
+        _bValid := _bValid AND (_wMbQty = 1)
+            AND ((_aWriteBuf[0] = 16#FF00) OR (_aWriteBuf[0] = 0));
+    6:
+        _bValid := _bValid AND (_wMbQty = 1);
+    ELSE
+        _bValid := _bValid AND (_bRead OR (_byMbFunc = 16));
+END_CASE;
+
+IF _bValid THEN
+    _nStep := cStepStart;
+ELSE
+    _uResult := cErrInvalidConfig;
+    _bRetryable := FALSE;
+    _nStep := cStepFinish;
+END_IF;
+]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="ACT_Transfer" Id="{fa0af86e-b81f-40dc-997a-c10ffef340ee}">
+      <Implementation>
+        <ST><![CDATA[// 原始 WORD 按寄存器顺序传递，设备的字序和量程由设备 FB 处理。
+CASE _byMbFunc OF
+    3:
+        _fbReadHolding(
+            sIPAddr   := _sActiveIPAddr,
+            nTCPPort  := _nActiveTCPPort,
+            nUnitID   := _nActiveUnitID,
+            nMBAddr   := _wMbAddr,
+            nQuantity := _wMbQty,
+            cbLength  := SIZEOF(_aReadBuf),
+            pDestAddr := ADR(_aReadBuf),
+            bExecute  := _bExecute,
+            tTimeout  := tCommTimeout,
+            bBusy     => _bMbBusy,
+            bError    => _bMbError,
+            nErrId    => _uMbErrorID,
+            cbRead    => _cbMbRead
+        );
+
+    4:
+        _fbReadInput(
+            sIPAddr   := _sActiveIPAddr,
+            nTCPPort  := _nActiveTCPPort,
+            nUnitID   := _nActiveUnitID,
+            nMBAddr   := _wMbAddr,
+            nQuantity := _wMbQty,
+            cbLength  := SIZEOF(_aReadBuf),
+            pDestAddr := ADR(_aReadBuf),
+            bExecute  := _bExecute,
+            tTimeout  := tCommTimeout,
+            bBusy     => _bMbBusy,
+            bError    => _bMbError,
+            nErrId    => _uMbErrorID,
+            cbRead    => _cbMbRead
+        );
+
+    5:
+        _fbWriteCoil(
+            sIPAddr   := _sActiveIPAddr,
+            nTCPPort  := _nActiveTCPPort,
+            nUnitID   := _nActiveUnitID,
+            nMBAddr   := _wMbAddr,
+            nValue    := _aWriteBuf[0],
+            bExecute  := _bExecute,
+            tTimeout  := tCommTimeout,
+            bBusy     => _bMbBusy,
+            bError    => _bMbError,
+            nErrId    => _uMbErrorID
+        );
+
+    6:
+        _fbWriteSingle(
+            sIPAddr   := _sActiveIPAddr,
+            nTCPPort  := _nActiveTCPPort,
+            nUnitID   := _nActiveUnitID,
+            nMBAddr   := _wMbAddr,
+            nValue    := _aWriteBuf[0],
+            bExecute  := _bExecute,
+            tTimeout  := tCommTimeout,
+            bBusy     => _bMbBusy,
+            bError    => _bMbError,
+            nErrId    => _uMbErrorID
+        );
+
+    16:
+        _fbWriteMultiple(
+            sIPAddr   := _sActiveIPAddr,
+            nTCPPort  := _nActiveTCPPort,
+            nUnitID   := _nActiveUnitID,
+            nMBAddr   := _wMbAddr,
+            nQuantity := _wMbQty,
+            cbLength  := WORD_TO_UDINT(_wMbQty) * 2,
+            pSrcAddr  := ADR(_aWriteBuf),
+            bExecute  := _bExecute,
+            tTimeout  := tCommTimeout,
+            bBusy     => _bMbBusy,
+            bError    => _bMbError,
+            nErrId    => _uMbErrorID
+        );
+END_CASE;
+]]></ST>
+      </Implementation>
+    </Action>
+  </POU>
+</TcPlcObject>

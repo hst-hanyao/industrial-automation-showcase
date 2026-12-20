@@ -1,0 +1,153 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="FB_PLT" Id="{779025f1-2ee9-46f1-95f6-c4c4e7704018}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_PLT
+VAR_INPUT
+    // ---------- 跨任务反馈状态（由上层从 GVL_Task 传入，本块不直接引用全局变量） ----------
+    stLiftAxisState : AxisState; // 升降轴实时状态反馈
+    stTiltAxisState : AxisState; // 倾斜轴实时状态反馈
+    stSpinAxisState : AxisState; // 旋转轴实时状态反馈
+
+    // ---------- 阴极泵硬线反馈和许可，由本模块接线 ----------
+    bPumpFaultInputNC   : BOOL;         // 阴极泵常闭故障输入，正常为 TRUE，未接线时禁止启动
+    udiPumpActualRpmIn  : UDINT;        // 阴极泵转速反馈工程量（RPM）
+    lrPumpActualFlowIn  : LREAL;        // 阴极泵实际流量工程量
+    bPumpCommandPermit  : BOOL := TRUE; // 阴极泵新启动与参数写入许可
+    bPumpExecutePermit  : BOOL := TRUE; // 阴极泵持续运行许可，撤销时立即停机
+END_VAR
+
+VAR_IN_OUT
+    stHostCommand     : PLT_Command; // 上位机原始命令区（GVL_HMI.stPLT*Command）
+    stLiftAxisExecute : AxisCommand; // 升降轴跨任务执行请求区
+    stTiltAxisExecute : AxisCommand; // 倾斜轴跨任务执行请求区
+    stSpinAxisExecute : AxisCommand; // 旋转轴跨任务执行请求区
+    stPumpChannel     : ST_ModbusChannel; // 本腔室阴极泵与 Com 交接的独立串口
+END_VAR
+
+VAR_OUTPUT
+    bLiftAxisExecutePermit : BOOL; // 持续传给 Motion
+    bTiltAxisExecutePermit : BOOL; // 持续传给 Motion
+    bSpinAxisExecutePermit : BOOL; // 持续传给 Motion
+    stState     : PLT_State := (eMode := E_PLTMode.Manual); // 本腔室独立维护的状态，调试阶段初始为离线手动
+    stPumpState : PumpState; // 本腔室阴极泵状态，含运行与复位硬线输出
+END_VAR
+
+VAR
+    bAtHome       : BOOL := FALSE;     // 预留本腔室实际原位条件，未接入时不允许二次确认
+    stPlcCommand  : PLT_Command;        // 本腔室内部脉冲命令区，设备请求交 Manual，原位确认由 HostCommand 处理
+    fbInterlock   : FB_PLT_Interlock; // 逐动作命令许可、逐设备执行许可
+    fbError       : FB_PLT_Alarm;     // 执行许可丢失记录
+    fbHostCommand : FB_PLT_HostCommand; // 上位机命令上升沿接收与清零
+    fbManual      : FB_PLT_Manual;      // 当前 PLT 三轴与阴极泵手动控制实例
+    stPumpExecute : PumpCommand;        // 本腔室手动程序交给泵驱动的本地命令
+    fbComponentControl : FB_PLT_ComponentControl; // 本腔室组件驱动与硬线 IO 对接实例
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 1. 由本实例维护 stState.eMode，后续在本腔室内处理切换请求，确认后再更新模式。
+// Offline 单次运行期间仍是离线状态，手动入口关闭。
+// 手动控制权交出前，撤回 Motion 尚未取走的手动动作。保留已发的停机请求，
+// 不覆盖轴参数，也不在自动模式中反复清空执行区。
+IF stState.bManualLicensing AND (stState.eMode <> E_PLTMode.Manual) THEN
+    stLiftAxisExecute.bEnable := FALSE;
+    stLiftAxisExecute.bReset := FALSE;
+    stLiftAxisExecute.bHome := FALSE;
+    stLiftAxisExecute.bSetPosition := FALSE;
+    stLiftAxisExecute.bMoveAbsolute := FALSE;
+    stLiftAxisExecute.bMoveRelative := FALSE;
+    stLiftAxisExecute.bMoveModulo := FALSE;
+    stLiftAxisExecute.bMoveVelocity := FALSE;
+    stTiltAxisExecute.bEnable := FALSE;
+    stTiltAxisExecute.bReset := FALSE;
+    stTiltAxisExecute.bHome := FALSE;
+    stTiltAxisExecute.bSetPosition := FALSE;
+    stTiltAxisExecute.bMoveAbsolute := FALSE;
+    stTiltAxisExecute.bMoveRelative := FALSE;
+    stTiltAxisExecute.bMoveModulo := FALSE;
+    stTiltAxisExecute.bMoveVelocity := FALSE;
+    stSpinAxisExecute.bEnable := FALSE;
+    stSpinAxisExecute.bReset := FALSE;
+    stSpinAxisExecute.bHome := FALSE;
+    stSpinAxisExecute.bSetPosition := FALSE;
+    stSpinAxisExecute.bMoveAbsolute := FALSE;
+    stSpinAxisExecute.bMoveRelative := FALSE;
+    stSpinAxisExecute.bMoveModulo := FALSE;
+    stSpinAxisExecute.bMoveVelocity := FALSE;
+END_IF;
+
+stState.bOffline := (stState.eMode = E_PLTMode.Manual) OR (stState.eMode = E_PLTMode.SingleRun);
+stState.bOnline := (stState.eMode = E_PLTMode.Online);
+stState.bManualLicensing := (stState.eMode = E_PLTMode.Manual);
+
+// TODO 原位判定：在此按本腔室实际反馈逐扫计算 bAtHome，未接入前保持初值 FALSE。
+stState.bAtHome := bAtHome;
+
+// 本扫先计算许可。泵状态来自上一遍组件调用，硬线故障输入使用本扫值。
+fbInterlock(
+    bManualLicensing := stState.bManualLicensing,
+    bAtHome := stState.bAtHome,
+    stLiftAxisState := stLiftAxisState,
+    stTiltAxisState := stTiltAxisState,
+    stSpinAxisState := stSpinAxisState,
+    stPumpState := stPumpState,
+    bPumpFaultInputNC := bPumpFaultInputNC,
+    bPumpCommandPermit := bPumpCommandPermit,
+    bPumpExternalPermit := bPumpExecutePermit,
+    bLiftAxisExecutePermit => bLiftAxisExecutePermit,
+    bTiltAxisExecutePermit => bTiltAxisExecutePermit,
+    bSpinAxisExecutePermit => bSpinAxisExecutePermit
+);
+
+// 无许可时也要采样并清除上位机脉冲，设备公共许可和执行保护保持独立。
+fbHostCommand(
+    bHomeConfirmPermit := fbInterlock.bManualHomeConfirmPermit,
+    bManualLicensing := stState.bManualLicensing,
+    bAtHome := stState.bAtHome,
+    stHostCommand := stHostCommand,
+    stPlcCommand := stPlcCommand,
+    bHomeConfirmed => stState.bHomeConfirmed
+);
+
+// 设备复位仅清本设备的已恢复记录，在 Manual 消费脉冲前采样。
+fbError(
+    bLiftAxisExecutePermit := fbInterlock.bLiftAxisExecutePermit,
+    bLiftAxisReset := stPlcCommand.stLiftAxis.bReset AND fbInterlock.bManualLiftAxisResetPermit
+        AND NOT stPlcCommand.stLiftAxis.bStop AND NOT stPlcCommand.stLiftAxis.bDisable,
+    bTiltAxisExecutePermit := fbInterlock.bTiltAxisExecutePermit,
+    bTiltAxisReset := stPlcCommand.stTiltAxis.bReset AND fbInterlock.bManualTiltAxisResetPermit
+        AND NOT stPlcCommand.stTiltAxis.bStop AND NOT stPlcCommand.stTiltAxis.bDisable,
+    bSpinAxisExecutePermit := fbInterlock.bSpinAxisExecutePermit,
+    bSpinAxisReset := stPlcCommand.stSpinAxis.bReset AND fbInterlock.bManualSpinAxisResetPermit
+        AND NOT stPlcCommand.stSpinAxis.bStop AND NOT stPlcCommand.stSpinAxis.bDisable,
+    bPumpExecutePermit := fbInterlock.bPumpExecutePermit,
+    bPumpReset := stPlcCommand.stPump.bReset AND fbInterlock.bManualPumpResetPermit
+        AND NOT stPlcCommand.stPump.bStop
+);
+
+// 2. 三轴请求交给 Motion，阴极泵请求在当前 PLT 内消费
+fbManual(
+    fbPermit := fbInterlock,
+    stPlcCommand := stPlcCommand,
+    stLiftAxisExecute := stLiftAxisExecute,
+    stTiltAxisExecute := stTiltAxisExecute,
+    stSpinAxisExecute := stSpinAxisExecute,
+    stPumpExecute := stPumpExecute
+);
+
+// 3. 每扫调用组件，硬线停机与复位不等待通信结束。
+fbComponentControl(
+    bPumpFaultInputNC := bPumpFaultInputNC,
+    udiPumpActualRpmIn := udiPumpActualRpmIn,
+    lrPumpActualFlowIn := lrPumpActualFlowIn,
+    bPumpCommandPermit := bPumpCommandPermit,
+    bPumpExecutePermit := fbInterlock.bPumpExecutePermit,
+    tPumpSetStartTimeout := fbManual.tPumpSetStartTimeout,
+    stPumpExecute := stPumpExecute,
+    stPumpChannel := stPumpChannel,
+    stPumpState => stPumpState
+);
+stState.stPump := stPumpState;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

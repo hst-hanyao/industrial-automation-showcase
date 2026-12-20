@@ -1,5 +1,5 @@
-import { lazy, Suspense, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { CapabilityLink } from '../components/CapabilityLink'
 import { IntentLink } from '../components/IntentLink'
 import { getCapabilityNeighbors } from '../data/capabilities'
@@ -15,6 +15,7 @@ import '../styles/hmi.css'
 import '../styles/plc-page.css'
 
 const PlcPackmlPanel = lazy(() => import('./PlcPackmlPanel'))
+const PlcControlWorkbench = lazy(() => import('../components/plc/PlcControlWorkbench'))
 const views = [
   { id: 'architecture', label: '架构总览' },
   { id: 'walkthrough', label: '单片执行流程' },
@@ -23,11 +24,21 @@ const views = [
   { id: 'framework', label: '框架细化' },
   { id: 'packml', label: 'PackML 状态机' },
 ] as const
+const chapterTargets = [
+  { id: 'plc-architecture-top', label: '程序架构与流程' },
+  { id: 'plc-control-design', label: '四类 Control 层设计' },
+  { id: 'plc-interlock-handoff', label: '手自动互锁与交接' },
+  { id: 'plc-source-browser', label: 'TwinCAT 源码浏览（53）' },
+] as const
 
 export default function PlcPage() {
   const [search, setSearch] = useSearchParams()
+  const { key } = useLocation()
   const maintenance = search.get('edit') === '1'
   const view = views.find(({ id }) => id === search.get('view'))?.id ?? 'architecture'
+  const targetSection = search.get('section')
+  const initialDeviceId = search.get('fb') ?? undefined
+  const initialFileId = search.get('file') ?? undefined
   const rootRef = useRef<HTMLElement>(null)
   const architectureRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -35,6 +46,25 @@ export default function PlcPage() {
   const motionMode = useMotionMode()
   const neighbors = getCapabilityNeighbors('plc')
   usePageMeta('PLC 程序架构', headingRef, motionMode === 'reduced' ? 0 : MOTION.focusDelay)
+
+  useEffect(() => {
+    if (!targetSection || !chapterTargets.some((item) => item.id === targetSection)) return
+    let attempts = 0
+    let frame = 0
+    const tryScroll = () => {
+      const target = document.getElementById(targetSection)
+      if (target) {
+        target.scrollIntoView({ block: 'start', behavior: 'instant' })
+        return
+      }
+      if (attempts < 20) {
+        attempts += 1
+        frame = requestAnimationFrame(tryScroll)
+      }
+    }
+    frame = requestAnimationFrame(tryScroll)
+    return () => cancelAnimationFrame(frame)
+  }, [key, targetSection])
 
   useGSAP(
     () => {
@@ -80,6 +110,13 @@ export default function PlcPage() {
     setSearch(next, { preventScrollReset: true })
   }
 
+  function jumpToSection(id: string) {
+    const next = new URLSearchParams(search)
+    next.set('section', id)
+    setSearch(next, { preventScrollReset: true })
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   function onTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
     if (!keys.includes(event.key)) return
@@ -95,20 +132,32 @@ export default function PlcPage() {
 
   return (
     <main ref={rootRef} id="main-content" className="detail-page plc-page" tabIndex={-1}>
-      <section className="detail-hero detail-hero--architecture">
+      <section className="detail-hero detail-hero--architecture" id="plc-architecture-top">
         <div className="detail-hero__index" data-detail-intro aria-hidden="true"><span>02</span><i /><small>03</small></div>
         <div className="detail-hero__copy">
           <p className="eyebrow" data-detail-intro>PLC · 核心控制程序</p>
           <h1 ref={headingRef} tabIndex={-1} data-detail-intro>PLC 程序架构</h1>
-          <p className="detail-hero__lead" data-detail-intro>以晶圆电镀设备为例，查看 PLC 任务划分、整机与腔室交接、设备操作流程及 PackML 状态流转。</p>
+          <p className="detail-hero__lead" data-detail-intro>以晶圆电镀设备 TwinCAT Template Project（Untitled1）为例，查看任务划分、Control 层四类设备功能块、PLT 腔室手自动互锁及 53 个真实 ST 源码文件。</p>
           <div className="tag-row" data-detail-intro>
-            {['TwinCAT', 'IEC 61131-3', 'PackML'].map((tag) => <span key={tag} translate="no">{tag}</span>)}
+            {['TwinCAT 3', 'IEC 61131-3 ST', 'PackML', 'Control 层 FB', 'FB_PLT'].map((tag) => <span key={tag} translate="no">{tag}</span>)}
           </div>
           <Link to="/learn/plc" className="detail-learning-link" data-detail-intro>
             学习记录（{getPublishedNoteCount('plc')} 篇）<span aria-hidden="true">↗</span>
           </Link>
         </div>
         <div className="detail-hero__visual hmi-explorer plc-explorer" data-detail-intro>
+          <nav className="chapter-nav" aria-label="PLC 栏目章节">
+            {chapterTargets.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="plc-chapter-btn"
+                onClick={() => jumpToSection(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
           <div className="hmi-explorer__toolbar">
             <div><p className="hmi-explorer__eyebrow">程序架构 · 运行流程</p><h2>程序框架与运行流程</h2></div>
           </div>
@@ -149,6 +198,14 @@ export default function PlcPage() {
           <Link className="text-link" to="/plc/case">补充阅读：TwinCAT 多任务控制案例复盘 <span aria-hidden="true">↗</span></Link>
         </div>
       </section>
+
+      <Suspense fallback={<p className="plc-panel-loading" role="status">正在加载 Control 层设计与源码工作台…</p>}>
+        <PlcControlWorkbench
+          key={`${initialDeviceId ?? ''}:${initialFileId ?? ''}`}
+          initialDeviceId={initialDeviceId}
+          initialFileId={initialFileId}
+        />
+      </Suspense>
 
       <nav className="project-pagination" aria-label="相邻能力项目">
         <CapabilityLink capability={neighbors.previous}>

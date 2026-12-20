@@ -1,0 +1,384 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="FB_PLT_HostCommand" Id="{19e585a4-050c-4c71-87fe-b5470ce8811b}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_PLT_HostCommand
+VAR_INPUT
+    bManualLicensing : BOOL; // 本腔室手动许可，由 FB_PLT 根据已确认的运行状态提供
+    bHomeConfirmPermit : BOOL; // Interlock 给出的腔室原位确认许可
+    bAtHome          : BOOL; // 保留原位输入接口，原位条件由 Interlock 统一判定
+END_VAR
+
+VAR_OUTPUT
+    bHomeConfirmed : BOOL; // 本次原位二次确认有效，许可或原位丢失、手动改变状态时撤销
+END_VAR
+
+VAR_IN_OUT
+    stHostCommand : PLT_Command; // 上位机原始命令区（GVL_HMI.stPLT*Command），上升沿后保持 1 个扫描周期再清零
+    stPlcCommand  : PLT_Command; // PLC 内部脉冲命令区（FB_PLT.stPlcCommand），供下层消费
+END_VAR
+
+VAR
+    _stHostSample : PLT_Command;              // 本扫描上位机命令快照，防止异步 ADS 写入导致误清零
+    _aEdge        : ARRAY[1..64] OF R_TRIG;   // 上升沿检测数组（1..10 升降 / 11..20 倾斜 / 21..30 旋转 / 31..36 阴极泵 / 37..39 三轴模数定位 / 40 腔室原位确认 / 41..64 预留）
+    _nEdge        : INT;                      // 遍历设备原始请求沿，排除只读命令与腔室确认
+    _bChangeAttempt : BOOL;                   // 本扫尝试改变设备状态，包含被后续互锁拒绝的请求
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 先快照本扫描上位机请求：第 1 扫由 R_TRIG 触发脉冲且保留 stHostCommand 为 TRUE（保持 1 个扫描周期供 Scope 捕获），
+// 第 2 扫同一请求仍为 TRUE 且 R_TRIG.Q=FALSE 时，再清零 stHostCommand 并重装沿检测。
+// 取沿和清零只看原始请求，许可只在向内部转交时判断，拒绝的命令不补发。
+_stHostSample := stHostCommand;
+
+// ============================================================
+// 一、升降轴上位机命令接收（_aEdge[1..10]）
+// ============================================================
+_aEdge[1](CLK := _stHostSample.stLiftAxis.bEnable);
+_aEdge[2](CLK := _stHostSample.stLiftAxis.bDisable);
+_aEdge[3](CLK := _stHostSample.stLiftAxis.bReset);
+_aEdge[4](CLK := _stHostSample.stLiftAxis.bHome);
+_aEdge[5](CLK := _stHostSample.stLiftAxis.bSetPosition);
+_aEdge[6](CLK := _stHostSample.stLiftAxis.bMoveAbsolute);
+_aEdge[7](CLK := _stHostSample.stLiftAxis.bMoveRelative);
+_aEdge[37](CLK := _stHostSample.stLiftAxis.bMoveModulo);
+_aEdge[8](CLK := _stHostSample.stLiftAxis.bMoveVelocity);
+_aEdge[9](CLK := _stHostSample.stLiftAxis.bHalt);
+_aEdge[10](CLK := _stHostSample.stLiftAxis.bStop);
+
+stPlcCommand.stLiftAxis.bEnable := _aEdge[1].Q AND bManualLicensing;
+stPlcCommand.stLiftAxis.bDisable := _aEdge[2].Q AND bManualLicensing;
+stPlcCommand.stLiftAxis.bReset := _aEdge[3].Q AND bManualLicensing;
+stPlcCommand.stLiftAxis.bHome := _aEdge[4].Q AND bManualLicensing;
+stPlcCommand.stLiftAxis.bSetPosition := _aEdge[5].Q AND bManualLicensing;
+stPlcCommand.stLiftAxis.bMoveAbsolute := _aEdge[6].Q AND bManualLicensing;
+stPlcCommand.stLiftAxis.bMoveRelative := _aEdge[7].Q AND bManualLicensing;
+stPlcCommand.stLiftAxis.bMoveModulo := _aEdge[37].Q AND bManualLicensing;
+stPlcCommand.stLiftAxis.bMoveVelocity := _aEdge[8].Q AND bManualLicensing;
+stPlcCommand.stLiftAxis.bHalt := _aEdge[9].Q AND bManualLicensing;
+stPlcCommand.stLiftAxis.bStop := _aEdge[10].Q AND bManualLicensing;
+
+IF stPlcCommand.stLiftAxis.bMoveAbsolute
+    OR stPlcCommand.stLiftAxis.bMoveRelative
+    OR stPlcCommand.stLiftAxis.bMoveModulo
+    OR stPlcCommand.stLiftAxis.bMoveVelocity THEN
+    stPlcCommand.stLiftAxis.lrAbsPosition    := _stHostSample.stLiftAxis.lrAbsPosition;
+    stPlcCommand.stLiftAxis.lrRelaPosition   := _stHostSample.stLiftAxis.lrRelaPosition;
+    stPlcCommand.stLiftAxis.lrModuloPosition := _stHostSample.stLiftAxis.lrModuloPosition;
+    stPlcCommand.stLiftAxis.nModuloDirection := _stHostSample.stLiftAxis.nModuloDirection;
+    stPlcCommand.stLiftAxis.lrVelocity       := _stHostSample.stLiftAxis.lrVelocity;
+    stPlcCommand.stLiftAxis.lrAcceleration   := _stHostSample.stLiftAxis.lrAcceleration;
+    stPlcCommand.stLiftAxis.lrDeceleration   := _stHostSample.stLiftAxis.lrDeceleration;
+    stPlcCommand.stLiftAxis.lrJerk           := _stHostSample.stLiftAxis.lrJerk;
+END_IF;
+
+IF stPlcCommand.stLiftAxis.bSetPosition THEN
+    stPlcCommand.stLiftAxis.lrSetPosition := _stHostSample.stLiftAxis.lrSetPosition;
+END_IF;
+
+// 保持 1 个扫描周期后，在下一扫描清零上位机请求并重装上升沿检测
+IF _stHostSample.stLiftAxis.bEnable AND NOT _aEdge[1].Q THEN
+    stHostCommand.stLiftAxis.bEnable := FALSE;
+    _aEdge[1](CLK := FALSE);
+END_IF;
+IF _stHostSample.stLiftAxis.bDisable AND NOT _aEdge[2].Q THEN
+    stHostCommand.stLiftAxis.bDisable := FALSE;
+    _aEdge[2](CLK := FALSE);
+END_IF;
+IF _stHostSample.stLiftAxis.bReset AND NOT _aEdge[3].Q THEN
+    stHostCommand.stLiftAxis.bReset := FALSE;
+    _aEdge[3](CLK := FALSE);
+END_IF;
+IF _stHostSample.stLiftAxis.bHome AND NOT _aEdge[4].Q THEN
+    stHostCommand.stLiftAxis.bHome := FALSE;
+    _aEdge[4](CLK := FALSE);
+END_IF;
+IF _stHostSample.stLiftAxis.bSetPosition AND NOT _aEdge[5].Q THEN
+    stHostCommand.stLiftAxis.bSetPosition := FALSE;
+    _aEdge[5](CLK := FALSE);
+END_IF;
+IF _stHostSample.stLiftAxis.bMoveAbsolute AND NOT _aEdge[6].Q THEN
+    stHostCommand.stLiftAxis.bMoveAbsolute := FALSE;
+    _aEdge[6](CLK := FALSE);
+END_IF;
+IF _stHostSample.stLiftAxis.bMoveRelative AND NOT _aEdge[7].Q THEN
+    stHostCommand.stLiftAxis.bMoveRelative := FALSE;
+    _aEdge[7](CLK := FALSE);
+END_IF;
+IF _stHostSample.stLiftAxis.bMoveModulo AND NOT _aEdge[37].Q THEN
+    stHostCommand.stLiftAxis.bMoveModulo := FALSE;
+    _aEdge[37](CLK := FALSE);
+END_IF;
+IF _stHostSample.stLiftAxis.bMoveVelocity AND NOT _aEdge[8].Q THEN
+    stHostCommand.stLiftAxis.bMoveVelocity := FALSE;
+    _aEdge[8](CLK := FALSE);
+END_IF;
+IF _stHostSample.stLiftAxis.bHalt AND NOT _aEdge[9].Q THEN
+    stHostCommand.stLiftAxis.bHalt := FALSE;
+    _aEdge[9](CLK := FALSE);
+END_IF;
+IF _stHostSample.stLiftAxis.bStop AND NOT _aEdge[10].Q THEN
+    stHostCommand.stLiftAxis.bStop := FALSE;
+    _aEdge[10](CLK := FALSE);
+END_IF;
+
+// ============================================================
+// 二、倾斜轴上位机命令接收（_aEdge[11..20]）
+// ============================================================
+_aEdge[11](CLK := _stHostSample.stTiltAxis.bEnable);
+_aEdge[12](CLK := _stHostSample.stTiltAxis.bDisable);
+_aEdge[13](CLK := _stHostSample.stTiltAxis.bReset);
+_aEdge[14](CLK := _stHostSample.stTiltAxis.bHome);
+_aEdge[15](CLK := _stHostSample.stTiltAxis.bSetPosition);
+_aEdge[16](CLK := _stHostSample.stTiltAxis.bMoveAbsolute);
+_aEdge[17](CLK := _stHostSample.stTiltAxis.bMoveRelative);
+_aEdge[38](CLK := _stHostSample.stTiltAxis.bMoveModulo);
+_aEdge[18](CLK := _stHostSample.stTiltAxis.bMoveVelocity);
+_aEdge[19](CLK := _stHostSample.stTiltAxis.bHalt);
+_aEdge[20](CLK := _stHostSample.stTiltAxis.bStop);
+
+stPlcCommand.stTiltAxis.bEnable := _aEdge[11].Q AND bManualLicensing;
+stPlcCommand.stTiltAxis.bDisable := _aEdge[12].Q AND bManualLicensing;
+stPlcCommand.stTiltAxis.bReset := _aEdge[13].Q AND bManualLicensing;
+stPlcCommand.stTiltAxis.bHome := _aEdge[14].Q AND bManualLicensing;
+stPlcCommand.stTiltAxis.bSetPosition := _aEdge[15].Q AND bManualLicensing;
+stPlcCommand.stTiltAxis.bMoveAbsolute := _aEdge[16].Q AND bManualLicensing;
+stPlcCommand.stTiltAxis.bMoveRelative := _aEdge[17].Q AND bManualLicensing;
+stPlcCommand.stTiltAxis.bMoveModulo := _aEdge[38].Q AND bManualLicensing;
+stPlcCommand.stTiltAxis.bMoveVelocity := _aEdge[18].Q AND bManualLicensing;
+stPlcCommand.stTiltAxis.bHalt := _aEdge[19].Q AND bManualLicensing;
+stPlcCommand.stTiltAxis.bStop := _aEdge[20].Q AND bManualLicensing;
+
+IF stPlcCommand.stTiltAxis.bMoveAbsolute
+    OR stPlcCommand.stTiltAxis.bMoveRelative
+    OR stPlcCommand.stTiltAxis.bMoveModulo
+    OR stPlcCommand.stTiltAxis.bMoveVelocity THEN
+    stPlcCommand.stTiltAxis.lrAbsPosition    := _stHostSample.stTiltAxis.lrAbsPosition;
+    stPlcCommand.stTiltAxis.lrRelaPosition   := _stHostSample.stTiltAxis.lrRelaPosition;
+    stPlcCommand.stTiltAxis.lrModuloPosition := _stHostSample.stTiltAxis.lrModuloPosition;
+    stPlcCommand.stTiltAxis.nModuloDirection := _stHostSample.stTiltAxis.nModuloDirection;
+    stPlcCommand.stTiltAxis.lrVelocity       := _stHostSample.stTiltAxis.lrVelocity;
+    stPlcCommand.stTiltAxis.lrAcceleration   := _stHostSample.stTiltAxis.lrAcceleration;
+    stPlcCommand.stTiltAxis.lrDeceleration   := _stHostSample.stTiltAxis.lrDeceleration;
+    stPlcCommand.stTiltAxis.lrJerk           := _stHostSample.stTiltAxis.lrJerk;
+END_IF;
+
+IF stPlcCommand.stTiltAxis.bSetPosition THEN
+    stPlcCommand.stTiltAxis.lrSetPosition := _stHostSample.stTiltAxis.lrSetPosition;
+END_IF;
+
+IF _stHostSample.stTiltAxis.bEnable AND NOT _aEdge[11].Q THEN
+    stHostCommand.stTiltAxis.bEnable := FALSE;
+    _aEdge[11](CLK := FALSE);
+END_IF;
+IF _stHostSample.stTiltAxis.bDisable AND NOT _aEdge[12].Q THEN
+    stHostCommand.stTiltAxis.bDisable := FALSE;
+    _aEdge[12](CLK := FALSE);
+END_IF;
+IF _stHostSample.stTiltAxis.bReset AND NOT _aEdge[13].Q THEN
+    stHostCommand.stTiltAxis.bReset := FALSE;
+    _aEdge[13](CLK := FALSE);
+END_IF;
+IF _stHostSample.stTiltAxis.bHome AND NOT _aEdge[14].Q THEN
+    stHostCommand.stTiltAxis.bHome := FALSE;
+    _aEdge[14](CLK := FALSE);
+END_IF;
+IF _stHostSample.stTiltAxis.bSetPosition AND NOT _aEdge[15].Q THEN
+    stHostCommand.stTiltAxis.bSetPosition := FALSE;
+    _aEdge[15](CLK := FALSE);
+END_IF;
+IF _stHostSample.stTiltAxis.bMoveAbsolute AND NOT _aEdge[16].Q THEN
+    stHostCommand.stTiltAxis.bMoveAbsolute := FALSE;
+    _aEdge[16](CLK := FALSE);
+END_IF;
+IF _stHostSample.stTiltAxis.bMoveRelative AND NOT _aEdge[17].Q THEN
+    stHostCommand.stTiltAxis.bMoveRelative := FALSE;
+    _aEdge[17](CLK := FALSE);
+END_IF;
+IF _stHostSample.stTiltAxis.bMoveModulo AND NOT _aEdge[38].Q THEN
+    stHostCommand.stTiltAxis.bMoveModulo := FALSE;
+    _aEdge[38](CLK := FALSE);
+END_IF;
+IF _stHostSample.stTiltAxis.bMoveVelocity AND NOT _aEdge[18].Q THEN
+    stHostCommand.stTiltAxis.bMoveVelocity := FALSE;
+    _aEdge[18](CLK := FALSE);
+END_IF;
+IF _stHostSample.stTiltAxis.bHalt AND NOT _aEdge[19].Q THEN
+    stHostCommand.stTiltAxis.bHalt := FALSE;
+    _aEdge[19](CLK := FALSE);
+END_IF;
+IF _stHostSample.stTiltAxis.bStop AND NOT _aEdge[20].Q THEN
+    stHostCommand.stTiltAxis.bStop := FALSE;
+    _aEdge[20](CLK := FALSE);
+END_IF;
+
+// ============================================================
+// 三、旋转轴上位机命令接收（_aEdge[21..30]）
+// ============================================================
+_aEdge[21](CLK := _stHostSample.stSpinAxis.bEnable);
+_aEdge[22](CLK := _stHostSample.stSpinAxis.bDisable);
+_aEdge[23](CLK := _stHostSample.stSpinAxis.bReset);
+_aEdge[24](CLK := _stHostSample.stSpinAxis.bHome);
+_aEdge[25](CLK := _stHostSample.stSpinAxis.bSetPosition);
+_aEdge[26](CLK := _stHostSample.stSpinAxis.bMoveAbsolute);
+_aEdge[27](CLK := _stHostSample.stSpinAxis.bMoveRelative);
+_aEdge[39](CLK := _stHostSample.stSpinAxis.bMoveModulo);
+_aEdge[28](CLK := _stHostSample.stSpinAxis.bMoveVelocity);
+_aEdge[29](CLK := _stHostSample.stSpinAxis.bHalt);
+_aEdge[30](CLK := _stHostSample.stSpinAxis.bStop);
+
+stPlcCommand.stSpinAxis.bEnable := _aEdge[21].Q AND bManualLicensing;
+stPlcCommand.stSpinAxis.bDisable := _aEdge[22].Q AND bManualLicensing;
+stPlcCommand.stSpinAxis.bReset := _aEdge[23].Q AND bManualLicensing;
+stPlcCommand.stSpinAxis.bHome := _aEdge[24].Q AND bManualLicensing;
+stPlcCommand.stSpinAxis.bSetPosition := _aEdge[25].Q AND bManualLicensing;
+stPlcCommand.stSpinAxis.bMoveAbsolute := _aEdge[26].Q AND bManualLicensing;
+stPlcCommand.stSpinAxis.bMoveRelative := _aEdge[27].Q AND bManualLicensing;
+stPlcCommand.stSpinAxis.bMoveModulo := _aEdge[39].Q AND bManualLicensing;
+stPlcCommand.stSpinAxis.bMoveVelocity := _aEdge[28].Q AND bManualLicensing;
+stPlcCommand.stSpinAxis.bHalt := _aEdge[29].Q AND bManualLicensing;
+stPlcCommand.stSpinAxis.bStop := _aEdge[30].Q AND bManualLicensing;
+
+IF stPlcCommand.stSpinAxis.bMoveAbsolute
+    OR stPlcCommand.stSpinAxis.bMoveRelative
+    OR stPlcCommand.stSpinAxis.bMoveModulo
+    OR stPlcCommand.stSpinAxis.bMoveVelocity THEN
+    stPlcCommand.stSpinAxis.lrAbsPosition    := _stHostSample.stSpinAxis.lrAbsPosition;
+    stPlcCommand.stSpinAxis.lrRelaPosition   := _stHostSample.stSpinAxis.lrRelaPosition;
+    stPlcCommand.stSpinAxis.lrModuloPosition := _stHostSample.stSpinAxis.lrModuloPosition;
+    stPlcCommand.stSpinAxis.nModuloDirection := _stHostSample.stSpinAxis.nModuloDirection;
+    stPlcCommand.stSpinAxis.lrVelocity       := _stHostSample.stSpinAxis.lrVelocity;
+    stPlcCommand.stSpinAxis.lrAcceleration   := _stHostSample.stSpinAxis.lrAcceleration;
+    stPlcCommand.stSpinAxis.lrDeceleration   := _stHostSample.stSpinAxis.lrDeceleration;
+    stPlcCommand.stSpinAxis.lrJerk           := _stHostSample.stSpinAxis.lrJerk;
+END_IF;
+
+IF stPlcCommand.stSpinAxis.bSetPosition THEN
+    stPlcCommand.stSpinAxis.lrSetPosition := _stHostSample.stSpinAxis.lrSetPosition;
+END_IF;
+
+IF _stHostSample.stSpinAxis.bEnable AND NOT _aEdge[21].Q THEN
+    stHostCommand.stSpinAxis.bEnable := FALSE;
+    _aEdge[21](CLK := FALSE);
+END_IF;
+IF _stHostSample.stSpinAxis.bDisable AND NOT _aEdge[22].Q THEN
+    stHostCommand.stSpinAxis.bDisable := FALSE;
+    _aEdge[22](CLK := FALSE);
+END_IF;
+IF _stHostSample.stSpinAxis.bReset AND NOT _aEdge[23].Q THEN
+    stHostCommand.stSpinAxis.bReset := FALSE;
+    _aEdge[23](CLK := FALSE);
+END_IF;
+IF _stHostSample.stSpinAxis.bHome AND NOT _aEdge[24].Q THEN
+    stHostCommand.stSpinAxis.bHome := FALSE;
+    _aEdge[24](CLK := FALSE);
+END_IF;
+IF _stHostSample.stSpinAxis.bSetPosition AND NOT _aEdge[25].Q THEN
+    stHostCommand.stSpinAxis.bSetPosition := FALSE;
+    _aEdge[25](CLK := FALSE);
+END_IF;
+IF _stHostSample.stSpinAxis.bMoveAbsolute AND NOT _aEdge[26].Q THEN
+    stHostCommand.stSpinAxis.bMoveAbsolute := FALSE;
+    _aEdge[26](CLK := FALSE);
+END_IF;
+IF _stHostSample.stSpinAxis.bMoveRelative AND NOT _aEdge[27].Q THEN
+    stHostCommand.stSpinAxis.bMoveRelative := FALSE;
+    _aEdge[27](CLK := FALSE);
+END_IF;
+IF _stHostSample.stSpinAxis.bMoveModulo AND NOT _aEdge[39].Q THEN
+    stHostCommand.stSpinAxis.bMoveModulo := FALSE;
+    _aEdge[39](CLK := FALSE);
+END_IF;
+IF _stHostSample.stSpinAxis.bMoveVelocity AND NOT _aEdge[28].Q THEN
+    stHostCommand.stSpinAxis.bMoveVelocity := FALSE;
+    _aEdge[28](CLK := FALSE);
+END_IF;
+IF _stHostSample.stSpinAxis.bHalt AND NOT _aEdge[29].Q THEN
+    stHostCommand.stSpinAxis.bHalt := FALSE;
+    _aEdge[29](CLK := FALSE);
+END_IF;
+IF _stHostSample.stSpinAxis.bStop AND NOT _aEdge[30].Q THEN
+    stHostCommand.stSpinAxis.bStop := FALSE;
+    _aEdge[30](CLK := FALSE);
+END_IF;
+
+// ============================================================
+// 四、腔室阴极泵上位机命令接收（_aEdge[31..36]，来自完整 PLT_Command 结构体）
+// ============================================================
+_aEdge[31](CLK := _stHostSample.stPump.bStart);
+_aEdge[32](CLK := _stHostSample.stPump.bStop);
+_aEdge[33](CLK := _stHostSample.stPump.bReset);
+_aEdge[34](CLK := _stHostSample.stPump.bSetSpeed);
+_aEdge[35](CLK := _stHostSample.stPump.bSetFlow);
+_aEdge[36](CLK := _stHostSample.stPump.bReadSpeedTest);
+
+stPlcCommand.stPump.bStart := _aEdge[31].Q AND bManualLicensing;
+stPlcCommand.stPump.bStop := _aEdge[32].Q AND bManualLicensing;
+stPlcCommand.stPump.bReset := _aEdge[33].Q AND bManualLicensing;
+stPlcCommand.stPump.bSetSpeed := _aEdge[34].Q AND bManualLicensing;
+stPlcCommand.stPump.bSetFlow := _aEdge[35].Q AND bManualLicensing;
+stPlcCommand.stPump.bReadSpeedTest := _aEdge[36].Q AND bManualLicensing;
+
+IF stPlcCommand.stPump.bSetSpeed THEN
+    stPlcCommand.stPump.udiTargetRpm := _stHostSample.stPump.udiTargetRpm;
+END_IF;
+
+IF stPlcCommand.stPump.bSetFlow THEN
+    stPlcCommand.stPump.lrTargetFlow := _stHostSample.stPump.lrTargetFlow;
+END_IF;
+
+// 保持 1 个扫描周期后，在下一扫描清零上位机请求并重装上升沿检测
+IF _stHostSample.stPump.bStart AND NOT _aEdge[31].Q THEN
+    stHostCommand.stPump.bStart := FALSE;
+    _aEdge[31](CLK := FALSE);
+END_IF;
+IF _stHostSample.stPump.bStop AND NOT _aEdge[32].Q THEN
+    stHostCommand.stPump.bStop := FALSE;
+    _aEdge[32](CLK := FALSE);
+END_IF;
+IF _stHostSample.stPump.bReset AND NOT _aEdge[33].Q THEN
+    stHostCommand.stPump.bReset := FALSE;
+    _aEdge[33](CLK := FALSE);
+END_IF;
+IF _stHostSample.stPump.bSetSpeed AND NOT _aEdge[34].Q THEN
+    stHostCommand.stPump.bSetSpeed := FALSE;
+    _aEdge[34](CLK := FALSE);
+END_IF;
+IF _stHostSample.stPump.bSetFlow AND NOT _aEdge[35].Q THEN
+    stHostCommand.stPump.bSetFlow := FALSE;
+    _aEdge[35](CLK := FALSE);
+END_IF;
+IF _stHostSample.stPump.bReadSpeedTest AND NOT _aEdge[36].Q THEN
+    stHostCommand.stPump.bReadSpeedTest := FALSE;
+    _aEdge[36](CLK := FALSE);
+END_IF;
+
+// ============================================================
+// 五、腔室原位二次确认（_aEdge[40]），与轴和泵的故障复位相互独立
+// ============================================================
+// 1..39 中只有阴极泵读转速（36）不改变设备状态。原始沿在首扫保留，次扫才重装。
+_bChangeAttempt := FALSE;
+FOR _nEdge := 1 TO 39 DO
+    IF (_nEdge <> 36) AND _aEdge[_nEdge].Q THEN
+        _bChangeAttempt := TRUE;
+        EXIT;
+    END_IF;
+END_FOR;
+
+_aEdge[40](CLK := _stHostSample.bReset);
+stPlcCommand.bReset := _aEdge[40].Q AND bHomeConfirmPermit AND NOT _bChangeAttempt;
+
+// 确认许可失效或同扫尝试改变设备状态时撤销确认，许可恢复后须重新按 Reset。
+IF NOT bHomeConfirmPermit OR _bChangeAttempt THEN
+    bHomeConfirmed := FALSE;
+ELSIF stPlcCommand.bReset THEN
+    bHomeConfirmed := TRUE;
+END_IF;
+
+IF _stHostSample.bReset AND NOT _aEdge[40].Q THEN
+    stHostCommand.bReset := FALSE;
+    _aEdge[40](CLK := FALSE);
+END_IF;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="FB_DuKeChannel" Id="{6dbbc621-582f-4aaa-bd2c-6f5ffe74d46c}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_DuKeChannel
+VAR_INPUT
+    sIPAddr   : T_IPv4Addr; // 本泵所属 TCP 透传网关地址
+    nPort     : UDINT;      // 对应单独物理串口的 TCP 端口号
+    byAddress : BYTE;       // 与泵拨码对应的 OEM 地址字节
+END_VAR
+VAR_IN_OUT
+    fbPump    : FB_DuKePump;     // 本通道唯一的泵驱动和 TCP 连接
+    stChannel : ST_DuKeChannel;  // Logic 提交的命令快照与握手信号
+    stResult  : DosingPumpState; // Com 写回本路反馈，供 Logic 整包采样
+END_VAR
+VAR_OUTPUT
+    bEnable : BOOL; // 当前通道取用的连接使能
+END_VAR
+VAR CONSTANT
+    cSyringeUl   : LREAL := 250.0; // 临时量筒容量（微升），更换量筒时同步核对初始化驱动力
+    cStrokeSteps : UDINT := 6000;  // 标准步模式单行程总步数
+    cInitForce   : BYTE := 1;      // 250 微升量筒采用半力初始化（Z1R）
+END_VAR
+VAR
+    _stPulse : DosingPumpCommand; // 仅本次驱动调用有效的命令副本
+    _stEmpty : DosingPumpCommand; // 无操作的空命令，用于清除所有脉冲
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 每个物理串口单独交接。先锁存命令并置 Busy，再清 SetStart。
+// 即使本扫未取得锁，仍让已受理的 OEM 事务继续运行。
+_stPulse := _stEmpty;
+IF Tc2_System.TestAndSet(stChannel.bLock) THEN
+    bEnable := stChannel.bEnable;
+    IF stChannel.SetStart THEN
+        IF bEnable AND (NOT stChannel.Busy OR stChannel.stCommand.bStop) THEN
+            IF stChannel.stCommand.bStop THEN
+                _stPulse.bStop := TRUE;
+            ELSE
+                _stPulse := stChannel.stCommand;
+            END_IF;
+            stChannel.Busy := TRUE;
+        END_IF;
+        stChannel.SetStart := FALSE;
+    END_IF;
+    stChannel.bLock := FALSE;
+END_IF;
+
+// TCP 收发与超时重发在锁外执行，参数只取本次请求的快照。
+fbPump(
+    bEnable           := bEnable,
+    sIPAddr           := sIPAddr,
+    nPort             := nPort,
+    byAddress         := byAddress,
+    udiMaxSteps       := cStrokeSteps,
+    lrStepsPerMl      := UDINT_TO_LREAL(cStrokeSteps) * 1000.0 / cSyringeUl,
+    byInitForce       := cInitForce,
+    nMaxRetries       := 2,
+    bInit             := _stPulse.bInit,
+    bDispense         := _stPulse.bDispense,
+    bStop             := _stPulse.bStop,
+    bReset            := _stPulse.bReset,
+    bValveInput       := _stPulse.bValveInput,
+    bValveOutput      := _stPulse.bValveOutput,
+    bMoveAbsolute     := _stPulse.bMoveAbsolute,
+    bReadVelocity     := _stPulse.bReadVelocity,
+    bSetVelocity      := _stPulse.bSetVelocity,
+    lrTargetVolumeMl  := _stPulse.lrTargetVolumeMl,
+    udiVelocity       := _stPulse.udiVelocity
+);
+
+IF NOT Tc2_System.TestAndSet(stChannel.bLock) THEN
+    RETURN;
+END_IF;
+
+stResult.bCommandReceiverReady  := fbPump.bCommandReceiverReady;
+stResult.bConnected             := fbPump.bConnected;
+stResult.bCommValid             := fbPump.bCommValid;
+stResult.bCommError             := fbPump.bCommError;
+stResult.uCommErrorID           := fbPump.uCommErrorID;
+stResult.bInitialized           := fbPump.bInitialized;
+stResult.bReady                 := fbPump.bReady;
+stResult.bDone                  := fbPump.bDone;
+stResult.bError                 := fbPump.bError;
+stResult.uErrorID               := fbPump.uErrorID;
+stResult.bFault                 := fbPump.bFault;
+stResult.lrActualVolumeMl       := fbPump.lrActualVolumeMl;
+stResult.lrDispensedVolumeMl    := fbPump.lrDispensedVolumeMl;
+stResult.bDispenseAborted       := fbPump.bDispenseAborted;
+stResult.bVelocityValid         := fbPump.bVelocityValid;
+stResult.byLastStatusByte       := fbPump.byLastStatusByte;
+stResult.nRetryCount            := fbPump.nRetryCount;
+stResult.udiActualVelocity      := fbPump.udiActualVelocity;
+stResult.udiTargetTotalSteps    := fbPump.udiTargetTotalSteps;
+stResult.udiDispensedSteps      := fbPump.udiDispensedSteps;
+stResult.sLastCmdAscii          := fbPump.sLastCmdAscii;
+stResult.sLastRespData          := fbPump.sLastRespData;
+stResult.bEnabled              := bEnable;
+stResult.byAddress             := byAddress;
+stResult.nPort                 := nPort;
+stResult.sIPAddr               := sIPAddr;
+stResult.udiFullStrokeSteps    := cStrokeSteps;
+stResult.lrSyringeUl           := cSyringeUl;
+stResult.dwFaultCode           := BYTE_TO_DWORD(fbPump.byPumpErrorCode);
+stResult.lrTargetVolumeMl      := fbPump.lrTargetVolumeMlOut;
+// 一条业务请求可包含多个 OEM 帧，驱动返回空闲后才释放 Busy。
+stResult.bBusy := fbPump.bBusy OR (fbPump.nActiveStep <> 0);
+stChannel.Busy := stResult.bBusy;
+stChannel.bLock := FALSE;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

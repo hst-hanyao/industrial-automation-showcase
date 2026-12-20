@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="ST_DuKeChannel" Id="{438026b1-77ae-417b-b266-2a90115866bc}">
+    <Declaration><![CDATA[TYPE ST_DuKeChannel :
+STRUCT
+    bLock     : BOOL;              // Logic 与 Com 交接命令和反馈时的互斥标志
+    bEnable   : BOOL;              // 通信连接使能，独立于单次请求
+    SetStart  : BOOL;              // Logic 发布请求后置位，Com 受理时清零
+    Busy      : BOOL;              // Com 受理时置位，写回完整结果后清零
+    stCommand : DosingPumpCommand; // 本次命令和参数快照，交接期间不随上位机变化
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

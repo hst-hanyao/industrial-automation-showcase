@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <DUT Name="COM_Command" Id="{e1d2ad56-7a9e-47b0-9eb9-0cfdb3046a28}">
+    <Declaration><![CDATA[TYPE COM_Command :
+STRUCT
+	// ---------- DI 水总阀 ----------
+
+    bDiWaterMainValveOpen  : BOOL; // DI 水总阀打开请求
+    bDiWaterMainValveClose : BOOL; // DI 水总阀关闭请求
+
+    // ---------- 干燥氮气总阀 ----------
+
+    bProcessN2MainValveOpen  : BOOL; // 干燥氮气总阀打开请求
+    bProcessN2MainValveClose : BOOL; // 干燥氮气总阀关闭请求
+
+    // ---------- 镀液补液阀 ----------
+
+    bPlatingFillValveOpen  : BOOL; // 镀液补液阀打开请求
+    bPlatingFillValveClose : BOOL; // 镀液补液阀关闭请求
+
+    // ---------- 镀液槽维护排空阀 ----------
+
+    bPlatingDrainValveOpen  : BOOL; // 镀液槽维护排空阀打开请求
+    bPlatingDrainValveClose : BOOL; // 镀液槽维护排空阀关闭请求
+
+    // ---------- 循环泵 ----------
+
+    bCirculationPumpStart        : BOOL; // 循环泵启动请求
+    bCirculationPumpStop         : BOOL; // 循环泵停止请求
+    bCirculationPumpReset        : BOOL; // 循环泵故障复位请求
+    rCirculationPumpRateSetpoint : REAL; // 循环泵速度给定值
+    bCirculationPumpApplyRate    : BOOL; // 应用循环泵速度给定请求
+
+    // ---------- 添加剂泵 ----------
+
+    bAdditivePumpStart        : BOOL; // 添加剂泵启动请求
+    bAdditivePumpStop         : BOOL; // 添加剂泵停止请求
+    bAdditivePumpReset        : BOOL; // 添加剂泵故障复位请求
+    rAdditivePumpRateSetpoint : REAL; // 添加剂泵计量率给定值
+    bAdditivePumpApplyRate    : BOOL; // 应用添加剂泵计量率请求
+
+    // ---------- 三色灯及蜂鸣器维护测试 ----------
+
+    bRedLightOn  : BOOL; // 红灯开启请求
+    bRedLightOff : BOOL; // 红灯关闭请求
+
+    bYellowLightOn  : BOOL; // 黄灯开启请求
+    bYellowLightOff : BOOL; // 黄灯关闭请求
+
+    bGreenLightOn  : BOOL; // 绿灯开启请求
+    bGreenLightOff : BOOL; // 绿灯关闭请求
+
+    bBuzzerOn  : BOOL; // 蜂鸣器开启请求
+    bBuzzerOff : BOOL; // 蜂鸣器关闭请求
+
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

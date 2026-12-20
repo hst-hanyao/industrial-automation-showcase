@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import {
+  plcChamberModes,
+  plcControlDevices,
+  plcInterlockPillars,
+  plcVerificationSummary,
+} from './plc-control-design'
+import {
+  getPlcSourceFileMeta,
+  loadPlcSourceFile,
+  plcSourceManifest,
+} from './plc-source-loader'
+
+describe('PLC Control-layer design & source manifest', () => {
+  it('covers all four Control-layer equipment families plus the four valve blocks', () => {
+    expect(plcControlDevices.map((item) => item.id)).toEqual([
+      'panasonic',
+      'yaskawa',
+      'panshi',
+      'duke',
+      'valves',
+    ])
+    expect(plcChamberModes).toHaveLength(4)
+    expect(plcInterlockPillars).toHaveLength(3)
+    expect(plcSourceManifest.snapshot.fileCount).toBe(53)
+    expect(plcSourceManifest.files).toHaveLength(53)
+  })
+
+  it('resolves every referenced fileId and sectionId from the manifest', async () => {
+    const links = [
+      ...plcControlDevices.flatMap((device) => [
+        ...device.sourceLinks,
+        ...device.callChain
+          .filter((step): step is typeof step & { fileId: string } => Boolean(step.fileId))
+          .map((step) => ({ fileId: step.fileId, sectionId: undefined })),
+      ]),
+      ...plcInterlockPillars.flatMap((pillar) => pillar.sourceLinks),
+    ]
+
+    for (const link of links) {
+      const meta = getPlcSourceFileMeta(link.fileId)
+      expect(meta, link.fileId).toBeDefined()
+      if (link.sectionId) {
+        expect(meta?.sections.some((sec) => sec.id === link.sectionId), `${link.fileId}#${link.sectionId}`).toBe(true)
+      }
+    }
+
+    const panasonic = await loadPlcSourceFile('FB_AxisPanasonic')
+    expect(panasonic?.sections.some((sec) => sec.id === 'action-act_home')).toBe(true)
+    expect(panasonic?.allSection.lines.length).toBeGreaterThan(500)
+  })
+
+  it('loads all 53 extracted PLC source files across the four shards with non-empty lines', async () => {
+    for (const meta of plcSourceManifest.files) {
+      const loaded = await loadPlcSourceFile(meta.id)
+      expect(loaded, meta.id).toBeDefined()
+      expect(loaded?.sections.length, meta.id).toBeGreaterThan(0)
+      for (const sec of loaded?.sections ?? []) {
+        expect(sec.lines.length, `${meta.id}#${sec.id}`).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  it('contains no forbidden publication terms in Control design metadata', () => {
+    const serialized = JSON.stringify({
+      plcControlDevices,
+      plcChamberModes,
+      plcInterlockPillars,
+      plcVerificationSummary,
+    })
+    for (const forbidden of ['Lam', 'Novellus', 'lamresearch', '待核实', '未核实', '官方案例', '专家', '精通']) {
+      expect(serialized).not.toContain(forbidden)
+    }
+  })
+})

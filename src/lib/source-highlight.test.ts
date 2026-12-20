@@ -25,4 +25,18 @@ describe('local source highlighting', () => {
     expect(tokens.find((token) => token.text === '"{Binding Status}"')?.kind).toBe('string')
     expect(tokens.find((token) => token.text === '<!-- <fake /> -->')?.kind).toBe('comment')
   })
+
+  it('highlights IEC 61131-3 ST losslessly with comments, pragmas, literals and keywords', () => {
+    const text = "{attribute 'qualified_only'}\n(* IF FALSE *)\nVAR\n    tWait : TIME := T#100MS;\n    uErr  : UDINT := 16#E2200018;\n    bIn   AT %I* : BOOL; // comment\n    sIp   : STRING := '192.168.3.202';\nEND_VAR"
+    const tokens = highlightSource(text, 'st')
+    expect(tokens.map((token) => token.text).join('')).toBe(text)
+    expect(tokens.find((token) => token.text === "{attribute 'qualified_only'}")?.kind).toBe('attribute')
+    expect(tokens.find((token) => token.text === '(* IF FALSE *)')?.kind).toBe('comment')
+    expect(tokens.find((token) => token.text === 'T#100MS')?.kind).toBe('number')
+    expect(tokens.find((token) => token.text === '16#E2200018')?.kind).toBe('number')
+    expect(tokens.find((token) => token.text === '%I*')?.kind).toBe('number')
+    expect(tokens.find((token) => token.text === "'192.168.3.202'")?.kind).toBe('string')
+    expect(tokens.filter((token) => token.kind === 'keyword').map((token) => token.text)).toContain('VAR')
+    expect(tokens.filter((token) => token.kind === 'keyword').map((token) => token.text)).toContain('END_VAR')
+  })
 })

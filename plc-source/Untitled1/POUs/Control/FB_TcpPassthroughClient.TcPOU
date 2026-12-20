@@ -1,0 +1,481 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="FB_TcpPassthroughClient" Id="{2128b344-0ab5-43c1-92b4-978a5c91b8f9}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_TcpPassthroughClient
+// 通用 TCP 透传客户端通信功能块（Control 层，基于 Tc2_TcpIp / TF6310，与具体设备协议完全解耦）。
+// 职责约定：
+//   - 管理单路网关透传端口的 TCP 长连接（建连、参数变更重连、异常关闭、退避自动重连、去使能优雅断开）；
+//   - 提供原始字节数组发送（ARRAY[0..255] OF BYTE）、残留接收缓冲排空（bFlushRx）及非阻塞流式分片接收；
+//   - 每次收到非空数据块递增 udiRxSeq，调用方通过比较 udiRxSeq 变化即可完整拼帧，避免单拍脉冲漏检；
+//   - 所有底层 Socket 功能块与定时器在每扫末尾无条件调用，保证 bExecute 上升沿与下降沿严格成对。
+
+VAR_INPUT
+    // ---------- 链路与定时参数配置 ----------
+    bEnable            : BOOL;                        // 连接总使能（TRUE 自动建连保活，FALSE 优雅断开）
+    sSrvNetId          : T_AmsNetId := '';            // 本地 TwinCAT TCP/IP Server NetID（留空为本机）
+    sIPAddr            : T_IPv4Addr := '192.168.3.202'; // 远端网口转串口网关 IPv4 地址
+    nPort              : UDINT := 5001;               // 远端网关 TCP 透传端口号（1..65535）
+    tConnectTimeout    : TIME := T#5S;                // TCP 建连超时时间
+    tSocketTimeout     : TIME := T#2S;                // 单次发送/接收/关闭底层超时时间
+    tReconnectInterval : TIME := T#3S;                // 断连或建连失败后的自动重连退避间隔
+    tRxPollInterval    : TIME := T#10MS;              // 接收使能期间的非阻塞轮询周期
+
+    // ---------- 一次性控制命令（本块采样后自动清零） ----------
+    bReconnect         : BOOL;                        // 强制断开并重连请求（如上层连续应答超时时触发）
+    bFlushRx           : BOOL;                        // 发送新报文前排空当前 Socket 残留未读字节请求
+    bSendRequest       : BOOL;                        // 触发发送 aTxData[0..udiTxLen-1] 请求
+    aTxData            : ARRAY[0..255] OF BYTE;       // 待发送原始字节数组
+    udiTxLen           : UDINT;                       // 待发送有效字节数（1..256）
+
+    // ---------- 电平型接收控制 ----------
+    bReceiveEnable     : BOOL;                        // 允许周期轮询读取远端发回的原始字节流
+END_VAR
+
+VAR_OUTPUT
+    // ---------- 连接与事务状态 ----------
+    bConnected         : BOOL;                        // TCP 链路已建立
+    bBusy              : BOOL;                        // 正在执行建连/发包/排空/收包/断连操作
+    bSendBusy          : BOOL;                        // 当前发送事务进行中
+    bSendDone          : BOOL;                        // 最近一次发送成功完成
+    bFlushDone         : BOOL;                        // 最近一次排空接收缓冲成功完成（已读空）
+    bFlushError        : BOOL;                        // 最近一次排空接收缓冲失败（达到上限仍收到字节、未连线或底层报错）
+    bError             : BOOL;                        // 最近一次 Socket 操作或参数校验发生错误
+    uErrorID           : UDINT;                       // 错误码（Tc2_TcpIp/Winsock 错误码或本块内部错误码）
+
+    // ---------- 流式接收分片输出 ----------
+    aRxData            : ARRAY[0..255] OF BYTE;       // 最近一次收到的原始字节分片（有效范围 0..udiRxLen-1）
+    udiRxLen           : UDINT;                       // 最近一次收到的字节数（无新数据时为 0）
+    udiRxSeq           : UDINT;                       // 接收分片递增序号（每次收到非空数据递增 1）
+
+    // ---------- 诊断信息 ----------
+    nActiveStep        : INT;                         // 当前内部状态机步号
+END_VAR
+
+VAR CONSTANT
+    // ---------- 容量与状态机步号 ----------
+    cMaxBufLen         : UDINT := 256;                // 单次收发字节缓冲上限（256 字节）
+
+    cStepIdle          : INT := 0;                    // 未使能或空闲等待
+    cStepConnectStart  : INT := 10;                   // 发起 TCP 建连
+    cStepConnectWait   : INT := 11;                   // 等待 TCP 建连结果
+    cStepReady         : INT := 20;                   // 已连接就绪，调度断连/排空/发送/接收
+    cStepSendWait      : INT := 25;                   // 等待发送完成
+    cStepRecvWait      : INT := 30;                   // 等待单次非阻塞接收完成
+    cStepDrainStart    : INT := 32;                   // 触发排空残留接收缓冲
+    cStepDrainWait     : INT := 33;                   // 等待单次排空读取完成
+    cStepCloseStart    : INT := 40;                   // 发起 Socket 关闭
+    cStepCloseWait     : INT := 41;                   // 等待 Socket 关闭完成
+    cStepReconnectWait : INT := 50;                   // 退避等待后重新建连
+
+    cMaxDrainLoops     : INT := 8;                    // 单次排空最多连续读取分片数，防止死循环
+
+    // ---------- 内部校验错误码 ----------
+    cErrInvalidConfig  : UDINT := 16#E2100001;        // 网关 IP 或端口号配置非法
+    cErrInvalidTxLen   : UDINT := 16#E2100002;        // 发送字节长度非法（必须为 1..256）
+    cErrNotConnected   : UDINT := 16#E2100003;        // 链路未连接时收到发送或排空请求
+    cErrFlushOverflow  : UDINT := 16#E2100004;        // 排空残留缓冲达到最大轮次上限后最后一次仍收到字节
+END_VAR
+
+VAR
+    // ---------- 内部状态机与 Socket 句柄 ----------
+    _nStep             : INT;                         // 内部状态机当前步号
+    _hSocket           : T_HSOCKET;                   // 当前有效 TCP Socket 句柄
+    _sConnectedIP      : T_IPv4Addr;                  // 本次连接锁存的网关 IPv4 地址
+    _nConnectedPort    : UDINT;                       // 本次连接锁存的网关 TCP 端口号
+
+    // ---------- 底层 Tc2_TcpIp 功能块与执行锁存 ----------
+    _fbConnect         : FB_SocketConnect;            // 底层 TCP 建连功能块
+    _fbSend            : FB_SocketSend;               // 底层 TCP 发送功能块
+    _fbReceive         : FB_SocketReceive;            // 底层 TCP 非阻塞接收功能块
+    _fbClose           : FB_SocketClose;              // 底层 TCP 关闭功能块
+    _bConnectExec      : BOOL;                        // _fbConnect 执行触发位
+    _bSendExec         : BOOL;                        // _fbSend 执行触发位
+    _bReceiveExec      : BOOL;                        // _fbReceive 执行触发位
+    _bCloseExec        : BOOL;                        // _fbClose 执行触发位
+
+    // ---------- 内部锁存的请求与收发缓冲 ----------
+    _bPendingReconnect : BOOL;                        // 待执行强制重连请求锁存
+    _bPendingFlush     : BOOL;                        // 待执行排空接收缓冲请求锁存
+    _bPendingSend      : BOOL;                        // 待执行发送请求锁存
+    _aTxBuf            : ARRAY[0..255] OF BYTE;       // 内部锁存的待发送字节数组
+    _udiTxBufLen       : UDINT;                       // 内部锁存的待发送有效字节数
+    _aRxTemp           : ARRAY[0..255] OF BYTE;       // 底层单次接收临时缓冲
+    _nDrainCount       : INT;                         // 当前排空流程已执行的读取次数
+
+    // ---------- 定时器与安全时间参数 ----------
+    _tonReconnect      : TON;                         // 断连退避重连定时器
+    _tonRxPoll         : TON;                         // 非阻塞接收轮询间隔定时器
+    _tConnectSafe      : TIME;                        // 限幅后的安全建连超时
+    _tSocketSafe       : TIME;                        // 限幅后的安全收发关闭超时
+    _tReconnectSafe    : TIME;                        // 限幅后的安全重连退避间隔
+    _tRxPollSafe       : TIME;                        // 限幅后的安全接收轮询间隔
+
+    _udiIdx            : UDINT;                       // 字节数组拷贝循环下标
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 1. 保护性时间参数限幅
+IF tConnectTimeout > T#0MS THEN
+    _tConnectSafe := tConnectTimeout;
+ELSE
+    _tConnectSafe := T#5S;
+END_IF;
+
+IF tSocketTimeout > T#0MS THEN
+    _tSocketSafe := tSocketTimeout;
+ELSE
+    _tSocketSafe := T#2S;
+END_IF;
+
+IF tReconnectInterval > T#0MS THEN
+    _tReconnectSafe := tReconnectInterval;
+ELSE
+    _tReconnectSafe := T#3S;
+END_IF;
+
+IF tRxPollInterval > T#0MS THEN
+    _tRxPollSafe := tRxPollInterval;
+ELSE
+    _tRxPollSafe := T#10MS;
+END_IF;
+
+// 2. 采样并清零一次性控制命令
+IF bReconnect THEN
+    _bPendingReconnect := TRUE;
+    // 立即撤销对外连接就绪信号，原 Socket 仍等在途调用结束后再关闭。
+    bConnected := FALSE;
+    bReconnect := FALSE;
+END_IF;
+
+IF bFlushRx THEN
+    bFlushRx := FALSE;
+    bFlushDone := FALSE;
+    bFlushError := FALSE;
+    IF bConnected THEN
+        _bPendingFlush := TRUE;
+    ELSE
+        bFlushError := TRUE;
+        bError := TRUE;
+        uErrorID := cErrNotConnected;
+    END_IF;
+END_IF;
+
+// 单槽发送。底层正在使用源缓冲或已有待发帧时，消费新脉冲但不改原帧与结果。
+IF bSendRequest AND NOT _bPendingSend AND (_nStep <> cStepSendWait) THEN
+    bSendDone := FALSE;
+    IF NOT bEnable OR NOT bConnected OR _bPendingReconnect OR (_nStep = cStepCloseStart) THEN
+        bError := TRUE;
+        uErrorID := cErrNotConnected;
+    ELSIF (udiTxLen = 0) OR (udiTxLen > cMaxBufLen) THEN
+        bError := TRUE;
+        uErrorID := cErrInvalidTxLen;
+    ELSE
+        FOR _udiIdx := 0 TO (udiTxLen - 1) DO
+            _aTxBuf[_udiIdx] := aTxData[_udiIdx];
+        END_FOR;
+        _udiTxBufLen := udiTxLen;
+        _bPendingSend := TRUE;
+    END_IF;
+END_IF;
+bSendRequest := FALSE;
+
+// 3. 执行 TCP 客户端状态机
+ACT_StateMachine();
+
+// 4. 无条件调用全部底层 Socket 功能块与定时器（确保触发边沿稳定）
+ACT_CallSockets();
+
+// 5. 更新对外忙状态与诊断步号
+bSendBusy := _bPendingSend OR (_nStep = cStepSendWait);
+bBusy := (_nStep <> cStepIdle) AND (_nStep <> cStepReady) AND (_nStep <> cStepReconnectWait);
+nActiveStep := _nStep;
+]]></ST>
+    </Implementation>
+    <Action Name="ACT_CallSockets" Id="{e31d7f3c-81db-42ef-a852-f19f9e60bac4}">
+      <Implementation>
+        <ST><![CDATA[// 所有底层 Tc2_TcpIp 功能块与定时器均无条件每扫调用，严格保证上升沿/下降沿完整。
+_fbConnect(
+    sSrvNetId   := sSrvNetId,
+    sRemoteHost := _sConnectedIP,
+    nRemotePort := _nConnectedPort,
+    bExecute    := _bConnectExec,
+    tTimeout    := _tConnectSafe
+);
+
+_fbSend(
+    sSrvNetId := sSrvNetId,
+    hSocket   := _hSocket,
+    cbLen     := _udiTxBufLen,
+    pSrc      := ADR(_aTxBuf),
+    bExecute  := _bSendExec,
+    tTimeout  := _tSocketSafe
+);
+
+_fbReceive(
+    sSrvNetId := sSrvNetId,
+    hSocket   := _hSocket,
+    cbLen     := cMaxBufLen,
+    pDest     := ADR(_aRxTemp),
+    bExecute  := _bReceiveExec,
+    tTimeout  := _tSocketSafe
+);
+
+_fbClose(
+    sSrvNetId := sSrvNetId,
+    hSocket   := _hSocket,
+    bExecute  := _bCloseExec,
+    tTimeout  := _tSocketSafe
+);
+
+_tonReconnect(
+    IN := (_nStep = cStepReconnectWait) AND bEnable,
+    PT := _tReconnectSafe
+);
+
+_tonRxPoll(
+    IN := (_nStep = cStepReady)
+          AND bEnable
+          AND bConnected
+          AND bReceiveEnable
+          AND NOT _bPendingReconnect
+          AND NOT _bPendingFlush
+          AND NOT _bPendingSend,
+    PT := _tRxPollSafe
+);
+]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="ACT_StateMachine" Id="{677d8b72-04e4-47bc-b697-96a2a7c65f81}">
+      <Implementation>
+        <ST><![CDATA[CASE _nStep OF
+    cStepIdle:
+        bConnected := FALSE;
+        _bPendingReconnect := FALSE;
+        _bPendingFlush := FALSE;
+        _bPendingSend := FALSE;
+
+        IF bEnable THEN
+            IF (sIPAddr = '') OR (nPort = 0) OR (nPort > 65535) THEN
+                bError := TRUE;
+                uErrorID := cErrInvalidConfig;
+            ELSE
+                bError := FALSE;
+                uErrorID := 0;
+                _sConnectedIP := sIPAddr;
+                _nConnectedPort := nPort;
+                _nStep := cStepConnectStart;
+            END_IF;
+        ELSE
+            bFlushDone := FALSE;
+            bFlushError := FALSE;
+            bError := FALSE;
+            uErrorID := 0;
+        END_IF;
+
+    cStepConnectStart:
+        IF NOT bEnable THEN
+            _nStep := cStepIdle;
+        ELSE
+            _bConnectExec := TRUE;
+            _nStep := cStepConnectWait;
+        END_IF;
+
+    cStepConnectWait:
+        IF NOT _fbConnect.bBusy THEN
+            _bConnectExec := FALSE;
+            IF _fbConnect.bError THEN
+                bConnected := FALSE;
+                bError := TRUE;
+                uErrorID := _fbConnect.nErrId;
+                MEMSET(ADR(_hSocket), 0, SIZEOF(_hSocket));
+                IF bEnable THEN
+                    _nStep := cStepReconnectWait;
+                ELSE
+                    _nStep := cStepIdle;
+                END_IF;
+            ELSE
+                _hSocket := _fbConnect.hSocket;
+                bConnected := TRUE;
+                bError := FALSE;
+                uErrorID := 0;
+                IF bEnable THEN
+                    _nStep := cStepReady;
+                ELSE
+                    _nStep := cStepCloseStart;
+                END_IF;
+            END_IF;
+        END_IF;
+
+    cStepReady:
+        // 优先级 1：去使能、强制重连或目标 IP/端口变更 -> 先关闭当前连接
+        IF (NOT bEnable)
+           OR _bPendingReconnect
+           OR (sIPAddr <> _sConnectedIP)
+           OR (nPort <> _nConnectedPort) THEN
+            _bPendingReconnect := FALSE;
+            _bPendingFlush := FALSE;
+            _bPendingSend := FALSE;
+            _nStep := cStepCloseStart;
+
+        // 优先级 2：排空 Socket 残留未读字节
+        ELSIF _bPendingFlush THEN
+            _bPendingFlush := FALSE;
+            _nDrainCount := 0;
+            _nStep := cStepDrainStart;
+
+        // 优先级 3：发送原始字节帧
+        ELSIF _bPendingSend THEN
+            _bPendingSend := FALSE;
+            bSendDone := FALSE;
+            bError := FALSE;
+            uErrorID := 0;
+            _bSendExec := TRUE;
+            _nStep := cStepSendWait;
+
+        // 优先级 4：按周期执行非阻塞流式接收
+        ELSIF bReceiveEnable AND _tonRxPoll.Q THEN
+            _bReceiveExec := TRUE;
+            _nStep := cStepRecvWait;
+        END_IF;
+
+    cStepSendWait:
+        IF NOT _fbSend.bBusy THEN
+            _bSendExec := FALSE;
+            IF _fbSend.bError THEN
+                bError := TRUE;
+                uErrorID := _fbSend.nErrId;
+                bSendDone := FALSE;
+                _bPendingFlush := FALSE;
+                _bPendingSend := FALSE;
+                _nStep := cStepCloseStart;
+            ELSE
+                bSendDone := TRUE;
+                _nStep := cStepReady;
+            END_IF;
+        END_IF;
+
+    cStepRecvWait:
+        IF NOT _fbReceive.bBusy THEN
+            _bReceiveExec := FALSE;
+            IF _fbReceive.bError THEN
+                bError := TRUE;
+                uErrorID := _fbReceive.nErrId;
+                udiRxLen := 0;
+                _bPendingFlush := FALSE;
+                _bPendingSend := FALSE;
+                _nStep := cStepCloseStart;
+            ELSE
+                IF _fbReceive.nRecBytes > 0 THEN
+                    IF _fbReceive.nRecBytes > cMaxBufLen THEN
+                        udiRxLen := cMaxBufLen;
+                    ELSE
+                        udiRxLen := _fbReceive.nRecBytes;
+                    END_IF;
+                    FOR _udiIdx := 0 TO (udiRxLen - 1) DO
+                        aRxData[_udiIdx] := _aRxTemp[_udiIdx];
+                    END_FOR;
+                    udiRxSeq := udiRxSeq + 1;
+                ELSE
+                    udiRxLen := 0;
+                END_IF;
+                _nStep := cStepReady;
+            END_IF;
+        END_IF;
+
+    cStepDrainStart:
+        _bReceiveExec := TRUE;
+        _nStep := cStepDrainWait;
+
+    cStepDrainWait:
+        IF NOT _fbReceive.bBusy THEN
+            _bReceiveExec := FALSE;
+            IF _fbReceive.bError THEN
+                bError := TRUE;
+                uErrorID := _fbReceive.nErrId;
+                bFlushDone := FALSE;
+                bFlushError := TRUE;
+                _bPendingSend := FALSE;
+                _nStep := cStepCloseStart;
+            ELSIF _fbReceive.nRecBytes > 0 THEN
+                IF (_nDrainCount + 1) < cMaxDrainLoops THEN
+                    _nDrainCount := _nDrainCount + 1;
+                    _nStep := cStepDrainStart;
+                ELSE
+                    // 到达最大排空轮次上限且最后一次仍收到字节：明确上报排空失败，绝不误报 bFlushDone
+                    bError := TRUE;
+                    uErrorID := cErrFlushOverflow;
+                    // 排空失败必须丢弃依赖本次排空的待发帧。
+                    _bPendingSend := FALSE;
+                    _bPendingFlush := FALSE;
+                    bSendDone := FALSE;
+                    bFlushDone := FALSE;
+                    bFlushError := TRUE;
+                    _nStep := cStepReady;
+                END_IF;
+            ELSE
+                bError := FALSE;
+                uErrorID := 0;
+                bFlushDone := TRUE;
+                bFlushError := FALSE;
+                _nStep := cStepReady;
+            END_IF;
+        END_IF;
+
+    cStepCloseStart:
+        bConnected := FALSE;
+        bSendDone := FALSE;
+        bFlushDone := FALSE;
+        _bPendingFlush := FALSE;
+        _bPendingSend := FALSE;
+        IF _hSocket.handle <> 0 THEN
+            _bCloseExec := TRUE;
+            _nStep := cStepCloseWait;
+        ELSE
+            IF bEnable THEN
+                _nStep := cStepReconnectWait;
+            ELSE
+                _nStep := cStepIdle;
+            END_IF;
+        END_IF;
+
+    cStepCloseWait:
+        IF NOT _fbClose.bBusy THEN
+            _bCloseExec := FALSE;
+            IF _fbClose.bError AND NOT bError THEN
+                bError := TRUE;
+                uErrorID := _fbClose.nErrId;
+            END_IF;
+            MEMSET(ADR(_hSocket), 0, SIZEOF(_hSocket));
+            bConnected := FALSE;
+            IF bEnable THEN
+                _nStep := cStepReconnectWait;
+            ELSE
+                _nStep := cStepIdle;
+            END_IF;
+        END_IF;
+
+    cStepReconnectWait:
+        bConnected := FALSE;
+        _bPendingReconnect := FALSE;
+        IF NOT bEnable THEN
+            _nStep := cStepIdle;
+        ELSIF _tonReconnect.Q THEN
+            IF (sIPAddr = '') OR (nPort = 0) OR (nPort > 65535) THEN
+                bError := TRUE;
+                uErrorID := cErrInvalidConfig;
+                _nStep := cStepIdle;
+            ELSE
+                _sConnectedIP := sIPAddr;
+                _nConnectedPort := nPort;
+                _nStep := cStepConnectStart;
+            END_IF;
+        END_IF;
+
+    ELSE
+        _nStep := cStepCloseStart;
+END_CASE;
+]]></ST>
+      </Implementation>
+    </Action>
+  </POU>
+</TcPlcObject>

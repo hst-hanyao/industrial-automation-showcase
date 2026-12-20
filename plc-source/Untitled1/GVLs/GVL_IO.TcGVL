@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <GVL Name="GVL_IO" Id="{a8dcb8ba-0c61-4a24-b4ed-cbfeb540e246}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL
+	IO_List:IO_List;
+	
+	PLT1_Lift:AXIS_REF;
+	PLT1_Tilt:AXIS_REF;
+	PLT1_Spin:AXIS_REF;
+	PLT2_Lift:AXIS_REF;
+	PLT2_Tilt:AXIS_REF;
+	PLT2_Spin:AXIS_REF;
+	PLT3_Lift:AXIS_REF;
+	PLT3_Tilt:AXIS_REF;
+	PLT3_Spin:AXIS_REF;
+	SRD1_Spin:AXIS_REF;
+	SRD2_Spin:AXIS_REF;
+	SRD3_Spin:AXIS_REF;
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

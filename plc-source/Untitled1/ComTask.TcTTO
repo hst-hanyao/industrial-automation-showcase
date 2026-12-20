@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <Task Name="ComTask" Id="{c2bdc5e3-5870-4b23-81ba-38e91730fb53}">
+    <!--CycleTime in micro seconds.-->
+    <CycleTime>1000</CycleTime>
+    <Priority>2</Priority>
+    <PouCall>
+      <Name>POU1ms_Com</Name>
+    </PouCall>
+    <TaskFBGuid>{33db80cd-6996-4acd-a6e2-dcbcd4f3ee9f}</TaskFBGuid>
+    <Fb_init>{9ae6346d-3895-48fe-b2f6-11489fd84d2e}</Fb_init>
+    <Fb_exit>{af40c3a1-9759-45b2-ab20-81658d91cf40}</Fb_exit>
+    <CycleUpdate>{50314d51-85b3-4c5f-aefb-bb130169c48f}</CycleUpdate>
+    <PostCycleUpdate>{d048fc4c-34ec-4ae3-90ae-095df5747d1e}</PostCycleUpdate>
+  </Task>
+</TcPlcObject>

@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="IO_List" Id="{7f3aa4ce-1e17-4b8a-b41c-90a2c0a4cd85}">
+    <Declaration><![CDATA[TYPE IO_List :
+STRUCT
+	InputDI:ARRAY[0..56] OF BOOL;
+	InputAI:ARRAY[0..16] OF WORD;
+	OutputDO AT %Q* :ARRAY[0..56] OF BOOL;
+	OutputAO AT %Q* :ARRAY[0..8] OF WORD;
+	
+	
+	InputDI_ChannelNumber:ARRAY[1..56] OF INT;
+	InputAI_ChannelNumber:ARRAY[1..56] OF INT;
+	OutputDO_ChannelNumber:ARRAY[1..56] OF INT;
+	OutputAO_ChannelNumber:ARRAY[1..56] OF INT;
+
+    InputAI_Slope : ARRAY[1..16] OF REAL; // AI 各实际通道的标定斜率，由 WPF 写入
+    InputAI_Offset : ARRAY[1..16] OF REAL; // AI 各实际通道的标定偏移，由 WPF 写入
+    OutputAO_Slope : ARRAY[1..8] OF REAL; // AO 各实际通道的标定斜率，由 WPF 写入
+    OutputAO_Offset : ARRAY[1..8] OF REAL; // AO 各实际通道的标定偏移，由 WPF 写入
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -37,6 +37,25 @@
   background: rgba(248, 250, 255, 0.9);
 }
 .plc-reading-links .text-link { color: var(--signal-hover); }
+.plc-chapter-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid rgba(46, 65, 94, 0.2);
+  border-radius: 999px;
+  background: #ffffff;
+  color: #34445b;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+.plc-chapter-btn:hover {
+  color: #1d4ed8;
+  border-color: #2563eb;
+  background: #eff5ff;
+}
 
 @media (max-width: 768px) {
   .plc-reading-links {

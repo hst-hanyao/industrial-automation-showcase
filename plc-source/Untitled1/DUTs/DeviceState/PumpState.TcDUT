@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="PumpState" Id="{c6f4b218-9d4e-4b71-a312-8e5c4a910002}">
+    <Declaration><![CDATA[TYPE PumpState :
+STRUCT
+    // ---------- 命令通道与硬线 IO 状态（磐石磁悬浮泵混合 IO + RS485 接口） ----------
+    bCommandReceiverReady : BOOL;  // Logic 已调用泵驱动，仅表示命令入口已运行
+    bRunEnableOut         : BOOL;  // 泵启动/使能硬线 DO 当前输出状态（TRUE = 使能运行，FALSE = 停机去使能）
+    bResetOut             : BOOL;  // 泵故障复位硬线 DO 当前脉冲输出状态（1 s 保持中为 TRUE）
+
+    // ---------- RS485 通信与故障汇总状态 ----------
+    bBusy                 : BOOL;  // 本泵有请求等待 Com 受理、执行或重试
+    bDone                 : BOOL;  // 最近一次 RS485 通信功能成功完成
+    bError                : BOOL;  // 硬线常闭故障或最近一次通信/请求报错汇总（硬线故障优先级最高）
+    bSetStartTimeout      : BOOL;  // 手动发送超时，Com 未在 100 ms 内受理请求（原对齐空位，字节 6）
+    uErrorID              : UDINT; // 汇总错误码（正常时为 0，硬线故障固定报 16#E1100010）
+
+    // ---------- 转速、通信诊断与流量反馈，保持原有 ADS 字段偏移 ----------
+    udiCommRpm            : UDINT; // 最近一次 RS485 读转速通讯测试返回的实际转速（RPM）
+    udiActualRpm          : UDINT; // 外部模拟量换算的泵当前实际转速（RPM）
+    uCommErrorID          : UDINT; // 独立通信错误码，交接超时为 16#E1100008（原对齐空位，字节 20）
+    lrActualFlow          : LREAL; // 外部流量计当前实际流量工程量
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

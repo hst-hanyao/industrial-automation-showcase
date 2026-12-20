@@ -1,0 +1,395 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="FB_YaskawaHomeCoE" Id="{8465889a-06c7-4a19-91cc-ced39a6ab682}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_YaskawaHomeCoE
+// 安川 DD 单圈绝对值设零。NC 保留全部 PDO，外层统一管理 MC_Power 和 MC_Reset。
+// 任何已发送的写入都无法通过撤销 Execute 回滚，异常退出后须核查实际偏移。
+VAR_IN_OUT
+    Axis : AXIS_REF; // 本次设零的 NC 轴引用
+END_VAR
+VAR_INPUT
+    bExecute      : BOOL;  // 上升沿受理，保持到完成，撤销时取消后续请求
+    bCancel       : BOOL;  // 停止、复位或外部许可撤销
+    bPowerOff     : BOOL;  // 上层使能请求与 MC_Power.Status 均已撤销
+    bIoValid      : BOOL;  // NC 状态和过程数据有效
+    bStandstill   : BOOL;  // 轴已停稳且无运动任务
+    bResetDone    : BOOL;  // 上层共用 MC_Reset 完成
+    bResetError   : BOOL;  // 上层共用 MC_Reset 报错
+    uResetErrorID : UDINT; // 上层复位错误号
+    tHomeTimeout         : TIME; // 设零全过程超时
+    tHomeAbortTimeout    : TIME; // 异常退出等待停稳的超时，零表示持续等待
+    tHomeSdoTimeout      : TIME; // 每笔邮箱通讯超时
+    diRotaryEncoderRange : DINT; // 机械一圈对应的 6064 原始计数
+    bWritePositionOption : BOOL; // 是否同时写入 60F2 定位选项
+    uPositionOptionCode  : UINT; // 60F2 定位选项值
+END_VAR
+VAR_OUTPUT
+    bBusy         : BOOL;  // 正在设零或等待在途通讯结束
+    bDone         : BOOL;  // 偏移回读一致、参数保存及 NC 复位完成
+    bAborted      : BOOL;  // 被外部命令或许可撤销打断
+    uErrorID      : UDINT; // 本轮设零诊断码，保留第一个错误
+    bResetRequest : BOOL;  // 向外层请求复位 NC
+    wStatusword   : WORD;  // 最近读取的 6041，仅用于本轮设零诊断
+END_VAR
+VAR CONSTANT
+    cIdle          : INT := 0;  // 等待执行上升沿
+    cAddress       : INT := 1;  // 从 NC 读取主站及从站地址
+    cResetBefore   : INT := 5;  // 设零前复位 NC
+    cStatus        : INT := 6;  // 每次写入前读取 6041
+    cWaitDisabled  : INT := 7;  // 第一次等待禁止接通的轮询间隔
+    cClear         : INT := 10; // 清除旧偏移
+    cApplyClear    : INT := 12; // 激活清除后的偏移
+    cReadPosition  : INT := 22; // 读取未叠加原点偏移的 6064
+    cWriteOffset   : INT := 30; // 写入单圈补数
+    cWriteOption   : INT := 32; // 可选写入 60F2
+    cApplyFinal    : INT := 34; // 激活新偏移
+    cVerifyOffset  : INT := 36; // 保存前回读 607C
+    cSave          : INT := 40; // 保存至驱动器非易失存储器
+    cPollDelay     : INT := 50; // 2700 回读间隔
+    cReadApply     : INT := 51; // 确认 2700 自清
+    cResetAfter    : INT := 60; // 保存后复位 NC
+    cFinish        : INT := 61; // 确认停稳并交还控制
+    cAbort         : INT := 90; // 禁止新请求并排空在途操作
+    cCoeIdxStatus  : WORD := 16#6041; // 驱动器状态字，只读
+    cCoeIdxStoreParams      : WORD  := 16#1010;     // Store Parameters（子索引 1 = 保存全部参数）
+    cCoeSubStoreAll         : BYTE  := 1;           // 1010 子索引 01h
+    cCoeIdxUserParamCfg     : WORD  := 16#2700;     // 安川 User Parameter Configuration（写 1 立即生效，完成后自清 0）
+    cCoeIdxPosActual        : WORD  := 16#6064;     // 实际位置反馈对象 6064h（DINT，设零时读取当前位置）
+    cCoeIdxHomeOffset       : WORD  := 16#607C;     // 原点偏移对象 607Ch（DINT，设零时读写原点偏移量）
+    cCoeIdxPosOptionCode    : WORD  := 16#60F2;     // 定位选项码对象 60F2h（UINT，旋转轴定位路径配置）
+    cYaskawaActivateCmd     : UDINT := 1;           // 写 2700h 激活参数值
+    cYaskawaSaveSignature   : UDINT := 16#65766173; // 写 1010:01h 保存签名（ASCII "save" 小端）
+    cErrHomeTimeout              : UDINT := 16#80010010; // 安川 CoE 设零总超时
+    cErrHomeSdoReadLength        : UDINT := 16#80010011; // CoE SDO 回读字节数异常
+    cErrHomeDriveStateInvalid    : UDINT := 16#80010012; // 设零过程驱动器报错或意外使能
+    cErrHomeIoInvalid            : UDINT := 16#80010013; // 设零过程 EtherCAT/NC 过程数据无效
+    cErrHomeAbortTimeout         : UDINT := 16#80010014; // 设零异常退出保护超时，仍须等待在途请求结束
+    cErrHomeConfigInvalid        : UDINT := 16#80010015; // 旋转轴设零配置非法（单圈计数或超时非法）
+    cErrHomeAddress : UDINT := 16#80010016; // 未取得有效的 EtherCAT 主站或从站地址
+    cErrHomeVerify  : UDINT := 16#80010017; // 生效后 607C 与目标偏移不一致，禁止固化
+END_VAR
+VAR
+    fbStart     : R_TRIG; // 本轮设零命令上升沿
+    fbAddress   : Tc2_MC2.MC_ReadDriveAddress; // 从当前轴读取驱动器地址
+    fbRead      : Tc2_EtherCAT.FB_EcCoeSdoRead; // 共用 SDO 读实例
+    fbWrite     : Tc2_EtherCAT.FB_EcCoeSdoWrite; // 共用 SDO 写实例
+    fbTimeout   : TON; // 总超时计时
+    fbAbort     : TON; // 异常退出计时
+    fbDelay     : TON; // 状态字与参数激活轮询间隔
+    nStep       : INT; // 当前设零步骤
+    nWriteStep  : INT; // 6041 核对通过后允许执行的唯一写步骤
+    nAfterApply : INT; // 2700 自清后的下一步骤
+    sNetId      : Tc2_System.T_AmsNetId; // 本次锁存的主站地址
+    nSlaveAddr  : UINT; // 本次锁存的从站地址
+    diRange     : DINT; // 本次锁存的 6064 单圈计数
+    bWithOption : BOOL; // 本次是否写定位选项
+    uOption     : UINT; // 本次锁存的定位选项
+    diPosition  : DINT; // 清除旧偏移后读取的位置
+    diModulo    : DINT; // 归一到单圈的位置
+    diOffset    : DINT; // 清零值或新原点偏移
+    diReadback  : DINT; // 激活后读取的原点偏移
+    udiApply    : UDINT; // 2700 激活状态回读值
+    udiCommand  : UDINT; // 激活命令或保存签名
+    wIndex      : WORD; // 当前对象索引
+    bySubIndex  : BYTE; // 当前对象子索引
+    pBuffer     : PVOID; // 当前读写数据地址
+    cbBuffer    : UDINT; // 本笔对象长度
+    bRead       : BOOL; // 当前步骤发起或等待 SDO 读
+    bWrite      : BOOL; // 当前步骤发起或等待 SDO 写
+    bCleanup    : BOOL; // 结束后的首拍刷新定时器和底层触发位
+    bRelease    : BOOL; // 两笔请求之间强制一个扫描周期的低电平
+    bComplete   : BOOL; // 本笔读写完成且无通讯及长度错误
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fbStart(CLK := bExecute);
+// 空闲时只更新命令沿。完成、异常和取消后的首拍须先释放底层执行沿。
+IF NOT bBusy AND NOT fbStart.Q AND NOT bCleanup THEN
+    RETURN;
+END_IF;
+bCleanup := FALSE;
+IF fbStart.Q AND NOT bBusy THEN
+    bBusy := TRUE;
+    bDone := FALSE;
+    bAborted := FALSE;
+    uErrorID := 0;
+    wStatusword := 0;
+    sNetId := '';
+    nSlaveAddr := 0;
+    diRange := diRotaryEncoderRange;
+    bWithOption := bWritePositionOption;
+    uOption := uPositionOptionCode;
+    diOffset := 0;
+    nWriteStep := cClear;
+    nStep := cAddress;
+END_IF;
+
+fbTimeout(IN := bBusy AND (nStep <> cAbort), PT := tHomeTimeout);
+fbAbort(IN := (nStep = cAbort) AND (tHomeAbortTimeout > T#0MS), PT := tHomeAbortTimeout);
+fbDelay(IN := (nStep = cPollDelay) OR (nStep = cWaitDisabled), PT := T#50MS);
+
+// 本拍先仲裁取消与故障，禁止已准备但尚未发出的写请求。
+IF bBusy AND (nStep <> cAbort) THEN
+    IF bCancel OR NOT bExecute THEN
+        bAborted := TRUE;
+        nStep := cAbort;
+    ELSIF (diRange <= 0) OR (tHomeTimeout <= T#0MS) OR (tHomeSdoTimeout <= T#0MS) THEN
+        uErrorID := cErrHomeConfigInvalid;
+    ELSIF NOT bIoValid THEN
+        uErrorID := cErrHomeIoInvalid;
+    ELSIF NOT bPowerOff OR Axis.Status.Error OR Axis.Status.DriveDeviceError
+        OR (NOT bStandstill AND (nStep >= cStatus) AND (nStep < cResetAfter)) THEN
+        uErrorID := Axis.Status.ErrorID;
+        IF uErrorID = 0 THEN
+            uErrorID := cErrHomeDriveStateInvalid;
+        END_IF;
+    ELSIF fbTimeout.Q THEN
+        uErrorID := cErrHomeTimeout;
+    END_IF;
+    IF uErrorID <> 0 THEN
+        nStep := cAbort;
+    END_IF;
+END_IF;
+
+fbAddress(Axis := Axis, Execute := (nStep = cAddress));
+bResetRequest := (nStep = cResetBefore) OR (nStep = cResetAfter);
+ACT_Transfer();
+
+IF bBusy AND (uErrorID <> 0) THEN
+    nStep := cAbort;
+END_IF;
+CASE nStep OF
+    cAddress:
+        IF fbAddress.Error THEN
+            uErrorID := fbAddress.ErrorID;
+            IF uErrorID = 0 THEN
+                uErrorID := cErrHomeAddress;
+            END_IF;
+        ELSIF fbAddress.Done THEN
+            sNetId := fbAddress.DriveAddress.NetID;
+            nSlaveAddr := fbAddress.DriveAddress.SlaveAddress;
+            IF (sNetId = '') OR (sNetId = '0.0.0.0.0.0') OR (nSlaveAddr = 0) THEN
+                uErrorID := cErrHomeAddress;
+            ELSE
+                nStep := cResetBefore;
+            END_IF;
+        END_IF;
+
+    cResetBefore, cResetAfter:
+        IF bResetError THEN
+            uErrorID := uResetErrorID;
+            IF uErrorID = 0 THEN
+                uErrorID := cErrHomeDriveStateInvalid;
+            END_IF;
+        ELSIF bResetDone THEN
+            bResetRequest := FALSE;
+            IF nStep = cResetBefore THEN
+                nStep := cStatus;
+            ELSE
+                nStep := cFinish;
+            END_IF;
+        END_IF;
+
+    cWaitDisabled:
+        IF fbDelay.Q THEN
+            nStep := cStatus;
+        END_IF;
+
+    cStatus:
+        IF bComplete THEN
+            // 只有本次 SDO 返回的 Switch on disabled 才允许下一笔写入。
+            IF (wStatusword AND WORD#16#004F) = WORD#16#0040 THEN
+                nStep := nWriteStep;
+            ELSIF (nWriteStep = cClear) AND ((wStatusword AND WORD#16#000C) = 0) THEN
+                nStep := cWaitDisabled;
+            ELSE
+                uErrorID := cErrHomeDriveStateInvalid;
+            END_IF;
+        END_IF;
+
+    cClear:
+        IF bComplete THEN
+            nWriteStep := cApplyClear;
+            nStep := cStatus;
+        END_IF;
+
+    cApplyClear, cApplyFinal:
+        IF bComplete THEN
+            IF nStep = cApplyClear THEN
+                nAfterApply := cReadPosition;
+            ELSE
+                nAfterApply := cVerifyOffset;
+            END_IF;
+            nStep := cPollDelay;
+        END_IF;
+
+    cPollDelay:
+        IF fbDelay.Q THEN
+            nStep := cReadApply;
+        END_IF;
+
+    cReadApply:
+        IF bComplete THEN
+            IF udiApply = 0 THEN
+                nStep := nAfterApply;
+            ELSE
+                nStep := cPollDelay;
+            END_IF;
+        END_IF;
+
+    cReadPosition:
+        IF bComplete THEN
+            // 负位置和多圈位置统一取单圈补数，零位置仍写零。
+            diModulo := diPosition MOD diRange;
+            IF diModulo < 0 THEN
+                diModulo := diModulo + diRange;
+            END_IF;
+            diOffset := (diRange - diModulo) MOD diRange;
+            nWriteStep := cWriteOffset;
+            nStep := cStatus;
+        END_IF;
+
+    cWriteOffset, cWriteOption:
+        IF bComplete THEN
+            IF (nStep = cWriteOffset) AND bWithOption THEN
+                nWriteStep := cWriteOption;
+            ELSE
+                nWriteStep := cApplyFinal;
+            END_IF;
+            nStep := cStatus;
+        END_IF;
+
+    cVerifyOffset:
+        IF bComplete THEN
+            IF diReadback <> diOffset THEN
+                uErrorID := cErrHomeVerify;
+            ELSE
+                nWriteStep := cSave;
+                nStep := cStatus;
+            END_IF;
+        END_IF;
+
+    cSave:
+        IF bComplete THEN
+            nStep := cResetAfter;
+        END_IF;
+
+    cFinish:
+        IF bStandstill AND bPowerOff THEN
+            bDone := TRUE;
+            bBusy := FALSE;
+            bCleanup := TRUE;
+            nStep := cIdle;
+        END_IF;
+
+    cAbort:
+        // 超时只放宽停稳等待，绝不在后台仍有请求时交回轴控制权。
+        IF fbAbort.Q AND (uErrorID = 0) THEN
+            uErrorID := cErrHomeAbortTimeout;
+        END_IF;
+        IF NOT fbAddress.Busy AND NOT fbRead.bBusy AND NOT fbWrite.bBusy
+            AND ((bPowerOff AND bStandstill) OR fbAbort.Q) THEN
+            bBusy := FALSE;
+            bCleanup := TRUE;
+            nStep := cIdle;
+        END_IF;
+END_CASE;
+
+IF uErrorID <> 0 AND bBusy THEN
+    bResetRequest := FALSE;
+    nStep := cAbort;
+END_IF;
+]]></ST>
+    </Implementation>
+    <Action Name="ACT_Transfer" Id="{f5f92a1b-71d5-47c0-8a8d-537434c75ca8}">
+      <Implementation>
+        <ST><![CDATA[// 单个读实例和写实例串行使用。步骤保持至通讯结束，空闲时不发起邮箱请求。
+bRead := FALSE;
+bWrite := FALSE;
+bComplete := FALSE;
+IF bRelease THEN
+    bRelease := FALSE;
+ELSIF nStep <> cAbort THEN
+    bySubIndex := 0;
+    CASE nStep OF
+        cStatus:
+            wIndex := cCoeIdxStatus;
+            pBuffer := ADR(wStatusword);
+            cbBuffer := SIZEOF(wStatusword);
+            bRead := TRUE;
+        cReadApply:
+            wIndex := cCoeIdxUserParamCfg;
+            pBuffer := ADR(udiApply);
+            cbBuffer := SIZEOF(udiApply);
+            bRead := TRUE;
+        cReadPosition:
+            wIndex := cCoeIdxPosActual;
+            pBuffer := ADR(diPosition);
+            cbBuffer := SIZEOF(diPosition);
+            bRead := TRUE;
+        cVerifyOffset:
+            wIndex := cCoeIdxHomeOffset;
+            pBuffer := ADR(diReadback);
+            cbBuffer := SIZEOF(diReadback);
+            bRead := TRUE;
+        cClear, cWriteOffset:
+            wIndex := cCoeIdxHomeOffset;
+            pBuffer := ADR(diOffset);
+            cbBuffer := SIZEOF(diOffset);
+            bWrite := TRUE;
+        cApplyClear, cApplyFinal:
+            wIndex := cCoeIdxUserParamCfg;
+            udiCommand := cYaskawaActivateCmd;
+            pBuffer := ADR(udiCommand);
+            cbBuffer := SIZEOF(udiCommand);
+            bWrite := TRUE;
+        cWriteOption:
+            wIndex := cCoeIdxPosOptionCode;
+            pBuffer := ADR(uOption);
+            cbBuffer := SIZEOF(uOption);
+            bWrite := TRUE;
+        cSave:
+            wIndex := cCoeIdxStoreParams;
+            bySubIndex := cCoeSubStoreAll;
+            udiCommand := cYaskawaSaveSignature;
+            pBuffer := ADR(udiCommand);
+            cbBuffer := SIZEOF(udiCommand);
+            bWrite := TRUE;
+    END_CASE;
+END_IF;
+
+fbRead(
+    sNetId := sNetId, nSlaveAddr := nSlaveAddr,
+    nIndex := wIndex, nSubIndex := bySubIndex,
+    pDstBuf := pBuffer, cbBufLen := cbBuffer,
+    bExecute := bRead, tTimeout := tHomeSdoTimeout
+);
+fbWrite(
+    sNetId := sNetId, nSlaveAddr := nSlaveAddr,
+    nIndex := wIndex, nSubIndex := bySubIndex,
+    pSrcBuf := pBuffer, cbBufLen := cbBuffer,
+    bExecute := bWrite, tTimeout := tHomeSdoTimeout
+);
+
+IF bRead AND NOT fbRead.bBusy THEN
+    bRelease := TRUE;
+    IF fbRead.bError THEN
+        uErrorID := fbRead.nErrId;
+    ELSIF fbRead.cbRead <> cbBuffer THEN
+        uErrorID := cErrHomeSdoReadLength;
+    ELSE
+        bComplete := TRUE;
+    END_IF;
+ELSIF bWrite AND NOT fbWrite.bBusy THEN
+    bRelease := TRUE;
+    IF fbWrite.bError THEN
+        uErrorID := fbWrite.nErrId;
+    ELSE
+        bComplete := TRUE;
+    END_IF;
+END_IF;
+]]></ST>
+      </Implementation>
+    </Action>
+  </POU>
+</TcPlcObject>

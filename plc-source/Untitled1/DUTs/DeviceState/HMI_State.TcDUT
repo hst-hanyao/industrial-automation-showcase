@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="HMI_State" Id="{19c06918-6377-4149-83fb-dfa67d52e6a4}">
+    <Declaration><![CDATA[TYPE HMI_State :
+STRUCT
+    PLT1_State : PLT_State; // PLT1 完整状态，由输出映射完成后统一发布
+    aDuKePumpState : ARRAY[1..3] OF DosingPumpState; // 度科泵通信与已完成加液量，按透传通道发布
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

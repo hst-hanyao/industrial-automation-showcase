@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <Task Name="MotionTask" Id="{3242fd63-b77d-47f6-a122-b6d048f9b5f5}">
+    <!--CycleTime in micro seconds.-->
+    <CycleTime>1000</CycleTime>
+    <Priority>20</Priority>
+    <PouCall>
+      <Name>POU1ms_Motion</Name>
+    </PouCall>
+    <TaskFBGuid>{ad32307f-3f2a-48f1-9328-7472a4b32190}</TaskFBGuid>
+    <Fb_init>{9990738d-4984-48f4-8170-ca1f68e8a4a9}</Fb_init>
+    <Fb_exit>{7f402a2b-81af-491a-8562-40f70f8857b9}</Fb_exit>
+    <CycleUpdate>{31e3980e-50d1-445b-86c8-93213f57476e}</CycleUpdate>
+    <PostCycleUpdate>{494c000c-e5b3-4006-ac2b-9423995fc43e}</PostCycleUpdate>
+  </Task>
+</TcPlcObject>

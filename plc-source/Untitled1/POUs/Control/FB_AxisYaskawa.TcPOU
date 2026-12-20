@@ -1,0 +1,731 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="FB_AxisYaskawa" Id="{ba183df8-86df-4d8a-8b49-3ec4d26a7986}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_AxisYaskawa
+// 安川 DD 轴。NC 独占驱动器周期控制与反馈，PLC 只连接 AXIS_REF。
+// 仅显式 bHome 请求调用独立的 DD 设零流程，普通使能和运动无需 CoE 通讯结果。
+
+VAR_INPUT
+    // ---------- 轴操作命令（一次性请求，由本 FB 接收后自动复位） ----------
+    bEnable        : BOOL; // 轴使能请求
+    bDisable       : BOOL; // 轴去使能请求（最高优先级）
+    bReset         : BOOL; // 轴故障复位请求
+    bHome          : BOOL; // 安川伺服 CoE 绝对值设零请求（需在去使能状态下执行）
+    bSetPosition   : BOOL; // NC 软件坐标设定请求
+    bMoveAbsolute  : BOOL; // 轴绝对定位请求
+    bMoveRelative  : BOOL; // 轴相对定位请求
+    bMoveModulo    : BOOL; // 轴模数定位请求（单圈 0~360° 定位）
+    bMoveVelocity  : BOOL; // 轴速度运行请求（速度正负号决定运行方向，双实例乒乓支持连续变速）
+    bHalt          : BOOL; // 轴暂停减速请求（支持打断定位与速度运行）
+    bStop          : BOOL; // 轴停止请求（次高优先级）
+
+    // ---------- 轴目标运动参数（LREAL 与 TwinCAT NC 一致） ----------
+    lrAbsPosition    : LREAL;                                 // 绝对定位目标位置
+    lrRelaPosition   : LREAL;                                 // 相对定位位移量
+    lrModuloPosition : LREAL;                                 // 模数定位目标位置（如 0.0 ~ 360.0 °）
+    eModuloDirection : MC_Direction := MC_Positive_Direction; // 模数定位方向（默认正向单向对位）
+    lrSetPosition    : LREAL;                                 // NC 软件坐标设定目标值
+    lrVelocity     : LREAL; // 运动速度（速度模式下支持负值反转）
+    lrAcceleration : LREAL; // 加速度（0 沿用 NC 默认动态参数）
+    lrDeceleration : LREAL; // 减速度（0 沿用 NC 默认动态参数）
+    lrJerk         : LREAL; // 加加速度（0 沿用 NC 默认动态参数）
+
+    // ---------- 轴两类持续许可与倍率（Module 层计算，默认 TRUE 兼容现有调用） ----------
+    bCommandPermit  : BOOL  := TRUE;  // 命令许可；为 FALSE 时拒收新主动动作（使能/运动/暂停/设零/设坐标），豁免 bDisable/bStop/bReset
+    bExecutePermit  : BOOL  := TRUE;  // 执行许可；失效当拍撤销软件使能、关在途运动并取消设零，恢复不续跑，豁免 bDisable/bStop/bReset
+    bEnablePositive : BOOL  := TRUE;  // 正向进给使能许可
+    bEnableNegative : BOOL  := TRUE;  // 反向进给使能许可
+    bHomePermit     : BOOL  := FALSE; // 安川 CoE 设零保持许可；置位期间拒绝新的普通使能请求
+    lrOverride      : LREAL := 100.0; // 轴速度倍率 (0.0 ~ 100.0 %)
+
+    // ---------- 轴运行静态配置 ----------
+    lrStandstillVelocityTolerance : LREAL := 0.01;  // 允许设零与设坐标的实际速度容差
+    lrStopDeceleration            : LREAL := 0.0;   // Stop/Halt 减速度，0 沿用 NC 默认动态
+    lrStopJerk                    : LREAL := 0.0;   // Stop/Halt 加加速度，0 沿用 NC 默认动态
+    tHomeTimeout                  : TIME  := T#30S; // CoE 设零总超时
+    tHomeAbortTimeout             : TIME  := T#5S;  // 设零异常退出保护超时（防止断线死锁）
+    tHomeSdoTimeout               : TIME  := T#3S;  // 单笔 SDO 读写超时（需覆盖 1010:01 EEPROM 固化耗时）
+
+    // ---------- 安川 DD 单圈 CoE 设零配置 ----------
+    diRotaryEncoderRange : DINT := 1048576; // 每机械圈对应的 6064 计数，按实际驱动器配置
+    bWritePositionOption : BOOL := FALSE;   // 设零时是否顺带写入 60F2 定位选项
+    uPositionOptionCode  : UINT := 16#00C0; // 60F2 定位选项值（UINT 2 字节，16#00C0 = 旋转轴最短路径）
+END_VAR
+
+VAR_IN_OUT
+    Axis : AXIS_REF; // NC 轴引用
+END_VAR
+
+VAR_OUTPUT
+    // ---------- 高频核心运行状态 ----------
+    bReady               : BOOL;  // 轴就绪可接收运动命令（已使能、NC 反馈有效、无故障、空闲）
+    bEnabled             : BOOL;  // NC 软件使能反馈
+    bInMoving            : BOOL;  // NC 逻辑运动中或实际速度超过静止容差
+    bStandstill          : BOOL;  // 轴静止停稳（无在途任务且实际速度在容差内）
+    bBusy                : BOOL;  // 轴指令正在执行或等待释放
+    bDone                : BOOL;  // 最近动作成功完成（新动作接收后清除，与 bBusy 下降沿同步发布）
+    bInVelocity          : BOOL;  // 连续速度运行已到速
+
+    // ---------- 报警与故障反馈 ----------
+    bError               : BOOL;  // 轴指令、设零或硬件故障锁存
+    uErrorID             : UDINT; // 汇总错误编号（设零/MC/NC，按优先级覆盖）
+    uDriveErrorCode      : UINT;  // 兼容原状态接口，未采集 603F 时固定为 0
+
+    // ---------- 实时运动量反馈 ----------
+    lrActualPosition       : LREAL; // NC 反馈的累计实际位置
+    lrActualModuloPosition : LREAL; // NC 反馈的单圈模数实际位置（ModuloActPos）
+    lrActualVelocity       : LREAL; // NC 反馈的实际速度
+    lrActualAcceleration   : LREAL; // NC 反馈的实际加速度
+
+    // ---------- 安川 CoE 绝对值设零状态 ----------
+    bCanHome             : BOOL;  // 当前满足安川 CoE 绝对值设零前置条件
+    bHomeBusy            : BOOL;  // 安川 CoE 设零或异常退出进行中
+    bHomeDone            : BOOL;  // 安川 CoE 设零、EEPROM 保存与 NC 同步均已完成
+    bHomeAborted         : BOOL;  // 本次设零因取消命令或许可撤销而退出
+    uHomeErrorID         : UDINT; // 设零诊断码或原始 SDO/NC 错误号
+END_VAR
+
+VAR CONSTANT
+    // ---------- 动作步号常量 ----------
+    cMotionStepIdle         : INT := 0;  // 空闲
+    cMotionStepMoveAbsolute : INT := 20; // 绝对定位
+    cMotionStepMoveRelative : INT := 30; // 相对定位
+    cMotionStepMoveModulo   : INT := 35; // 模数定位
+    cMotionStepMoveVelocity : INT := 40; // 速度运行
+    cMotionStepHalt         : INT := 45; // 运动暂停减速
+    cMotionStepReset        : INT := 50; // 故障复位
+    cMotionStepHome         : INT := 60; // 安川 CoE 绝对值设零
+    cMotionStepSetPosition  : INT := 70; // NC 软件坐标设定
+
+    // ---------- 轴执行诊断 ----------
+    cErrNone                     : UDINT := 0;           // 无错误
+    cErrAxisInError              : UDINT := 16#80010004; // 轴处于故障状态，请先执行复位
+    cErrDriveDevice              : UDINT := 16#8001000B; // 驱动器故障，NC 未提供具体错误号
+END_VAR
+
+VAR
+    // ---------- 动作状态机与功能块触发位 ----------
+    nMotionStep          : INT;  // 当前轴动作步骤（值见 cMotionStep* 常量）
+    bCommandClosing      : BOOL; // 正在撤销动作并等待所有功能块释放
+    bPendingDone         : BOOL; // 动作已完成，待释放扫描结束后与 bBusy 同步发布
+
+    bSinglePulse         : BOOL; // 本扫只有一个普通命令引脚有效
+    bMotionPowered       : BOOL; // 当前运动实例可使用的使能反馈
+    bAxisIdle            : BOOL; // 上一条动作已释放，可接收新的独立动作
+    bPowerEnableReq      : BOOL; // 内部使能锁存请求
+    bStopExecute         : BOOL; // MC_Stop 触发
+    bMoveAbsoluteExecute  : BOOL; // MC_MoveAbsolute 触发
+    bMoveRelativeExecute  : BOOL; // MC_MoveRelative 触发
+    bMoveModuloExecute    : BOOL; // MC_MoveModulo 触发
+    bMoveVelocityExecute1 : BOOL; // MC_MoveVelocity 主实例触发
+    bMoveVelocityExecute2 : BOOL; // MC_MoveVelocity 备用实例触发（双实例乒乓实现连续变速）
+    bVelocityUseAlt       : BOOL; // 本次速度运行激活的是否为备用实例（FALSE=fbVelocity1, TRUE=fbVelocity2）
+    bActiveVelInVelocity  : BOOL; // 当前生效速度实例的 InVelocity 反馈
+    bActiveVelError       : BOOL; // 当前生效速度实例的 Error 反馈
+    bActiveVelAborted     : BOOL; // 当前生效速度实例的 CommandAborted 反馈
+    bHaltExecute          : BOOL; // MC_Halt 触发
+    bResetExecute         : BOOL; // MC_Reset 触发
+    bHomeExecute          : BOOL; // 安川 CoE 设零触发
+    bSetPositionExecute   : BOOL; // MC_SetPosition 触发
+
+    // ---------- 本轮已锁存的执行参数 ----------
+    lrActiveAbsPosition    : LREAL;                                 // 本次绝对定位目标位置
+    lrActiveRelaPosition   : LREAL;                                 // 本次相对定位位移
+    lrActiveModuloPosition : LREAL;                                 // 本次模数定位目标位置
+    eActiveModuloDirection : MC_Direction := MC_Positive_Direction; // 本次模数定位方向
+    lrActiveSetPosition    : LREAL;                                 // 本次软件坐标设定目标
+    lrActiveVelocity       : LREAL;                                 // 本次运动的有符号速度
+    lrActiveAcceleration   : LREAL;                                 // 本次运动加速度
+    lrActiveDeceleration   : LREAL;                                 // 本次运动减速度
+    lrActiveJerk           : LREAL;                                 // 本次运动加加速度
+    eVelocityDirection     : MC_Direction := MC_Positive_Direction; // 速度运行方向
+    lrVelocityMagnitude    : LREAL;                                 // 传给速度块的速度幅值
+    stSetPositionOptions   : ST_SetPositionOptions;                 // NC 设定位置默认选项
+
+    // ---------- PLCopen MC2 功能块（每扫描周期无条件执行） ----------
+    fbReadStatus  : MC_ReadStatus;   // 循环读取 NC 状态
+    fbPower       : MC_Power;        // 轴软件使能
+    fbStop        : MC_Stop;         // 减速停止并锁轴
+    fbAbsolute    : MC_MoveAbsolute; // 绝对定位
+    fbRelative    : MC_MoveRelative; // 相对定位
+    fbModulo      : MC_MoveModulo;   // 模数定位（旋转/单圈对位）
+    fbVelocity1   : MC_MoveVelocity; // 连续速度运行主实例（MC_BlendingPrevious）
+    fbVelocity2   : MC_MoveVelocity; // 连续速度运行备用实例（MC_BlendingPrevious，交替接管变速）
+    fbHalt        : MC_Halt;         // 轴减速暂停
+    fbReset       : MC_Reset;        // 复位 NC 轴及支持联动复位的驱动器
+    fbSetPosition : MC_SetPosition;  // 设定 NC 软件坐标
+
+    bAxisFault      : BOOL; // 本扫 NC 或驱动器故障，禁止重新使能及设坐标
+    bDriveIoValid   : BOOL;              // NC 反馈有效且过程数据未失效
+    bAxisStandstill : BOOL;              // 无运动、无在途和缓冲任务
+    fbHomeCoE       : FB_YaskawaHomeCoE; // DD 绝对值设零，仅该实例访问驱动器邮箱
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 1. 读取 NC 与驱动器状态，计算前置条件
+ACT_UpdateStatus();
+
+// 2. 上层选择一条命令，本块按平铺引脚启动动作并锁存执行参数。
+ACT_ProcessCommand();
+
+// 3. 刷新运动控制与独立设零实例
+ACT_ExecuteMotion();
+
+// 回参取消也要读取本扫的停止、暂停及复位脉冲，执行后统一消费。
+bEnable := FALSE;
+bDisable := FALSE;
+bReset := FALSE;
+bHome := FALSE;
+bSetPosition := FALSE;
+bMoveAbsolute := FALSE;
+bMoveRelative := FALSE;
+bMoveModulo := FALSE;
+bMoveVelocity := FALSE;
+bHalt := FALSE;
+bStop := FALSE;
+
+// 4. 发布状态、实时量与错误汇总
+ACT_UpdateOutputs();
+]]></ST>
+    </Implementation>
+    <Action Name="ACT_ExecuteMotion" Id="{53eed4e5-7432-4ca2-8af6-6bbb8e434608}">
+      <Implementation>
+        <ST><![CDATA[// 停止、去使能或动作结束时撤销动作触发位，保留软件使能请求与 bStopExecute。
+IF bCommandClosing THEN
+    bHomeExecute := FALSE;
+    bSetPositionExecute := FALSE;
+    bMoveAbsoluteExecute := FALSE;
+    bMoveRelativeExecute := FALSE;
+    bMoveModuloExecute := FALSE;
+    bMoveVelocityExecute1 := FALSE;
+    bMoveVelocityExecute2 := FALSE;
+    bHaltExecute := FALSE;
+    bResetExecute := FALSE;
+END_IF;
+
+// 使能与停止功能块优先执行，确保设零逻辑读取最新 fbPower.Status。
+fbPower(
+    Axis := Axis,
+    Enable := bPowerEnableReq
+        AND bExecutePermit
+        AND bDriveIoValid
+        AND NOT bHomeBusy,
+    Enable_Positive := bEnablePositive,
+    Enable_Negative := bEnableNegative,
+    Override := LIMIT(0.0, lrOverride, 100.0),
+    BufferMode := MC_Aborting
+);
+
+fbStop(
+    Axis := Axis,
+    Execute := bStopExecute,
+    Deceleration := lrStopDeceleration,
+    Jerk := lrStopJerk
+);
+
+// 普通运动与设零共用本层唯一的 MC_Power 和 MC_Reset。
+// 先处理停机、取消与许可，再允许设零块发出本拍 SDO。
+fbHomeCoE(
+    Axis := Axis,
+    bExecute := bHomeExecute AND (nMotionStep = cMotionStepHome),
+    bCancel := NOT bHomePermit OR NOT bExecutePermit OR bReset
+        OR (bHalt AND bCommandPermit) OR bDisable OR bStop,
+    bPowerOff := NOT fbPower.Status AND NOT bPowerEnableReq,
+    bIoValid := bDriveIoValid,
+    bStandstill := bAxisStandstill,
+    bResetDone := fbReset.Done,
+    bResetError := fbReset.Error,
+    uResetErrorID := fbReset.ErrorID,
+    tHomeTimeout := tHomeTimeout,
+    tHomeAbortTimeout := tHomeAbortTimeout,
+    tHomeSdoTimeout := tHomeSdoTimeout,
+    diRotaryEncoderRange := diRotaryEncoderRange,
+    bWritePositionOption := bWritePositionOption,
+    uPositionOptionCode := uPositionOptionCode
+);
+IF nMotionStep = cMotionStepHome THEN
+    bHomeBusy := fbHomeCoE.bBusy;
+    bHomeDone := fbHomeCoE.bDone;
+    bHomeAborted := fbHomeCoE.bAborted;
+    uHomeErrorID := fbHomeCoE.uErrorID;
+END_IF;
+
+// 其余所有 MC_* 功能块移出 CASE，每扫描周期无条件调用，防止状态/错误锁死。
+fbAbsolute(
+    Axis := Axis,
+    Execute := bMoveAbsoluteExecute,
+    Position := lrActiveAbsPosition,
+    Velocity := lrActiveVelocity,
+    Acceleration := lrActiveAcceleration,
+    Deceleration := lrActiveDeceleration,
+    Jerk := lrActiveJerk,
+    BufferMode := MC_Aborting
+);
+
+fbRelative(
+    Axis := Axis,
+    Execute := bMoveRelativeExecute,
+    Distance := lrActiveRelaPosition,
+    Velocity := lrActiveVelocity,
+    Acceleration := lrActiveAcceleration,
+    Deceleration := lrActiveDeceleration,
+    Jerk := lrActiveJerk,
+    BufferMode := MC_Aborting
+);
+
+fbModulo(
+    Axis := Axis,
+    Execute := bMoveModuloExecute,
+    Position := lrActiveModuloPosition,
+    Velocity := lrActiveVelocity,
+    Acceleration := lrActiveAcceleration,
+    Deceleration := lrActiveDeceleration,
+    Jerk := lrActiveJerk,
+    Direction := eActiveModuloDirection,
+    BufferMode := MC_Aborting
+);
+
+IF lrActiveVelocity < 0.0 THEN
+    eVelocityDirection := MC_Negative_Direction;
+    lrVelocityMagnitude := ABS(lrActiveVelocity);
+ELSE
+    eVelocityDirection := MC_Positive_Direction;
+    lrVelocityMagnitude := lrActiveVelocity;
+END_IF;
+
+fbVelocity1(
+    Axis := Axis,
+    Execute := bMoveVelocityExecute1,
+    Velocity := lrVelocityMagnitude,
+    Direction := eVelocityDirection,
+    Acceleration := lrActiveAcceleration,
+    Deceleration := lrActiveDeceleration,
+    Jerk := lrActiveJerk,
+    BufferMode := MC_BlendingPrevious
+);
+
+fbVelocity2(
+    Axis := Axis,
+    Execute := bMoveVelocityExecute2,
+    Velocity := lrVelocityMagnitude,
+    Direction := eVelocityDirection,
+    Acceleration := lrActiveAcceleration,
+    Deceleration := lrActiveDeceleration,
+    Jerk := lrActiveJerk,
+    BufferMode := MC_BlendingPrevious
+);
+
+IF bVelocityUseAlt THEN
+    bActiveVelInVelocity := fbVelocity2.InVelocity;
+    bActiveVelError := fbVelocity2.Error;
+    bActiveVelAborted := fbVelocity2.CommandAborted;
+ELSE
+    bActiveVelInVelocity := fbVelocity1.InVelocity;
+    bActiveVelError := fbVelocity1.Error;
+    bActiveVelAborted := fbVelocity1.CommandAborted;
+END_IF;
+
+fbHalt(
+    Axis := Axis,
+    Execute := bHaltExecute,
+    Deceleration := lrStopDeceleration,
+    Jerk := lrStopJerk,
+    BufferMode := MC_Aborting
+);
+
+fbReset(
+    Axis := Axis,
+    Execute := bResetExecute OR (bHomeBusy AND fbHomeCoE.bResetRequest)
+);
+
+fbSetPosition(
+    Axis := Axis,
+    Execute := bSetPositionExecute,
+    Position := lrActiveSetPosition,
+    Mode := FALSE,
+    Options := stSetPositionOptions
+);
+
+// 释放判断在完成判断之前执行：保证每个 MC_* 至少完成 1 个 Execute=FALSE 复位扫描后再回到 Idle，
+// 并与 bBusy 下降沿同步发布 bDone，避免上层顺控紧邻下一扫描发指令产生竞争。
+IF bCommandClosing
+    AND NOT bStopExecute
+    AND NOT fbStop.Busy AND NOT fbStop.Done AND NOT fbStop.Error AND NOT fbStop.CommandAborted
+    AND NOT fbAbsolute.Busy AND NOT fbAbsolute.Done AND NOT fbAbsolute.Error AND NOT fbAbsolute.CommandAborted
+    AND NOT fbRelative.Busy AND NOT fbRelative.Done AND NOT fbRelative.Error AND NOT fbRelative.CommandAborted
+    AND NOT fbModulo.Busy AND NOT fbModulo.Done AND NOT fbModulo.Error AND NOT fbModulo.CommandAborted
+    AND NOT fbHalt.Busy AND NOT fbHalt.Done AND NOT fbHalt.Error AND NOT fbHalt.CommandAborted
+    AND NOT bHomeBusy
+    AND NOT fbReset.Busy AND NOT fbReset.Done AND NOT fbReset.Error
+    AND NOT fbSetPosition.Busy AND NOT fbSetPosition.Done AND NOT fbSetPosition.Error
+    AND ((NOT fbVelocity1.Busy AND NOT fbVelocity1.Error AND NOT fbVelocity1.CommandAborted)
+        OR (NOT bMoveVelocityExecute1 AND fbVelocity1.InVelocity
+            AND bPowerEnableReq AND NOT bStopExecute))
+    AND ((NOT fbVelocity2.Busy AND NOT fbVelocity2.Error AND NOT fbVelocity2.CommandAborted)
+        OR (NOT bMoveVelocityExecute2 AND fbVelocity2.InVelocity
+            AND bPowerEnableReq AND NOT bStopExecute)) THEN
+    bDone := bPendingDone;
+    bPendingDone := FALSE;
+    nMotionStep := cMotionStepIdle;
+    bCommandClosing := FALSE;
+END_IF;
+
+// 停止单独收尾。进入收尾后，旧运动的 Done 或 CommandAborted 均不得改写结果。
+IF bStopExecute AND (fbStop.Done OR fbStop.Error OR fbStop.CommandAborted) THEN
+    bStopExecute := FALSE;
+    bPendingDone := fbStop.Done;
+    bCommandClosing := TRUE;
+END_IF;
+
+IF NOT bCommandClosing AND (nMotionStep = cMotionStepMoveAbsolute)
+    AND (fbAbsolute.Done OR fbAbsolute.Error OR fbAbsolute.CommandAborted) THEN
+    bMoveAbsoluteExecute := FALSE;
+    bPendingDone := fbAbsolute.Done;
+    bCommandClosing := TRUE;
+END_IF;
+
+IF NOT bCommandClosing AND (nMotionStep = cMotionStepMoveRelative)
+    AND (fbRelative.Done OR fbRelative.Error OR fbRelative.CommandAborted) THEN
+    bMoveRelativeExecute := FALSE;
+    bPendingDone := fbRelative.Done;
+    bCommandClosing := TRUE;
+END_IF;
+
+IF NOT bCommandClosing AND (nMotionStep = cMotionStepMoveModulo)
+    AND (fbModulo.Done OR fbModulo.Error OR fbModulo.CommandAborted) THEN
+    bMoveModuloExecute := FALSE;
+    bPendingDone := fbModulo.Done;
+    bCommandClosing := TRUE;
+END_IF;
+
+IF NOT bCommandClosing AND (nMotionStep = cMotionStepMoveVelocity)
+    AND (bMoveVelocityExecute1 OR bMoveVelocityExecute2)
+    AND bActiveVelInVelocity THEN
+    bMoveVelocityExecute1 := FALSE;
+    bMoveVelocityExecute2 := FALSE;
+    bCommandClosing := TRUE;
+END_IF;
+
+IF NOT bCommandClosing AND (nMotionStep = cMotionStepMoveVelocity)
+    AND (bActiveVelError OR bActiveVelAborted) THEN
+    bMoveVelocityExecute1 := FALSE;
+    bMoveVelocityExecute2 := FALSE;
+    bPendingDone := FALSE;
+    bCommandClosing := TRUE;
+END_IF;
+
+IF NOT bCommandClosing AND (nMotionStep = cMotionStepHalt)
+    AND (fbHalt.Done OR fbHalt.Error OR fbHalt.CommandAborted) THEN
+    bHaltExecute := FALSE;
+    bPendingDone := fbHalt.Done;
+    bCommandClosing := TRUE;
+END_IF;
+
+IF NOT bCommandClosing AND (nMotionStep = cMotionStepHome) AND NOT bHomeBusy THEN
+    bHomeExecute := FALSE;
+    bPendingDone := bHomeDone;
+    bCommandClosing := TRUE;
+END_IF;
+
+IF NOT bCommandClosing AND (nMotionStep = cMotionStepSetPosition) AND (fbSetPosition.Done OR fbSetPosition.Error) THEN
+    bSetPositionExecute := FALSE;
+    bPendingDone := fbSetPosition.Done;
+    bCommandClosing := TRUE;
+END_IF;
+
+IF NOT bCommandClosing AND (nMotionStep = cMotionStepReset) AND (fbReset.Done OR fbReset.Error) THEN
+    bResetExecute := FALSE;
+    bPendingDone := fbReset.Done;
+    bCommandClosing := TRUE;
+    IF fbReset.Done THEN
+        // 复位成功后清除保持错误，仍存在的硬件错误在 ACT_UpdateOutputs 中重新汇总。
+        bError := FALSE;
+        uErrorID := cErrNone;
+        uHomeErrorID := cErrNone;
+        bHomeAborted := FALSE;
+    END_IF;
+END_IF;
+]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="ACT_ProcessCommand" Id="{bab86a1a-2a44-47af-bc3e-ef51796dce15}">
+      <Implementation>
+        <ST><![CDATA[// 执行许可撤销、NC 过程数据失效或轴故障时，当拍撤销软件使能，
+// 并关闭在途普通运动（含 MC_MoveVelocity 到速进入 Idle 后仍在连续旋转的状态），许可恢复后不自动续跑。
+IF NOT bExecutePermit OR NOT bDriveIoValid OR bAxisFault THEN
+    bPowerEnableReq := FALSE;
+    // 断使能后释放停止块，不能把原动作或停止的迟到反馈当作完成。
+    bStopExecute := FALSE;
+    IF (nMotionStep = cMotionStepMoveAbsolute)
+        OR (nMotionStep = cMotionStepSetPosition)
+        OR (bCommandClosing AND (nMotionStep = cMotionStepIdle))
+        OR (nMotionStep = cMotionStepMoveRelative)
+        OR (nMotionStep = cMotionStepMoveModulo)
+        OR (nMotionStep = cMotionStepMoveVelocity)
+        OR (nMotionStep = cMotionStepHalt)
+        OR fbVelocity1.Busy OR fbVelocity1.InVelocity
+        OR fbVelocity2.Busy OR fbVelocity2.InVelocity THEN
+        // ACT_ExecuteMotion 统一撤下 Execute，继续调用直到释放。
+        bCommandClosing := TRUE;
+        bPendingDone := FALSE;
+    END_IF;
+END_IF;
+
+// 执行许可丢失当扫撤下所有运动触发。Home 仍走本品牌的取消流程，
+// 正在处理的独立 MC_Reset 继续完成，不把旧动作结果当作本次成功。
+IF NOT bExecutePermit THEN
+    bHomeExecute := FALSE;
+    bSetPositionExecute := FALSE;
+    bMoveAbsoluteExecute := FALSE;
+    bMoveRelativeExecute := FALSE;
+    bMoveModuloExecute := FALSE;
+    bMoveVelocityExecute1 := FALSE;
+    bMoveVelocityExecute2 := FALSE;
+    bHaltExecute := FALSE;
+    IF nMotionStep <> cMotionStepReset THEN
+        bPendingDone := FALSE;
+        bDone := FALSE;
+    END_IF;
+END_IF;
+
+// 每扫处理停止和去使能。普通引脚只接受单条脉冲，不替上层选择动作。
+bAxisIdle := (nMotionStep = cMotionStepIdle) AND NOT bCommandClosing AND NOT bHomeBusy;
+bMotionPowered := fbPower.Status AND bPowerEnableReq AND NOT bHomeBusy;
+bSinglePulse := (BOOL_TO_INT(bEnable) + BOOL_TO_INT(bReset) + BOOL_TO_INT(bHome)
+    + BOOL_TO_INT(bSetPosition) + BOOL_TO_INT(bHalt)
+    + BOOL_TO_INT(bMoveAbsolute) + BOOL_TO_INT(bMoveRelative)
+    + BOOL_TO_INT(bMoveModulo) + BOOL_TO_INT(bMoveVelocity)) = 1;
+
+IF bDisable OR bStop THEN
+    IF bDisable THEN
+        bPowerEnableReq := FALSE;
+    END_IF;
+    bStopExecute := bStop AND fbPower.Status AND bPowerEnableReq AND bExecutePermit;
+    bCommandClosing := TRUE;
+    bPendingDone := FALSE;
+    bDone := FALSE;
+
+// 复位不依赖普通许可，回参中的取消由执行流程处理。
+ELSIF bSinglePulse AND bReset AND bAxisIdle THEN
+    bResetExecute := TRUE;
+    nMotionStep := cMotionStepReset;
+    bPendingDone := FALSE;
+    bDone := FALSE;
+
+ELSIF bSinglePulse AND bCommandPermit AND bExecutePermit AND NOT bAxisFault THEN
+    IF bEnable AND bAxisIdle AND bDriveIoValid AND NOT bHomePermit THEN
+        bPowerEnableReq := TRUE;
+        bPendingDone := FALSE;
+        bDone := FALSE;
+
+    ELSIF bHome AND bCanHome THEN
+        bHomeExecute := TRUE;
+        bHomeBusy := TRUE;
+        bHomeDone := FALSE;
+        bHomeAborted := FALSE;
+        uHomeErrorID := cErrNone;
+        nMotionStep := cMotionStepHome;
+        bPendingDone := FALSE;
+        bDone := FALSE;
+
+    ELSIF bSetPosition AND bAxisIdle AND bAxisStandstill THEN
+        lrActiveSetPosition := lrSetPosition;
+        bSetPositionExecute := TRUE;
+        nMotionStep := cMotionStepSetPosition;
+        bPendingDone := FALSE;
+        bDone := FALSE;
+
+    // 连续旋转到速后，即使仍在释放指令，也允许 Halt 接管。
+    ELSIF bHalt AND bMotionPowered AND NOT fbStop.Busy
+        AND ((nMotionStep = cMotionStepIdle) OR (nMotionStep = cMotionStepMoveAbsolute)
+            OR (nMotionStep = cMotionStepMoveRelative) OR (nMotionStep = cMotionStepMoveModulo)
+            OR (nMotionStep = cMotionStepMoveVelocity))
+        AND (NOT bCommandClosing OR fbVelocity1.InVelocity OR fbVelocity2.InVelocity) THEN
+        bMoveAbsoluteExecute := FALSE;
+        bMoveRelativeExecute := FALSE;
+        bMoveModuloExecute := FALSE;
+        bMoveVelocityExecute1 := FALSE;
+        bMoveVelocityExecute2 := FALSE;
+        bHaltExecute := TRUE;
+        nMotionStep := cMotionStepHalt;
+        bCommandClosing := FALSE;
+        bPendingDone := FALSE;
+        bDone := FALSE;
+
+    ELSIF bMotionPowered AND ((bAxisIdle AND (bMoveAbsolute OR bMoveRelative OR bMoveModulo))
+        OR (bMoveVelocity AND NOT bCommandClosing
+            AND (bAxisIdle OR (nMotionStep = cMotionStepMoveVelocity))
+            AND NOT (fbVelocity1.Busy AND fbVelocity2.Busy))) THEN
+        // 四种运动共用动态参数；未启动新指令时不改在途参数。
+        lrActiveVelocity := lrVelocity;
+        lrActiveAcceleration := lrAcceleration;
+        lrActiveDeceleration := lrDeceleration;
+        lrActiveJerk := lrJerk;
+        bPendingDone := FALSE;
+        bDone := FALSE;
+
+        IF bMoveAbsolute THEN
+            lrActiveAbsPosition := lrAbsPosition;
+            bMoveAbsoluteExecute := TRUE;
+            nMotionStep := cMotionStepMoveAbsolute;
+        ELSIF bMoveRelative THEN
+            lrActiveRelaPosition := lrRelaPosition;
+            bMoveRelativeExecute := TRUE;
+            nMotionStep := cMotionStepMoveRelative;
+        ELSIF bMoveModulo THEN
+            lrActiveModuloPosition := lrModuloPosition;
+            IF (eModuloDirection = MC_Positive_Direction)
+                OR (eModuloDirection = MC_Shortest_Way)
+                OR (eModuloDirection = MC_Negative_Direction)
+                OR (eModuloDirection = MC_Current_Direction) THEN
+                eActiveModuloDirection := eModuloDirection;
+            ELSE
+                eActiveModuloDirection := MC_Positive_Direction;
+            END_IF;
+            bMoveModuloExecute := TRUE;
+            nMotionStep := cMotionStepMoveModulo;
+        ELSIF bMoveVelocity THEN
+            bVelocityUseAlt := fbVelocity1.Busy;
+            bMoveVelocityExecute1 := NOT bVelocityUseAlt;
+            bMoveVelocityExecute2 := bVelocityUseAlt;
+            nMotionStep := cMotionStepMoveVelocity;
+        END_IF;
+    END_IF;
+END_IF;
+]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="ACT_UpdateOutputs" Id="{a205817d-987a-4c2a-a63d-409b41c4748f}">
+      <Implementation>
+        <ST><![CDATA[// 发布高频运行状态与实时运动量反馈。
+bEnabled := fbPower.Status;
+bStandstill := bAxisStandstill;
+bBusy := (nMotionStep <> cMotionStepIdle) OR bCommandClosing OR fbStop.Busy;
+bInVelocity := (fbVelocity1.Busy AND fbVelocity1.InVelocity)
+    OR (fbVelocity2.Busy AND fbVelocity2.InVelocity);
+uDriveErrorCode := 0; // 未链接 603F，轴故障看 uErrorID，设零错误看 uHomeErrorID。
+lrActualPosition := Axis.NcToPlc.ActPos;
+lrActualModuloPosition := Axis.NcToPlc.ModuloActPos;
+lrActualVelocity := Axis.NcToPlc.ActVelo;
+lrActualAcceleration := Axis.NcToPlc.ActAcc;
+
+// 错误汇总：优先级由低到高，高优先级错误覆盖低优先级。
+IF fbPower.Error THEN
+    bError := TRUE;
+    uErrorID := fbPower.ErrorID;
+END_IF;
+IF fbStop.Error THEN
+    bError := TRUE;
+    uErrorID := fbStop.ErrorID;
+END_IF;
+IF fbAbsolute.Error THEN
+    bError := TRUE;
+    uErrorID := fbAbsolute.ErrorID;
+END_IF;
+IF fbRelative.Error THEN
+    bError := TRUE;
+    uErrorID := fbRelative.ErrorID;
+END_IF;
+IF fbModulo.Error THEN
+    bError := TRUE;
+    uErrorID := fbModulo.ErrorID;
+END_IF;
+IF fbVelocity1.Error THEN
+    bError := TRUE;
+    uErrorID := fbVelocity1.ErrorID;
+END_IF;
+IF fbVelocity2.Error THEN
+    bError := TRUE;
+    uErrorID := fbVelocity2.ErrorID;
+END_IF;
+IF fbHalt.Error THEN
+    bError := TRUE;
+    uErrorID := fbHalt.ErrorID;
+END_IF;
+IF fbReset.Error THEN
+    bError := TRUE;
+    uErrorID := fbReset.ErrorID;
+END_IF;
+IF fbSetPosition.Error THEN
+    bError := TRUE;
+    uErrorID := fbSetPosition.ErrorID;
+END_IF;
+// 设零结束后保留独立诊断，避免历史错误每扫覆盖新的执行错误。
+IF (nMotionStep = cMotionStepHome) AND (uHomeErrorID <> cErrNone) THEN
+    bError := TRUE;
+    uErrorID := uHomeErrorID;
+END_IF;
+IF fbReadStatus.Error THEN
+    bError := TRUE;
+    uErrorID := fbReadStatus.ErrorID;
+END_IF;
+
+// 轴硬件/NC 故障优先级最高。
+IF bAxisFault THEN
+    bError := TRUE;
+    IF Axis.Status.Error AND (Axis.Status.ErrorID <> 0) THEN
+        uErrorID := Axis.Status.ErrorID;
+    ELSIF Axis.Status.DriveDeviceError THEN
+        uErrorID := cErrDriveDevice;
+    ELSIF uErrorID = cErrNone THEN
+        uErrorID := cErrAxisInError;
+    END_IF;
+END_IF;
+
+// 综合就绪位：便于上层顺控与调试一键判断是否可下发运动指令。
+bReady := bEnabled
+    AND bDriveIoValid
+    AND bCommandPermit
+    AND bExecutePermit
+    AND NOT bError AND NOT bAxisFault
+    AND NOT bBusy
+    AND NOT bHomeBusy;
+]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="ACT_UpdateStatus" Id="{3fd565e9-29cc-4506-b8e5-9144895c9b7f}">
+      <Implementation>
+        <ST><![CDATA[fbReadStatus(Axis := Axis, Enable := TRUE);
+bAxisFault := Axis.Status.Error OR Axis.Status.DriveDeviceError;
+
+bDriveIoValid := fbReadStatus.Valid AND NOT fbReadStatus.Error AND NOT Axis.Status.IoDataInvalid;
+
+bInMoving := bDriveIoValid
+    AND (NOT Axis.Status.NotMoving
+        OR NOT (ABS(Axis.NcToPlc.ActVelo) <= lrStandstillVelocityTolerance));
+
+bAxisStandstill := bDriveIoValid
+    AND NOT bInMoving
+    AND NOT Axis.Status.HasJob
+    AND NOT Axis.Status.CmdBuffered;
+
+bCanHome := (nMotionStep = cMotionStepIdle)
+    AND NOT bCommandClosing
+    AND NOT bHomeBusy
+    AND bExecutePermit
+    AND bHomePermit
+    AND bDriveIoValid
+    AND bAxisStandstill
+    AND NOT Axis.Status.Error
+    AND NOT Axis.Status.DriveDeviceError
+    AND NOT Axis.Status.MotionCommandsLocked
+    AND NOT fbPower.Status
+    AND NOT bPowerEnableReq
+    AND NOT fbStop.Busy
+    AND NOT fbReset.Busy
+    AND NOT fbAbsolute.Busy
+    AND NOT fbRelative.Busy
+    AND NOT fbModulo.Busy
+    AND NOT fbVelocity1.Busy
+    AND NOT fbVelocity2.Busy
+    AND NOT fbHalt.Busy
+    AND NOT fbSetPosition.Busy
+    AND NOT fbHomeCoE.bBusy
+    AND (tHomeTimeout > T#0MS)
+    AND (tHomeSdoTimeout > T#0MS)
+    AND (diRotaryEncoderRange > 0);
+]]></ST>
+      </Implementation>
+    </Action>
+  </POU>
+</TcPlcObject>

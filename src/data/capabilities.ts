@@ -109,8 +109,8 @@ export const capabilities: readonly Capability[] = [
     tags: ['TwinCAT', 'IEC 61131-3', 'PackML', 'FB_PLT', 'ADS 状态包'],
     primaryDocument: {
       title: 'PLC 程序框架',
-      lead: '以晶圆电镀 PLT 腔室与整机为例，查看任务划分、4类阀控制块、三轴五阀互锁与 684 字节 ADS 紧凑状态包。',
-      proofLine: '交互式架构说明 + 阀控与轴控互锁 + PackML 状态机 + 状态整包交接',
+      lead: '以晶圆电镀 TwinCAT Template Project（Untitled1）为例，查看任务划分、Control 层四类设备功能块、PLT 手自动互锁与 53 个真实 ST 源码文件。',
+      proofLine: 'Control 层四类功能块 + 腔室互锁与交接 + PackML 状态机 + 53 个 ST 源码',
     },
     sections: [
       {

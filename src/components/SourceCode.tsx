@@ -1,9 +1,14 @@
 import { Fragment } from 'react'
-import type { HmiCodeSnippet } from '../data/hmi-architecture'
-import { highlightSourceLines } from '../lib/source-highlight'
+import { highlightSourceLines, type SourceLanguage } from '../lib/source-highlight'
+
+export interface CodeSnippetLike {
+  readonly startLine: number
+  readonly lines: readonly string[]
+  readonly language: SourceLanguage
+}
 
 interface SourceCodeProps {
-  readonly snippet: HmiCodeSnippet
+  readonly snippet: CodeSnippetLike
   readonly wrap?: boolean
   readonly preview?: boolean
 }

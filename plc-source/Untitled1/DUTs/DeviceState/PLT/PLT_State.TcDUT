@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+  <DUT Name="PLT_State" Id="{9a934f9e-5eb6-4acc-bc7f-07feb8cccce4}">
+    <Declaration><![CDATA[TYPE PLT_State :
+STRUCT
+    bOffline : BOOL; // 当前 PLT 已确认处于 Offline，不由请求推断
+    bOnline : BOOL; // 当前 PLT 已确认处于 Online，不由请求推断
+    bManualLicensing : BOOL; // 当前允许本地手动操作，具体动作仍需满足设备互锁
+    bAtHome          : BOOL; // 本扫实际原位判定结果
+    bHomeConfirmed   : BOOL; // 本次原位二次确认有效，进入单次运行即撤销
+    eMode            : E_PLTMode; // 由本腔室 FB_PLT 实例维护的运行模式，供调度和上位机读取
+    stPump : PumpState; // 本腔室阴极泵的硬线输出、转速流量反馈与通信诊断
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>
