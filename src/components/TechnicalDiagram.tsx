@@ -11,61 +11,56 @@ interface TechnicalDiagramProps {
 const projectionNodes = ['PLC DUT', 'ADS 读取', '通信缓存', '当前快照', '界面']
 const pipelineNodes = ['图像输入', '标定', '轮廓提取', '配准', '距离测量', '结果判定']
 
-const waferEbrMedia: MediaAsset = {
-  file: 'wafer-ebr-sample.webp',
-  alt: 'AI 生成的 300 mm 铜电镀完成晶圆外缘去边（EBR）俯视示意样本',
-  caption: 'AI 生成 · 电镀铜晶圆去边（EBR）示意样本',
-  width: 1024,
-  height: 1024,
-}
+const waferViews = [
+  {
+    id: 'detected',
+    label: '实测检测结果',
+    media: {
+      file: 'wafer-ebr-detected.webp',
+      alt: 'OpenCvSharp 工作台从灰度化起步实际运行输出的双圆拟合去边检测图，青色外圆贴合硅片外缘、亮绿色内圆贴合铜纹边界',
+      caption: 'OpenCvSharp 实测输出 · 双圆拟合结果图（1024 × 1024）',
+      width: 1024,
+      height: 1024,
+    },
+    description: '由本工程 OpenCvSharp 4.13 工作台从「灰度化」起实际运行 24 步双圆拟合流程输出，无任何前端手绘叠加。',
+  },
+  {
+    id: 'workbench',
+    label: '软件实跑截图',
+    media: {
+      file: 'opencv-wafer-inspection.webp',
+      alt: 'OpenCvSharp 视觉调试界面实跑截图，左侧流程从灰度化开始全部显示完成，右侧并排显示实际输入与双圆输出图',
+      caption: 'OpenCvSharp 工作台 · 视觉调试界面实跑截图（1440 × 860）',
+      width: 1440,
+      height: 860,
+    },
+    description: '实际运行「晶圆外缘去边双圆检测」配方（起始步骤：灰度化），在临时数据库与离线单图模式下采集。',
+  },
+  {
+    id: 'raw',
+    label: '全明模拟原图',
+    media: {
+      file: 'wafer-ebr-sample.webp',
+      alt: 'AI 生成的 300 mm 全明均匀打光铜电镀完成晶圆外缘去边（EBR）俯视原图',
+      caption: 'AI 生成 · 全明打光电镀铜晶圆去边原图（1024 × 1024）',
+      width: 1024,
+      height: 1024,
+    },
+    description: 'AI 生成的同轴/穹顶全明均匀打光 300 mm 晶圆样本原图，用作上述检测流程的输入。',
+  },
+] as const satisfies readonly {
+  readonly id: string
+  readonly label: string
+  readonly media: MediaAsset
+  readonly description: string
+}[]
 
-// 实测自 public/media/wafer-ebr-sample.webp（0..1000 归一化坐标）
-const WAFER_CX = 499.2
-const WAFER_CY = 499.3
-const WAFER_R_OUTER = 451.0
-const COPPER_CX = 499.3
-const COPPER_CY = 499.5
-const COPPER_R = 419.0
-const NOTCH_DEPTH = 14.6
-
-function angularDistanceDeg(a: number, b: number) {
-  const diff = ((a - b + 540) % 360) - 180
-  return Math.abs(diff)
-}
-
-function demoCopperOffset(angleDeg: number) {
-  // 在右上 1:30–2:30（-35° 附近）平滑模拟局部内缩偏差，用于演示法向测距高亮
-  const dist = angularDistanceDeg(angleDeg, -35)
-  if (dist > 28) return 0
-  return 14 * Math.cos((dist / 28) * (Math.PI / 2)) ** 2
-}
-
-const detectedContourPath = (() => {
-  const points: string[] = []
-  for (let a = 0; a < 360; a += 2) {
-    const rad = (a * Math.PI) / 180
-    const r = COPPER_R - demoCopperOffset(a)
-    const x = (COPPER_CX + Math.cos(rad) * r).toFixed(1)
-    const y = (COPPER_CY + Math.sin(rad) * r).toFixed(1)
-    points.push(`${a === 0 ? 'M' : 'L'}${x} ${y}`)
-  }
-  return `${points.join(' ')} Z`
-})()
-
-const normalVectors = Array.from({ length: 36 }, (_, idx) => {
-  const a = idx * 10
-  const rad = (a * Math.PI) / 180
-  const offset = demoCopperOffset(a)
-  const rInner = COPPER_R - offset
-  return {
-    key: a,
-    x1: Number((COPPER_CX + Math.cos(rad) * rInner).toFixed(1)),
-    y1: Number((COPPER_CY + Math.sin(rad) * rInner).toFixed(1)),
-    x2: Number((WAFER_CX + Math.cos(rad) * WAFER_R_OUTER).toFixed(1)),
-    y2: Number((WAFER_CY + Math.sin(rad) * WAFER_R_OUTER).toFixed(1)),
-    deviation: offset > 2,
-  }
-})
+const waferMetrics = [
+  { label: '外圆半径', value: '439.14 px', note: 'RMS 0.532 px · 357.5°' },
+  { label: '铜边半径', value: '408.08 px', note: 'RMS 1.126 px · 357.5°' },
+  { label: '去边宽度', value: '31.05 px', note: '闭区间 [25, 45] px' },
+  { label: '范围判定', value: 'PASS', note: 'True（通过）' },
+] as const
 
 function LinearDiagram({ nodes }: { readonly nodes: readonly string[] }) {
   return (
@@ -128,112 +123,60 @@ function StopsDiagram() {
 }
 
 function WaferDiagram() {
-  const [showOverlay, setShowOverlay] = useState(true)
+  const [viewId, setViewId] = useState<(typeof waferViews)[number]['id']>('detected')
+  const current = waferViews.find((item) => item.id === viewId) ?? waferViews[0]
+  const isWide = current.media.width > current.media.height
 
   return (
-    <figure className="wafer-diagram" aria-label="晶圆参考外缘、检测铜边与法向距离测量示意">
+    <figure className="wafer-diagram" aria-label="晶圆外缘去边 OpenCvSharp 双圆拟合检测结果">
       <div className="wafer-diagram__bar">
         <div className="wafer-diagram__modes" role="group" aria-label="切换晶圆检测视图">
-          <button type="button" aria-pressed={showOverlay} onClick={() => setShowOverlay(true)}>
-            检测叠加
-          </button>
-          <button type="button" aria-pressed={!showOverlay} onClick={() => setShowOverlay(false)}>
-            模拟原图
-          </button>
+          {waferViews.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={item.id === current.id}
+              onClick={() => setViewId(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
-        <ImageViewer
-          media={waferEbrMedia}
-          description="AI 生成的 300 mm 铜电镀完成晶圆去边（EBR）示意样本，无真实产线数据。"
-        />
+        <ImageViewer media={current.media} description={current.description} />
       </div>
 
-      <div className="wafer-diagram__stage">
+      <div
+        className={`wafer-diagram__stage${isWide ? ' is-wide' : ''}`}
+        style={{ aspectRatio: `${current.media.width} / ${current.media.height}` }}
+      >
         <SafeImage
-          src={getMediaUrl(waferEbrMedia.file)}
-          alt={waferEbrMedia.alt}
-          width={waferEbrMedia.width}
-          height={waferEbrMedia.height}
+          key={current.media.file}
+          src={getMediaUrl(current.media.file)}
+          alt={current.media.alt}
+          width={current.media.width}
+          height={current.media.height}
           decoding="async"
         />
-        {showOverlay ? (
-          <svg
-            viewBox="0 0 1000 1000"
-            className="wafer-diagram__overlay"
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient id="wafer-scan-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#22d3ee" stopOpacity="0" />
-                <stop offset="100%" stopColor="#22d3ee" stopOpacity="0.95" />
-              </linearGradient>
-            </defs>
-
-            {/* 参考外缘圆 */}
-            <circle
-              cx={WAFER_CX}
-              cy={WAFER_CY}
-              r={WAFER_R_OUTER}
-              fill="none"
-              stroke="#22d3ee"
-              strokeWidth="3.2"
-              strokeDasharray="14 9"
-            />
-
-            {/* 法向测距采样向量（36 条径向采样，右上局部偏差高亮琥珀色） */}
-            {normalVectors.map((vec) => (
-              <line
-                key={vec.key}
-                x1={vec.x1}
-                y1={vec.y1}
-                x2={vec.x2}
-                y2={vec.y2}
-                stroke={vec.deviation ? '#fbbf24' : '#60a5fa'}
-                strokeWidth={vec.deviation ? '4.5' : '2.6'}
-                strokeLinecap="round"
-                opacity={vec.deviation ? '0.98' : '0.82'}
-              />
-            ))}
-
-            {/* 检测铜边轮廓 */}
-            <path
-              d={detectedContourPath}
-              fill="none"
-              stroke="#34d399"
-              strokeWidth="3.6"
-              strokeLinejoin="round"
-            />
-
-            {/* 底部 6 点钟 Notch 定向准星 */}
-            <g stroke="#22d3ee" strokeWidth="2.8" fill="none">
-              <line x1={WAFER_CX} y1={WAFER_CY + WAFER_R_OUTER - 34} x2={WAFER_CX} y2={WAFER_CY + WAFER_R_OUTER + 24} />
-              <line x1={WAFER_CX - 18} y1={WAFER_CY + WAFER_R_OUTER - NOTCH_DEPTH} x2={WAFER_CX + 18} y2={WAFER_CY + WAFER_R_OUTER - NOTCH_DEPTH} />
-              <circle cx={WAFER_CX} cy={WAFER_CY + WAFER_R_OUTER - NOTCH_DEPTH} r="7" />
-            </g>
-
-            {/* 柔和旋转扫描线 */}
-            <g className="wafer-diagram__scan">
-              <line
-                x1={WAFER_CX}
-                y1={WAFER_CY}
-                x2={WAFER_CX + WAFER_R_OUTER}
-                y2={WAFER_CY}
-                stroke="url(#wafer-scan-grad)"
-                strokeWidth="3"
-              />
-              <circle cx={WAFER_CX} cy={WAFER_CY} r="6" fill="#22d3ee" />
-            </g>
-          </svg>
-        ) : null}
       </div>
+
+      <dl className="wafer-diagram__metrics" aria-label="OpenCvSharp 实测结果">
+        {waferMetrics.map((metric) => (
+          <div key={metric.label}>
+            <dt>{metric.label}</dt>
+            <dd className={metric.value === 'PASS' ? 'is-pass' : undefined}>{metric.value}</dd>
+            <small>{metric.note}</small>
+          </div>
+        ))}
+      </dl>
 
       <figcaption className="wafer-diagram__foot">
         <div className="wafer-diagram__legend">
-          <span><i className="is-ref" />参考外缘</span>
-          <span><i className="is-det" />检测铜边</span>
-          <span><i className="is-vec" />法向测距采样</span>
+          <span><i className="is-ref" />青色拟合外圆</span>
+          <span><i className="is-det" />绿色拟合铜边</span>
+          <span><i className="is-flow" />流程首步：灰度化</span>
         </div>
         <p className="wafer-diagram__note">
-          AI 生成 · 电镀晶圆去边示意样本（检测叠加用于说明法向测距原理，非实机测量值）
+          原图为 AI 生成全明打光晶圆样本；双圆检测图、界面截图与数值均由本工程 OpenCvSharp 工作台从「灰度化」起实际运行产出。
         </p>
       </figcaption>
     </figure>

@@ -380,4 +380,6 @@ export const localMediaFiles = [
   'vision-workbench.png',
   'halcon-offline-roi.png',
   'wafer-ebr-sample.webp',
+  'wafer-ebr-detected.webp',
+  'opencv-wafer-inspection.webp',
 ] as const

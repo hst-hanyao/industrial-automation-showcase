@@ -42,11 +42,13 @@ describe('vision dual engine content consistency', () => {
     expect(sectionFiles).not.toContain('halcon-offline-roi.png')
   })
 
-  it('registers the wafer EBR sample image and keeps the wafer diagram on section 1', () => {
+  it('registers the wafer EBR sample, detected output, and UI screenshot and keeps the wafer diagram on section 1', () => {
     const vision = getCapability('vision')
     const waferSection = vision.sections.find((section) => section.id === 'wafer-edge')
 
     expect(localMediaFiles).toContain('wafer-ebr-sample.webp')
+    expect(localMediaFiles).toContain('wafer-ebr-detected.webp')
+    expect(localMediaFiles).toContain('opencv-wafer-inspection.webp')
     expect(waferSection?.diagram).toBe('wafer')
   })
 })

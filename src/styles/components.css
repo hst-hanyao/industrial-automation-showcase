@@ -648,6 +648,7 @@
 }
 .wafer-diagram__modes {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 4px;
   border: 1px solid rgba(148, 163, 184, 0.25);
@@ -656,12 +657,12 @@
 }
 .wafer-diagram__modes button {
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 12px;
   border: 0;
   border-radius: 7px;
   background: transparent;
   color: #cbd5e1;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 180ms ease, color 180ms ease;
@@ -689,37 +690,55 @@
 .wafer-diagram__stage {
   position: relative;
   width: min(100%, 420px);
-  aspect-ratio: 1;
   justify-self: center;
   overflow: hidden;
   border: 1px solid rgba(148, 163, 184, 0.2);
   border-radius: 12px;
   background: #0b0f17;
 }
+.wafer-diagram__stage.is-wide {
+  width: 100%;
+}
 .wafer-diagram__stage img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
-.wafer-diagram__overlay {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+.wafer-diagram__metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
 }
-.wafer-diagram__scan {
-  transform-origin: 499.2px 499.3px;
-  animation: waferScanRotate 8s linear infinite;
+.wafer-diagram__metrics > div {
+  display: grid;
+  gap: 2px;
+  padding: 9px 10px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.65);
 }
-html[data-motion="reduced"] .wafer-diagram__scan {
-  animation: none;
-  opacity: 0.45;
+.wafer-diagram__metrics dt {
+  color: #94a3b8;
+  font-size: 0.72rem;
+  font-weight: 600;
 }
-@keyframes waferScanRotate {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+.wafer-diagram__metrics dd {
+  margin: 0;
+  color: #f8fafc;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+.wafer-diagram__metrics dd.is-pass {
+  color: #34d399;
+}
+.wafer-diagram__metrics small {
+  color: #cbd5e1;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 0.68rem;
+  line-height: 1.3;
 }
 .wafer-diagram__foot {
   display: grid;
@@ -749,8 +768,13 @@ html[data-motion="reduced"] .wafer-diagram__scan {
   flex-shrink: 0;
 }
 .wafer-diagram__legend .is-ref { background: #22d3ee; }
-.wafer-diagram__legend .is-det { background: #34d399; }
-.wafer-diagram__legend .is-vec { background: linear-gradient(90deg, #60a5fa 0%, #60a5fa 50%, #fbbf24 50%, #fbbf24 100%); }
+.wafer-diagram__legend .is-det { background: #3ce678; }
+.wafer-diagram__legend .is-flow { background: #60a5fa; }
+@container (max-width: 560px) {
+  .wafer-diagram__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .wafer-diagram__note {
   margin: 0;
   color: #94a3b8;
