@@ -3,7 +3,7 @@
     "project": "TwinCAT 3 PLC Architecture Demo / PlcDemo",
     "revision": "sanitized-demo",
     "capturedAt": "2026-12-20",
-    "fileCount": 58
+    "fileCount": 61
   },
   "groups": [
     {
@@ -481,18 +481,23 @@
       "language": "st",
       "group": "equipment-chamber",
       "shard": "system",
-      "summary": "工艺腔室模块顶层实例：独立维护 E_ChamberMode、退出 Manual 撤回未消费普通轴请求与子块编排",
-      "lineCount": 178,
+      "summary": "工艺腔室模块顶层实例：仅负责 Online/Offline 模式管理（ACT_ManageMode）与按扫描顺序编排内部功能块",
+      "lineCount": 261,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 46
+          "lineCount": 63
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 132
+          "lineCount": 155
+        },
+        {
+          "id": "action-act_managemode",
+          "label": "ACT_ManageMode",
+          "lineCount": 43
         }
       ]
     },
@@ -504,18 +509,23 @@
       "language": "st",
       "group": "equipment-chamber",
       "shard": "system",
-      "summary": "腔室执行许可丢失记录（fbError）：按设备锁存 TRUE→FALSE 下降沿，获准复位后清除",
-      "lineCount": 56,
+      "summary": "四层纯报警检测与锁存（Error A/B/C/D 各 64 路实时/锁存数组）+ 单腔报警复位 + 四项执行许可丢失锁存",
+      "lineCount": 234,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 25
+          "lineCount": 70
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 31
+          "lineCount": 82
+        },
+        {
+          "id": "action-act_checkpermitlost",
+          "label": "ACT_CheckPermitLost",
+          "lineCount": 82
         }
       ]
     },
@@ -527,18 +537,18 @@
       "language": "st",
       "group": "equipment-chamber",
       "shard": "system",
-      "summary": "腔室自动工艺预留功能块骨架（待接入腔室自动工艺步骤）",
-      "lineCount": 10,
+      "summary": "自动流程示例状态机：Start（10→20→30）/ Stop（800 不被报警打断）/ Error C&D（900，A/B 不触发）与绝对定位交接示例",
+      "lineCount": 142,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 9
+          "lineCount": 49
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 1
+          "lineCount": 93
         }
       ]
     },
@@ -573,18 +583,18 @@
       "language": "st",
       "group": "equipment-chamber",
       "shard": "system",
-      "summary": "上位机原始请求采样与原位二次确认：40 路单拍上升沿消费、改变状态尝试立即撤销确认",
-      "lineCount": 375,
+      "summary": "上位机原始请求采样与原位二次确认：43 路单拍上升沿（含单腔报警复位、Offline 自动启停）",
+      "lineCount": 406,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 22
+          "lineCount": 23
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 353
+          "lineCount": 383
         }
       ]
     },
@@ -642,18 +652,18 @@
       "language": "st",
       "group": "equipment-chamber",
       "shard": "system",
-      "summary": "腔室模块级状态发布功能块：汇总模式、三轴稳定快照、44 项许可与 4 项许可丢失记录，以头尾序号配对写入 Chamber_State",
-      "lineCount": 109,
+      "summary": "腔室模块级状态发布功能块：汇总模式、四层报警、Auto 步号、三轴稳定快照与 44 项许可，以头尾序号配对写入 Chamber_State",
+      "lineCount": 121,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 29
+          "lineCount": 35
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 80
+          "lineCount": 86
         }
       ]
     },
@@ -821,18 +831,18 @@
       "language": "st",
       "group": "tasks-unit",
       "shard": "system",
-      "summary": "输入映射程序预留骨架",
-      "lineCount": 4,
+      "summary": "整机输入映射程序：通过 0..16 数组安全映射 DI/AI（通道 0 不启用防越界，坏点可改通道号）至 stCH1Input",
+      "lineCount": 94,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 3
+          "lineCount": 9
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 1
+          "lineCount": 85
         }
       ]
     },
@@ -867,23 +877,28 @@
       "language": "st",
       "group": "tasks-unit",
       "shard": "system",
-      "summary": "输出映射程序：以非零递增头尾序号整包发布 CH1_State 与三台定量加液泵状态快照至 GVL_HMI.State",
-      "lineCount": 22,
+      "summary": "整机输出映射程序：以头尾序号整包发布 GVL_HMI.State，并通过 0..16 数组安全映射 DO/AO（通道 0 不启用）",
+      "lineCount": 71,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 10
+          "lineCount": 14
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 10
+          "lineCount": 12
         },
         {
           "id": "action-act_publishpumpstate",
           "label": "ACT_PublishPumpState",
           "lineCount": 2
+        },
+        {
+          "id": "action-act_mapphysicaloutputs",
+          "label": "ACT_MapPhysicalOutputs",
+          "lineCount": 43
         }
       ]
     },
@@ -972,13 +987,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "工艺腔室上位机命令结构（三轴、工艺循环泵与腔室原位确认 bReset）",
-      "lineCount": 14,
+      "summary": "工艺腔室上位机命令结构（三轴、工艺循环泵、原位确认 bReset、单腔报警复位 bAlarmReset 与 Offline 自动启停）",
+      "lineCount": 17,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 14
+          "lineCount": 17
         }
       ]
     },
@@ -1055,6 +1070,42 @@
       ]
     },
     {
+      "id": "Chamber_Input",
+      "name": "Chamber_Input",
+      "path": "DUTs/DeviceIO/Chamber_Input.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "工艺腔室内部逻辑输入结构（DI/AI 及对应 *Valid 有效标志，源自整机 InputMapping）",
+      "lineCount": 19,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 19
+        }
+      ]
+    },
+    {
+      "id": "Chamber_Output",
+      "name": "Chamber_Output",
+      "path": "DUTs/DeviceIO/Chamber_Output.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "工艺腔室内部逻辑输出结构（DO/AO 工程量，交整机 OutputMapping 映射到 0..16 数组）",
+      "lineCount": 10,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 10
+        }
+      ]
+    },
+    {
       "id": "IO_List",
       "name": "IO_List",
       "path": "DUTs/DeviceIO/IO_List.TcDUT",
@@ -1062,13 +1113,31 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "设备 IO 点表结构定义",
-      "lineCount": 19,
+      "summary": "整机 0..16 统一 IO 数组、通道号重映射表与模拟量斜率/偏移标定结构（通道 0 不启用）",
+      "lineCount": 21,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 19
+          "lineCount": 21
+        }
+      ]
+    },
+    {
+      "id": "Chamber_AlarmState",
+      "name": "Chamber_AlarmState",
+      "path": "DUTs/DeviceState/Chamber/Chamber_AlarmState.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "工艺腔室 ABCD 四层 64 路实时/锁存报警数组（ARRAY[0..63] OF BOOL）与汇总结构",
+      "lineCount": 21,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 21
         }
       ]
     },
@@ -1152,13 +1221,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "工艺腔室发布状态结构（前 40 B 兼容既有 PumpState + 三轴稳定快照 + 44 项许可 + 4 项丢失锁存 + 头尾序号）",
-      "lineCount": 22,
+      "summary": "工艺腔室发布状态结构（前 40 B 兼容 + 三轴快照 + 44 项许可 + 四层报警 + Auto 步号 + 头尾序号）",
+      "lineCount": 28,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 22
+          "lineCount": 28
         }
       ]
     },
@@ -1350,13 +1419,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "硬件 IO 与 NC 轴引用全局变量：CH1_Lift / CH1_Tilt / CH1_Spin",
-      "lineCount": 17,
+      "summary": "整机 IO_List（0..16）、单腔逻辑映射桥（stCH1Input/stCH1Output）与 NC 轴引用",
+      "lineCount": 21,
       "sections": [
         {
           "id": "declaration",
           "label": "全局变量定义",
-          "lineCount": 17
+          "lineCount": 21
         }
       ]
     },

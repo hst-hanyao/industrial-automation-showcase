@@ -1,21 +1,151 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
   <POU Name="FB_Chamber_Auto" Id="{a2270d68-28e5-499c-9394-2cd09815f6c3}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber_Auto
+// 腔室 自动流程示例功能块（Start / Stop / Error C&D 状态机）。
+//   - 双启停入口由 FB_Chamber 按模式仲裁后接入：
+//       * Online 模式：取自 FB_Chamber 输入引脚 bUnitAutoStart / bUnitAutoStop（由整机调配控制）
+//       * Offline 模式：取自 Chamber_Command.bAutoStart / bAutoStop（启动须同时满足 Offline + 实际原位 + 原位二次确认）
+//   - 状态切换约定：
+//       * 按下 Start：0 → 10 → 20 → 30 → 0
+//       * 按下 Stop ：10..799 → 800（停止流程）→ 810 → 0
+//       * 触发 Error：仅 Error C 和 Error D 触发切入 900（异常流程）；Error A 和 Error B 不触发
+//       * 停止流程保护：一旦进入 800 停止流程，突发报警不打断 800（认为设备已立即进入停机流程；具体视工艺和设备情况而定）
 VAR_INPUT
-    
+    bAutoActive : BOOL; // TRUE=允许自动状态机运行（SingleRun 或 Online）；FALSE=待机且不触碰交接区
+
+    // 启停输入（由 FB_Chamber 根据 Online / Offline 模式仲裁来源）
+    bStart : BOOL;
+    bStop  : BOOL;
+
+    // ABCD 四层报警汇总输入
+    bErrorA : BOOL; // 备注：Error A 不触发异常流程跳转
+    bErrorB : BOOL; // 备注：Error B 不触发异常流程跳转
+    bErrorC : BOOL; // Error C 触发进入 900 异常流程
+    bErrorD : BOOL; // Error D 触发进入 900 异常流程
+
+    // 设备反馈快照
+    stLiftAxisState : AxisState;
+    stTiltAxisState : AxisState;
+    stSpinAxisState : AxisState;
+    stPumpState     : PumpState;
 END_VAR
+
+VAR_IN_OUT
+    stLiftAxisExecute : AxisCommand; // 升降轴跨任务交接区（置 TRUE 后由 POU1ms_Motion 接收并自动复位）
+    stTiltAxisExecute : AxisCommand; // 倾斜轴跨任务交接区
+    stSpinAxisExecute : AxisCommand; // 旋转轴跨任务交接区
+    stPumpExecute     : PumpCommand; // 工艺循环泵内部命令交接区
+END_VAR
+
 VAR_OUTPUT
-    
+    nStep    : INT;  // 当前自动状态机步号（0/10/20/30/800/810/900/910）
+    bBusy    : BOOL; // 自动流程运行中（含 800 停止流程与 900 异常流程）
+    bDone    : BOOL; // 最近一次自动流程正常完成
+    bStopped : BOOL; // 最近一次通过 800 停止流程完成停机
+    bError   : BOOL; // 当前处于 900 异常流程（Error C/D 触发）
 END_VAR
+
 VAR
+    _rtrigStart : R_TRIG;
+    _rtrigStop  : R_TRIG;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[]]></ST>
+      <ST><![CDATA[// 非自动模式时保持空闲，不写入跨任务交接区，避免与 Manual 模式冲突。
+IF NOT bAutoActive THEN
+    _rtrigStart(CLK := FALSE);
+    _rtrigStop(CLK := FALSE);
+    nStep := 0;
+    bBusy := FALSE;
+    RETURN;
+END_IF;
+
+_rtrigStart(CLK := bStart);
+_rtrigStop(CLK := bStop);
+
+// 运行态统一裁决（仅在 10..799 正常工艺步中响应）：
+//   - 仅 Error C 和 Error D 触发异常流程（900）；Error A 和 Error B 不触发。
+//   - 突发报警不打断已进入的 800 停止流程（当前视为已立即进入停机流程；具体视工艺和设备情况而定）。
+IF (nStep >= 10) AND (nStep < 800) THEN
+    IF bErrorC OR bErrorD THEN
+        bDone := FALSE;
+        bStopped := FALSE;
+        bError := TRUE;
+        nStep := 900;
+    ELSIF _rtrigStop.Q THEN
+        bDone := FALSE;
+        nStep := 800;
+    END_IF;
+END_IF;
+
+CASE nStep OF
+    0: // 空闲待机：等待 Start 上升沿（无 Stop 且无 Error C/D）
+        bBusy := FALSE;
+        IF _rtrigStart.Q AND (NOT bStop) AND (NOT bErrorC) AND (NOT bErrorD) THEN
+            bDone := FALSE;
+            bStopped := FALSE;
+            bError := FALSE;
+            bBusy := TRUE;
+            nStep := 10;
+        END_IF;
+
+    10: // 示例动作：写入升降轴绝对定位交接区变量
+        stLiftAxisExecute.lrVelocity    := 10.0;
+        stLiftAxisExecute.lrAbsPosition := 50.0;
+        // 写入交接区后置 TRUE 不用在本块复位；轴程序（POU1ms_Motion）接收拆包后会自己复位。
+        stLiftAxisExecute.bMoveAbsolute := TRUE;
+        nStep := 20;
+
+    20: // 等待轴程序接收脉冲并完成绝对定位（先确认 bMoveAbsolute 已被消费清零，避免误判上一次 bDone）
+        IF (NOT stLiftAxisExecute.bMoveAbsolute) AND stLiftAxisState.bDone AND (NOT stLiftAxisState.bBusy) THEN
+            nStep := 30;
+        END_IF;
+
+    30: // 示例流程正常完成收尾
+        bDone := TRUE;
+        bBusy := FALSE;
+        nStep := 0;
+
+    800: // 停止流程（突发报警不打断 800；具体策略视工艺和设备情况而定）
+        // 停止脉冲置 TRUE 后同样不用在本块复位，接收方消费后会自动复位。
+        stLiftAxisExecute.bStop := TRUE;
+        stTiltAxisExecute.bStop := TRUE;
+        stSpinAxisExecute.bStop := TRUE;
+        stPumpExecute.bStop     := TRUE;
+        nStep := 810;
+
+    810: // 等待停机请求被消费且三轴停稳后退出停止流程
+        IF (NOT stLiftAxisExecute.bStop) AND (NOT stTiltAxisExecute.bStop) AND (NOT stSpinAxisExecute.bStop)
+            AND stLiftAxisState.bStandstill AND stTiltAxisState.bStandstill AND stSpinAxisState.bStandstill THEN
+            bStopped := TRUE;
+            bBusy := FALSE;
+            nStep := 0;
+        END_IF;
+
+    900: // Error C / D 异常停机流程（Error A / B 不触发）
+        // 停止脉冲置 TRUE 后同样不用在本块复位，接收方消费后会自动复位。
+        stLiftAxisExecute.bStop := TRUE;
+        stTiltAxisExecute.bStop := TRUE;
+        stSpinAxisExecute.bStop := TRUE;
+        stPumpExecute.bStop     := TRUE;
+        bError := TRUE;
+        nStep := 910;
+
+    910: // 等待停机完成且 Error C / D 均已复位清除
+        IF (NOT stLiftAxisExecute.bStop) AND (NOT stTiltAxisExecute.bStop) AND (NOT stSpinAxisExecute.bStop)
+            AND stLiftAxisState.bStandstill AND stTiltAxisState.bStandstill AND stSpinAxisState.bStandstill
+            AND (NOT bErrorC) AND (NOT bErrorD) THEN
+            bError := FALSE;
+            bBusy := FALSE;
+            nStep := 0;
+        END_IF;
+
+    ELSE
+        // 非法步号兜底转入停止流程
+        nStep := 800;
+END_CASE;
+]]></ST>
     </Implementation>
-    <LineIds Name="FB_Chamber_Auto">
-      <LineId Id="9" Count="0" />
-    </LineIds>
   </POU>
 </TcPlcObject>

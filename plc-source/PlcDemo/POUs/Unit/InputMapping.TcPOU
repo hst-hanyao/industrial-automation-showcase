@@ -2,11 +2,102 @@
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
   <POU Name="InputMapping" Id="{e343ea28-e638-43f4-835d-3b02e62b38da}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM InputMapping
+// 整机外部输入映射（非 腔室 内部映射，物理接线暂不管）。
+// 硬件数组统一声明为 0..16：
+//   - 通道号 = 0（或越界 < 0 / > 16）约定为“不启用”，同时防止数组越界，对应 *Valid 置 FALSE；
+//   - 现场某物理点损坏时，仅需修改 GVL_IO.IO_List.*_ChannelNumber[k] 改指向备用通道 1..16，业务代码无需改动。
 VAR
+    _nCh   : INT;   // 当前逻辑点选择的物理通道号（钳位到 0..16）
+    _lrRaw : LREAL; // 模拟量原始值转 LREAL 中间量
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[]]></ST>
+      <ST><![CDATA[// 0 号占位通道始终保持安全默认值（不启用）
+GVL_IO.IO_List.InputDI[0] := FALSE;
+GVL_IO.IO_List.InputAI[0] := 0;
+
+// =========================================================================
+// 一、数字输入 DI 映射（GVL_IO.IO_List.InputDI[0..16] -> GVL_IO.stCH1Input）
+// =========================================================================
+// 逻辑点 1：CH1 原位综合反馈
+_nCh := GVL_IO.IO_List.InputDI_ChannelNumber[1];
+IF (_nCh >= 1) AND (_nCh <= 16) THEN
+    GVL_IO.stCH1Input.bAtHomeValid  := TRUE;
+    GVL_IO.stCH1Input.bAtHomeSensor := GVL_IO.IO_List.InputDI[_nCh];
+ELSE
+    GVL_IO.stCH1Input.bAtHomeValid  := FALSE;
+    GVL_IO.stCH1Input.bAtHomeSensor := GVL_IO.IO_List.InputDI[0];
+END_IF;
+
+// 逻辑点 2：CH1 急停/安全回路（常闭）
+_nCh := GVL_IO.IO_List.InputDI_ChannelNumber[2];
+IF (_nCh >= 1) AND (_nCh <= 16) THEN
+    GVL_IO.stCH1Input.bEStopValid := TRUE;
+    GVL_IO.stCH1Input.bEStopOK    := GVL_IO.IO_List.InputDI[_nCh];
+ELSE
+    GVL_IO.stCH1Input.bEStopValid := FALSE;
+    GVL_IO.stCH1Input.bEStopOK    := GVL_IO.IO_List.InputDI[0];
+END_IF;
+
+// 逻辑点 3：CH1 腔室盖板/安全门关闭到位
+_nCh := GVL_IO.IO_List.InputDI_ChannelNumber[3];
+IF (_nCh >= 1) AND (_nCh <= 16) THEN
+    GVL_IO.stCH1Input.bLidClosedValid := TRUE;
+    GVL_IO.stCH1Input.bLidClosed      := GVL_IO.IO_List.InputDI[_nCh];
+ELSE
+    GVL_IO.stCH1Input.bLidClosedValid := FALSE;
+    GVL_IO.stCH1Input.bLidClosed      := GVL_IO.IO_List.InputDI[0];
+END_IF;
+
+// 逻辑点 4：CH1 工艺循环泵硬线常闭故障输入
+_nCh := GVL_IO.IO_List.InputDI_ChannelNumber[4];
+IF (_nCh >= 1) AND (_nCh <= 16) THEN
+    GVL_IO.stCH1Input.bPumpFaultValid   := TRUE;
+    GVL_IO.stCH1Input.bPumpFaultInputNC := GVL_IO.IO_List.InputDI[_nCh];
+ELSE
+    GVL_IO.stCH1Input.bPumpFaultValid   := FALSE;
+    GVL_IO.stCH1Input.bPumpFaultInputNC := GVL_IO.IO_List.InputDI[0];
+END_IF;
+
+// =========================================================================
+// 二、模拟输入 AI 映射（GVL_IO.IO_List.InputAI[0..16] -> 工程量 -> GVL_IO.stCH1Input）
+// =========================================================================
+// 模拟量点 1：CH1 工艺流量实际值
+_nCh := GVL_IO.IO_List.InputAI_ChannelNumber[1];
+IF (_nCh >= 1) AND (_nCh <= 16) THEN
+    _lrRaw := WORD_TO_LREAL(GVL_IO.IO_List.InputAI[_nCh]);
+    GVL_IO.stCH1Input.bFlowValid   := TRUE;
+    GVL_IO.stCH1Input.lrFlowActual := _lrRaw * REAL_TO_LREAL(GVL_IO.IO_List.InputAI_Slope[_nCh])
+        + REAL_TO_LREAL(GVL_IO.IO_List.InputAI_Offset[_nCh]);
+ELSE
+    GVL_IO.stCH1Input.bFlowValid   := FALSE;
+    GVL_IO.stCH1Input.lrFlowActual := 0.0;
+END_IF;
+
+// 模拟量点 2：CH1 工艺压力实际值
+_nCh := GVL_IO.IO_List.InputAI_ChannelNumber[2];
+IF (_nCh >= 1) AND (_nCh <= 16) THEN
+    _lrRaw := WORD_TO_LREAL(GVL_IO.IO_List.InputAI[_nCh]);
+    GVL_IO.stCH1Input.bPressureValid   := TRUE;
+    GVL_IO.stCH1Input.lrPressureActual := _lrRaw * REAL_TO_LREAL(GVL_IO.IO_List.InputAI_Slope[_nCh])
+        + REAL_TO_LREAL(GVL_IO.IO_List.InputAI_Offset[_nCh]);
+ELSE
+    GVL_IO.stCH1Input.bPressureValid   := FALSE;
+    GVL_IO.stCH1Input.lrPressureActual := 0.0;
+END_IF;
+
+// 模拟量点 3：CH1 工艺温度实际值
+_nCh := GVL_IO.IO_List.InputAI_ChannelNumber[3];
+IF (_nCh >= 1) AND (_nCh <= 16) THEN
+    _lrRaw := WORD_TO_LREAL(GVL_IO.IO_List.InputAI[_nCh]);
+    GVL_IO.stCH1Input.bTempValid   := TRUE;
+    GVL_IO.stCH1Input.lrTempActual := _lrRaw * REAL_TO_LREAL(GVL_IO.IO_List.InputAI_Slope[_nCh])
+        + REAL_TO_LREAL(GVL_IO.IO_List.InputAI_Offset[_nCh]);
+ELSE
+    GVL_IO.stCH1Input.bTempValid   := FALSE;
+    GVL_IO.stCH1Input.lrTempActual := 0.0;
+END_IF;
+]]></ST>
     </Implementation>
   </POU>
 </TcPlcObject>

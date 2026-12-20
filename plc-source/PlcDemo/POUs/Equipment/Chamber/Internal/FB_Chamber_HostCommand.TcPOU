@@ -3,9 +3,10 @@
   <POU Name="FB_Chamber_HostCommand" Id="{19e585a4-050c-4c71-87fe-b5470ce8811b}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber_HostCommand
 VAR_INPUT
-    bManualLicensing : BOOL; // 本腔室手动许可，由 FB_Chamber 根据已确认的运行状态提供
+    bManualLicensing   : BOOL; // 本腔室手动许可，由 FB_Chamber 根据已确认的运行状态提供
+    bOffline           : BOOL; // 本腔室处于 Offline（Manual / SingleRun），用于门控 Chamber_Command 的自动启停请求
     bHomeConfirmPermit : BOOL; // Interlock 给出的腔室原位确认许可
-    bAtHome          : BOOL; // 保留原位输入接口，原位条件由 Interlock 统一判定
+    bAtHome            : BOOL; // 本腔室实际原位判定结果
 END_VAR
 
 VAR_OUTPUT
@@ -13,13 +14,13 @@ VAR_OUTPUT
 END_VAR
 
 VAR_IN_OUT
-    stHostCommand : Chamber_Command; // 上位机原始命令区（GVL_HMI.stChamber*Command），上升沿后保持 1 个扫描周期再清零
+    stHostCommand : Chamber_Command; // 上位机原始命令区（GVL_HMI.stCH*Command），上升沿后保持 1 个扫描周期再清零
     stPlcCommand  : Chamber_Command; // PLC 内部脉冲命令区（FB_Chamber.stPlcCommand），供下层消费
 END_VAR
 
 VAR
     _stHostSample : Chamber_Command;              // 本扫描上位机命令快照，防止异步 ADS 写入导致误清零
-    _aEdge        : ARRAY[1..64] OF R_TRIG;   // 上升沿检测数组（1..10 升降 / 11..20 倾斜 / 21..30 旋转 / 31..36 工艺循环泵 / 37..39 三轴模数定位 / 40 腔室原位确认 / 41..64 预留）
+    _aEdge        : ARRAY[1..64] OF R_TRIG;   // 上升沿检测数组（1..10 升降 / 11..20 倾斜 / 21..30 旋转 / 31..36 工艺循环泵 / 37..39 三轴模数定位 / 40 腔室原位确认 / 41 本腔室报警复位 / 42 Offline 自动启动 / 43 Offline 自动停止 / 44..64 预留）
     _nEdge        : INT;                      // 遍历设备原始请求沿，排除只读命令与腔室确认
     _bChangeAttempt : BOOL;                   // 本扫尝试改变设备状态，包含被后续互锁拒绝的请求
 END_VAR
@@ -377,6 +378,36 @@ END_IF;
 IF _stHostSample.bReset AND NOT _aEdge[40].Q THEN
     stHostCommand.bReset := FALSE;
     _aEdge[40](CLK := FALSE);
+END_IF;
+
+// ============================================================
+// 六、本腔室单个报警复位与 Offline 自动启停（_aEdge[41..43]）
+// ============================================================
+// 41：本腔室单独报警复位（非全局复位），不撤销原位确认，交 FB_Chamber_Alarm 判断实时数组无报警后清锁存位。
+_aEdge[41](CLK := _stHostSample.bAlarmReset);
+stPlcCommand.bAlarmReset := _aEdge[41].Q;
+IF _stHostSample.bAlarmReset AND NOT _aEdge[41].Q THEN
+    stHostCommand.bAlarmReset := FALSE;
+    _aEdge[41](CLK := FALSE);
+END_IF;
+
+// 42：Chamber_Command 自动启动仅在 Offline、实际在原位且已完成原位二次确认时放行；受理后立即撤销原位确认。
+_aEdge[42](CLK := _stHostSample.bAutoStart);
+stPlcCommand.bAutoStart := _aEdge[42].Q AND bOffline AND bAtHome AND bHomeConfirmed AND NOT _bChangeAttempt;
+IF stPlcCommand.bAutoStart THEN
+    bHomeConfirmed := FALSE;
+END_IF;
+IF _stHostSample.bAutoStart AND NOT _aEdge[42].Q THEN
+    stHostCommand.bAutoStart := FALSE;
+    _aEdge[42](CLK := FALSE);
+END_IF;
+
+// 43：Chamber_Command 自动停止在 Offline 期间放行，无需原位确认。
+_aEdge[43](CLK := _stHostSample.bAutoStop);
+stPlcCommand.bAutoStop := _aEdge[43].Q AND bOffline;
+IF _stHostSample.bAutoStop AND NOT _aEdge[43].Q THEN
+    stHostCommand.bAutoStop := FALSE;
+    _aEdge[43](CLK := FALSE);
 END_IF;
 ]]></ST>
     </Implementation>

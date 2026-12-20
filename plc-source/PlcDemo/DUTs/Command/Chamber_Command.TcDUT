@@ -12,7 +12,10 @@ STRUCT
     stPump     : PumpCommand; // 腔室工艺循环泵命令（腔室 磁悬浮循环泵混合 IO + RS485 命令接口）
 
     // ---------- 腔室命令 ----------
-    bReset : BOOL; // 原位二次确认请求，仅本腔室手动许可且实际在原位时有效，不复位设备故障
+    bReset      : BOOL; // 原位二次确认请求，仅本腔室手动许可且实际在原位时有效，不复位设备故障
+    bAlarmReset : BOOL; // 本腔室单个报警复位请求（非全局复位）：仅当本腔室实时层无报警时清除对应锁存位
+    bAutoStart  : BOOL; // Offline 单次自动启动请求：需 腔室 处于 Offline、实际在原位且已完成原位二次确认
+    bAutoStop   : BOOL; // Offline 单次自动停止请求：Offline 自动运行期间触发 Auto 切入 800 停止流程
 END_STRUCT
 END_TYPE
 ]]></Declaration>

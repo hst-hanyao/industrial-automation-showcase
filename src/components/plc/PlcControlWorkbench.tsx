@@ -276,11 +276,11 @@ export default function PlcControlWorkbench({
       >
         <header className="plc-wb-section__head">
           <div>
-            <p className="plc-wb__eyebrow">工艺腔室 · 四大核心模块</p>
-            <h2 id="plc-interlock-title">命令、手动、Interlock 与状态发布设计解析</h2>
+            <p className="plc-wb__eyebrow">工艺腔室 · 七大核心模块与整机映射</p>
+            <h2 id="plc-interlock-title">命令、Alarm、手动、Interlock、Auto、状态发布与整机 I/O 映射</h2>
           </div>
           <p className="plc-wb-section__lead">
-            按实际扫描顺序拆解上位机命令采样、逐动作互锁、手动互斥转发、退出撤回与跨任务成组快照发布。
+            按实际扫描顺序拆解上位机命令采样、ABCD 四层 64 路报警检测、手动互斥转发、逐动作互锁、自动流程示例、整包状态发布与整机 0..16 防越界映射。
           </p>
         </header>
 

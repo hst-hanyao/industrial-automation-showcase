@@ -2,19 +2,22 @@
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
   <POU Name="OutputMapping" Id="{e9d6f521-e2b5-4d27-afc1-2b3aaa0033f0}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM OutputMapping
+// 整机外部输出映射与 HMI 整包发布（非 腔室 内部映射，保留现有接口签名不改 POU2ms_Logic）。
+// 硬件输出数组统一为 0..16：通道 0 约定为“不启用”，且始终置安全值，防止数组越界。
 VAR_INPUT
-    stCH1State : Chamber_State; // CH1 本扫完整状态，含手动许可、原位确认和工艺循环泵反馈
+    stCH1State : Chamber_State; // CH1 本扫完整状态，含手动许可、原位确认、报警与工艺循环泵反馈
 END_VAR
 VAR_IN_OUT
     aDosingState : ARRAY[1..3] OF DosingPumpState; // Logic 收齐的三台定量加液泵状态快照
 END_VAR
 VAR
-    _udiSeq : UDINT; // HMI 整包发布递增序号（跳过 0）
+    _udiSeq   : UDINT; // HMI 整包发布递增序号（跳过 0）
+    _nCh      : INT;   // 当前逻辑点选择的物理输出通道号
+    _lrScaled : LREAL; // AO 工程量转原始值中间量
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[// 整包发布使用非零递增头尾序号配对；上位机异步 ADS 读取时应核对 SequenceBegin = SequenceEnd <> 0。
-// CH1 物理硬线 DO/AO 映射后续在此按实际点表接入。
+      <ST><![CDATA[// 1. 整包发布使用非零递增头尾序号配对；上位机异步 ADS 读取时应核对 SequenceBegin = SequenceEnd <> 0。
 _udiSeq := _udiSeq + 1;
 IF _udiSeq = 0 THEN
     _udiSeq := 1;
@@ -23,12 +26,63 @@ GVL_HMI.State.udiSequenceBegin := _udiSeq;
 GVL_HMI.State.CH1_State := stCH1State;
 ACT_PublishPumpState();
 GVL_HMI.State.udiSequenceEnd := _udiSeq;
+
+// 2. 整机 0..16 数字/模拟输出映射（物理接线暂不管；损坏点可直接修改通道号切至备用点）
+ACT_MapPhysicalOutputs();
 ]]></ST>
     </Implementation>
     <Action Name="ACT_PublishPumpState" Id="{0127d089-abdc-4043-b198-dd649d0562c0}">
       <Implementation>
         <ST><![CDATA[// 仅复制独立的定量加液泵状态，不覆盖 CH1 的发布结果。
 GVL_HMI.State.aDosingPumpState := aDosingState;
+]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="ACT_MapPhysicalOutputs" Id="{a4426d39-b6f3-4ae6-b58f-8c20fb6e0003}">
+      <Implementation>
+        <ST><![CDATA[// 0 号占位通道始终保持安全输出（不启用，防越界）
+GVL_IO.IO_List.OutputDO[0] := FALSE;
+GVL_IO.IO_List.OutputAO[0] := 0;
+
+// ---- 数字输出 DO 映射（0..16） ----
+// 逻辑点 1：CH1 工艺循环泵运行使能 DO
+_nCh := GVL_IO.IO_List.OutputDO_ChannelNumber[1];
+IF (_nCh >= 1) AND (_nCh <= 16) THEN
+    GVL_IO.IO_List.OutputDO[_nCh] := stCH1State.stPump.bRunEnableOut;
+END_IF;
+
+// 逻辑点 2：CH1 工艺循环泵故障复位脉冲 DO
+_nCh := GVL_IO.IO_List.OutputDO_ChannelNumber[2];
+IF (_nCh >= 1) AND (_nCh <= 16) THEN
+    GVL_IO.IO_List.OutputDO[_nCh] := stCH1State.stPump.bResetOut;
+END_IF;
+
+// 逻辑点 3：CH1 进液阀 DO（示例）
+_nCh := GVL_IO.IO_List.OutputDO_ChannelNumber[3];
+IF (_nCh >= 1) AND (_nCh <= 16) THEN
+    GVL_IO.IO_List.OutputDO[_nCh] := GVL_IO.stCH1Output.bValveInlet;
+END_IF;
+
+// 逻辑点 4：CH1 排液阀 DO（示例）
+_nCh := GVL_IO.IO_List.OutputDO_ChannelNumber[4];
+IF (_nCh >= 1) AND (_nCh <= 16) THEN
+    GVL_IO.IO_List.OutputDO[_nCh] := GVL_IO.stCH1Output.bValveDrain;
+END_IF;
+
+// ---- 模拟输出 AO 映射（0..16） ----
+// 模拟量点 1：CH1 入口流量 AO 给定（示例）
+_nCh := GVL_IO.IO_List.OutputAO_ChannelNumber[1];
+IF (_nCh >= 1) AND (_nCh <= 16) THEN
+    _lrScaled := GVL_IO.stCH1Output.lrFlowSetpointAO * REAL_TO_LREAL(GVL_IO.IO_List.OutputAO_Slope[_nCh])
+        + REAL_TO_LREAL(GVL_IO.IO_List.OutputAO_Offset[_nCh]);
+    IF _lrScaled < 0.0 THEN
+        GVL_IO.IO_List.OutputAO[_nCh] := 0;
+    ELSIF _lrScaled > 65535.0 THEN
+        GVL_IO.IO_List.OutputAO[_nCh] := 65535;
+    ELSE
+        GVL_IO.IO_List.OutputAO[_nCh] := LREAL_TO_WORD(_lrScaled);
+    END_IF;
+END_IF;
 ]]></ST>
       </Implementation>
     </Action>

@@ -139,7 +139,7 @@ export default function PlcPage() {
         <div className="detail-hero__copy">
           <p className="eyebrow" data-detail-intro>PLC · 核心控制程序</p>
           <h1 ref={headingRef} tabIndex={-1} data-detail-intro>PLC 程序架构</h1>
-          <p className="detail-hero__lead" data-detail-intro>以晶圆电镀设备脱敏示例工程（PlcDemo）为例，查看任务划分、命令接收、手动转发、逐动作互锁、状态发布、Control 层四类设备功能块及 {plcSourceManifest.snapshot.fileCount} 个 ST 源码文件。</p>
+          <p className="detail-hero__lead" data-detail-intro>以晶圆电镀设备脱敏示例工程（PlcDemo）为例，查看任务划分、命令、四层报警、手动、互锁、Auto 状态机、状态发布、整机 0..16 IO 映射、Control 层功能块及 {plcSourceManifest.snapshot.fileCount} 个 ST 源码文件。</p>
           <div className="tag-row" data-detail-intro>
             {['TwinCAT 3', 'IEC 61131-3 ST', 'PackML', 'Control 层 FB', 'FB_Chamber'].map((tag) => <span key={tag} translate="no">{tag}</span>)}
           </div>

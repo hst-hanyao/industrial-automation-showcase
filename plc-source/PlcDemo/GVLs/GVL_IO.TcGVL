@@ -4,6 +4,10 @@
     <Declaration><![CDATA[{attribute 'qualified_only'}
 VAR_GLOBAL
 	IO_List:IO_List;
+
+	// 整机 IO 映射与单腔逻辑接口桥梁（物理接线暂不管）
+	stCH1Input  : Chamber_Input;  // 整机 InputMapping 写入，供 CH1 读取
+	stCH1Output : Chamber_Output; // CH1 输出，供整机 OutputMapping 映射到 0..16 输出数组
 	
 	CH1_Lift:AXIS_REF;
 	CH1_Tilt:AXIS_REF;

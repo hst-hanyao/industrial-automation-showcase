@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_Output" Id="{87729d68-0611-4c43-bcb1-b1dfbde232e2}">
+    <Declaration><![CDATA[TYPE Chamber_Output :
+STRUCT
+    // 腔室逻辑输出（由 FB_Chamber 汇总输出，交整机 OutputMapping 映射到 0..16 输出数组）
+    bPumpRunEnable   : BOOL;  // 工艺循环泵硬线运行使能逻辑输出
+    bPumpReset       : BOOL;  // 工艺循环泵硬线复位脉冲逻辑输出
+    bValveInlet      : BOOL;  // 示例：腔室进液阀逻辑输出
+    bValveDrain      : BOOL;  // 示例：腔室排液阀逻辑输出
+    lrFlowSetpointAO : LREAL; // 示例：入口流量模拟量工程量给定
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

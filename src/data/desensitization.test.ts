@@ -42,7 +42,7 @@ function collectTextFiles(dir: string): string[] {
 }
 
 describe('website code desensitization guard', () => {
-  it('removes internal plc-source/docs directory and keeps 58 valid PLC XML sources with unique GUIDs', () => {
+  it('removes internal plc-source/docs directory and keeps 61 valid PLC XML sources with unique GUIDs', () => {
     expect(fs.existsSync(path.join(repoRoot, 'plc-source', 'docs'))).toBe(false)
 
     const plcDir = path.join(repoRoot, 'plc-source', 'PlcDemo')
@@ -51,7 +51,7 @@ describe('website code desensitization guard', () => {
     const plcFiles = collectTextFiles(plcDir).filter((file) =>
       ['.TcPOU', '.TcDUT', '.TcGVL', '.TcTTO'].includes(path.extname(file)),
     )
-    expect(plcFiles).toHaveLength(58)
+    expect(plcFiles).toHaveLength(61)
 
     const seenGuids = new Set<string>()
     for (const file of plcFiles) {

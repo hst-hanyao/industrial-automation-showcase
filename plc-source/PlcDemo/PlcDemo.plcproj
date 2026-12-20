@@ -48,6 +48,12 @@
     <Compile Include="DUTs\DeviceIO\IO_List.TcDUT">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="DUTs\DeviceIO\Chamber_Input.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\DeviceIO\Chamber_Output.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="DUTs\DeviceState\DosingPumpState.TcDUT">
       <SubType>Code</SubType>
     </Compile>
@@ -61,6 +67,9 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="DUTs\DeviceState\Chamber\E_ChamberMode.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\DeviceState\Chamber\Chamber_AlarmState.TcDUT">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="DUTs\DeviceState\Chamber\Chamber_AxisPermitState.TcDUT">

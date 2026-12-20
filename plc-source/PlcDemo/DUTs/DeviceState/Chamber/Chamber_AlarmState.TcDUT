@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_AlarmState" Id="{94ccb437-134f-4cde-bbab-aa3024585fc8}">
+    <Declaration><![CDATA[TYPE Chamber_AlarmState :
+STRUCT
+    // ABCD 四层报警汇总（对应各自锁存数组的 OR）
+    bErrorA : BOOL; // Error A 汇总（提示/软预警，不触发自动停机）
+    bErrorB : BOOL; // Error B 汇总（一般告警，不触发自动异常跳转）
+    bErrorC : BOOL; // Error C 汇总（工艺故障，触发 Auto 进入 900 异常流程）
+    bErrorD : BOOL; // Error D 汇总（严重/安全故障，触发 Auto 进入 900 异常流程）
+
+    // 四层 64 路实时报警数组（0..63，条件消失自动清零）
+    aErrorARealtime : ARRAY[0..63] OF BOOL;
+    aErrorBRealtime : ARRAY[0..63] OF BOOL;
+    aErrorCRealtime : ARRAY[0..63] OF BOOL;
+    aErrorDRealtime : ARRAY[0..63] OF BOOL;
+
+    // 四层 64 路锁存报警数组（0..63，置位优先；仅本腔室单独复位且实时层无报警时清除）
+    aErrorARecord : ARRAY[0..63] OF BOOL;
+    aErrorBRecord : ARRAY[0..63] OF BOOL;
+    aErrorCRecord : ARRAY[0..63] OF BOOL;
+    aErrorDRecord : ARRAY[0..63] OF BOOL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

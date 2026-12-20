@@ -19,6 +19,12 @@ STRUCT
     stSpinAxis         : AxisState;           // 旋转轴稳定快照（锁竞争时沿用上帧，不闪烁）
     stPermit           : Chamber_PermitState;     // 40 项逐动作命令许可 + 4 项执行许可快照
     stPermitLost       : Chamber_PermitLostState; // fbError 四设备执行许可丢失锁存快照
+    stAlarm            : Chamber_AlarmState;      // ABCD 四层 64 路实时/锁存报警数组与汇总
+    nAutoStep          : INT;                 // 自动流程当前状态机步号（0/10/20/30/800/810/900/910）
+    bAutoBusy          : BOOL;                // 自动流程运行中
+    bAutoDone          : BOOL;                // 自动流程正常完成
+    bAutoStopped       : BOOL;                // 自动流程已执行 800 停止完成
+    bAutoError         : BOOL;                // 自动流程因 Error C/D 进入 900 异常停机
     bAxisSnapshotFresh : BOOL;                // TRUE=本扫已取得 Motion 新三轴快照；FALSE=锁竞争沿用上帧
     udiPublishSeqEnd   : UDINT;               // 模块状态发布尾序号（与 udiPublishSeq 相等表示本帧完整）
 END_STRUCT

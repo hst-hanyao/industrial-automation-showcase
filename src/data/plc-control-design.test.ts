@@ -24,16 +24,22 @@ describe('PLC Control-layer design & source manifest', () => {
     ])
     expect(plcModuleLayers.map((item) => item.id)).toEqual([
       'command',
+      'alarm',
       'manual',
       'interlock',
+      'auto',
       'state-publish',
+      'io-mapping',
     ])
     expect(plcChamberModes).toHaveLength(4)
-    expect(plcSourceManifest.snapshot.fileCount).toBe(58)
-    expect(plcSourceManifest.files).toHaveLength(58)
+    expect(plcSourceManifest.snapshot.fileCount).toBe(61)
+    expect(plcSourceManifest.files).toHaveLength(61)
     expect(getPlcSourceFileMeta('FB_Chamber_StatePublish')).toBeDefined()
     expect(getPlcSourceFileMeta('Chamber_PermitState')).toBeDefined()
     expect(getPlcSourceFileMeta('Chamber_PermitLostState')).toBeDefined()
+    expect(getPlcSourceFileMeta('Chamber_AlarmState')).toBeDefined()
+    expect(getPlcSourceFileMeta('Chamber_Input')).toBeDefined()
+    expect(getPlcSourceFileMeta('Chamber_Output')).toBeDefined()
   })
 
   it('resolves every referenced fileId and sectionId from the manifest', async () => {

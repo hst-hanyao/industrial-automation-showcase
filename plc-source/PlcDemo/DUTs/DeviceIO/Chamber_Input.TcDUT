@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_Input" Id="{5bbcbe64-0319-4c37-a82e-79ee7f102fb2}">
+    <Declaration><![CDATA[TYPE Chamber_Input :
+STRUCT
+    // 腔室逻辑输入（由整机 InputMapping 从 0..16 数组映射后写入；通道 0 表示不启用，对应 *Valid 为 FALSE）
+    bAtHomeSensor     : BOOL;  // 腔室原位综合到位反馈
+    bAtHomeValid      : BOOL;  // 原位反馈通道已启用（通道号 1..16）
+    bEStopOK          : BOOL;  // 腔室急停/安全回路正常（常闭：TRUE=正常，FALSE=触发）
+    bEStopValid       : BOOL;  // 急停输入通道已启用
+    bLidClosed        : BOOL;  // 腔室盖板/安全门关闭到位
+    bLidClosedValid   : BOOL;  // 盖板输入通道已启用
+    bPumpFaultInputNC : BOOL;  // 工艺循环泵硬线常闭故障反馈（TRUE=正常，FALSE=故障或断线）
+    bPumpFaultValid   : BOOL;  // 泵故障反馈通道已启用
+    lrFlowActual      : LREAL; // 模拟量换算后的工艺流量实际值
+    bFlowValid        : BOOL;  // 流量模拟量通道已启用
+    lrPressureActual  : LREAL; // 模拟量换算后的工艺压力实际值
+    bPressureValid    : BOOL;  // 压力模拟量通道已启用
+    lrTempActual      : LREAL; // 模拟量换算后的工艺温度实际值
+    bTempValid        : BOOL;  // 温度模拟量通道已启用
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>
