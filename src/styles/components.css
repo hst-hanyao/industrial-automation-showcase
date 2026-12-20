@@ -710,7 +710,7 @@
   pointer-events: none;
 }
 .wafer-diagram__scan {
-  transform-origin: 499.5px 498.4px;
+  transform-origin: 499.2px 499.3px;
   animation: waferScanRotate 8s linear infinite;
 }
 html[data-motion="reduced"] .wafer-diagram__scan {

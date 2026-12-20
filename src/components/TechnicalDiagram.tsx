@@ -20,12 +20,13 @@ const waferEbrMedia: MediaAsset = {
 }
 
 // 实测自 public/media/wafer-ebr-sample.webp（0..1000 归一化坐标）
-const WAFER_CX = 499.5
-const WAFER_CY = 498.4
-const WAFER_R_OUTER = 418.0
-const COPPER_CX = 499.4
-const COPPER_CY = 500.1
-const COPPER_R = 398.3
+const WAFER_CX = 499.2
+const WAFER_CY = 499.3
+const WAFER_R_OUTER = 451.0
+const COPPER_CX = 499.3
+const COPPER_CY = 499.5
+const COPPER_R = 419.0
+const NOTCH_DEPTH = 14.6
 
 function angularDistanceDeg(a: number, b: number) {
   const diff = ((a - b + 540) % 360) - 180
@@ -205,8 +206,8 @@ function WaferDiagram() {
             {/* 底部 6 点钟 Notch 定向准星 */}
             <g stroke="#22d3ee" strokeWidth="2.8" fill="none">
               <line x1={WAFER_CX} y1={WAFER_CY + WAFER_R_OUTER - 34} x2={WAFER_CX} y2={WAFER_CY + WAFER_R_OUTER + 24} />
-              <line x1={WAFER_CX - 18} y1={WAFER_CY + WAFER_R_OUTER - 7.8} x2={WAFER_CX + 18} y2={WAFER_CY + WAFER_R_OUTER - 7.8} />
-              <circle cx={WAFER_CX} cy={WAFER_CY + WAFER_R_OUTER - 7.8} r="7" />
+              <line x1={WAFER_CX - 18} y1={WAFER_CY + WAFER_R_OUTER - NOTCH_DEPTH} x2={WAFER_CX + 18} y2={WAFER_CY + WAFER_R_OUTER - NOTCH_DEPTH} />
+              <circle cx={WAFER_CX} cy={WAFER_CY + WAFER_R_OUTER - NOTCH_DEPTH} r="7" />
             </g>
 
             {/* 柔和旋转扫描线 */}
