@@ -379,4 +379,5 @@ export const localMediaFiles = [
   'motion-code-runtime.svg',
   'vision-workbench.png',
   'halcon-offline-roi.png',
+  'wafer-ebr-sample.webp',
 ] as const
