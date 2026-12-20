@@ -1,7 +1,16 @@
+import type { MediaAsset } from './capabilities'
+
 export interface VisionPillar {
   readonly title: string
   readonly desc: string
   readonly tags: readonly string[]
+}
+
+export interface VisionPanelDetail {
+  readonly note: string
+  readonly checkPoints: readonly string[]
+  readonly screenshotHint: string
+  readonly inScreenshot: boolean
 }
 
 export interface VisionOperatorCategory {
@@ -25,6 +34,9 @@ export interface VisionEngine {
   readonly tagline: string
   readonly summary: string
   readonly panels: readonly string[]
+  readonly defaultPanelIndex: number
+  readonly previewMedia: MediaAsset
+  readonly panelDetails: readonly VisionPanelDetail[]
   readonly pillars: readonly VisionPillar[]
   readonly operatorCategories: readonly VisionOperatorCategory[]
   readonly verifications: readonly VisionVerification[]
@@ -45,6 +57,46 @@ export const visionEngines: readonly VisionEngine[] = [
       '流程设置',
       '方法库（76 项）',
       '全局标定',
+    ],
+    defaultPanelIndex: 2,
+    previewMedia: {
+      file: 'vision-workbench.png',
+      alt: 'OpenCvSharp 视觉流程设置页面，展示步骤列表、方法库、当前步骤参数与配方库',
+      caption: 'OpenCvSharp 工作台 · 流程设置页总览',
+      width: 1588,
+      height: 894,
+    },
+    panelDetails: [
+      {
+        note: '先检查曝光与图像格式，保留原始帧，便于用同一张图复查算法。',
+        checkPoints: ['Bayer12 原始帧', '曝光与丢帧检查', '句柄安全释放'],
+        screenshotHint: '左侧为「流程设置」代表截图；相机采集页未单独截屏',
+        inScreenshot: false,
+      },
+      {
+        note: '将参考边缘和实际轮廓叠加，逐段检查偏差是否来自定位。',
+        checkPoints: ['参考轮廓叠加', '当前步骤参数核对', '逐段偏差复查'],
+        screenshotHint: '对应左侧底部「当前步骤参数」区；实时叠图画面未单独截屏',
+        inScreenshot: true,
+      },
+      {
+        note: '把标定、轮廓提取、配准和距离计算按顺序连接，再核对每一步的输出。',
+        checkPoints: ['步骤顺序与启停', 'SQLite 配方库', 'PASS / NG 判断节点'],
+        screenshotHint: '左侧当前展示即「流程设置」主界面（步骤列表 + 参数 + 配方库）',
+        inScreenshot: true,
+      },
+      {
+        note: '单独运行一个算法，固定输入图像与参数，比较输出轮廓和距离。',
+        checkPoints: ['67 项基础原子算子', '9 项组合算子', '纯算法内核独立测试'],
+        screenshotHint: '对应左侧右上方「方法库」目录及顶部「方法库」页签',
+        inScreenshot: true,
+      },
+      {
+        note: '核对标定参数是否匹配当前相机和分辨率，再将像素距离换算成实际尺寸。',
+        checkPoints: ['Cv2.Undistort 畸变矫正', '相机分辨率匹配', '像素转物理尺寸'],
+        screenshotHint: '对应左侧顶部「标定」页签入口；标定页未单独截屏',
+        inScreenshot: false,
+      },
     ],
     pillars: [
       {
@@ -95,6 +147,46 @@ export const visionEngines: readonly VisionEngine[] = [
       '配方流程编排 (分支/循环)',
       'HALCON 算子库 (282项)',
       '物理标定板映射',
+    ],
+    defaultPanelIndex: 1,
+    previewMedia: {
+      file: 'halcon-offline-roi.png',
+      alt: 'HALCON 离线示例中的圆形 ROI 示教界面，画布为离线合成几何测试图',
+      caption: 'HALCON 离线示教 · 合成图圆形 ROI（单位 px）',
+      width: 1224,
+      height: 761,
+    },
+    panelDetails: [
+      {
+        note: '先用离线图像检查配方。相机触发与采集时序仍需连接实机验证。',
+        checkPoints: ['离线样图先行', '采集接口已预留', '实机触发待验证'],
+        screenshotHint: '左侧为「离线 ROI 示教」代表截图；实机相机页待联调',
+        inScreenshot: false,
+      },
+      {
+        note: '在样图上框选感兴趣区域，确认目标边缘位于区域内。',
+        checkPoints: ['定位模板（矩形）', '圆形测量 ROI', '直径上下限与最低分数'],
+        screenshotHint: '左侧当前展示即「离线 ROI 示教」画面（合成图 + 圆形 ROI 数值）',
+        inScreenshot: true,
+      },
+      {
+        note: '逐步执行配方，查看分支条件与循环结束时的中间结果。',
+        checkPoints: ['条件分支与循环', '多帧综合策略', '生成新配方草稿'],
+        screenshotHint: '对应左侧右下角「生成新配方草稿」入口；流程编排页未单独截屏',
+        inScreenshot: true,
+      },
+      {
+        note: '从原生算子和组合方法中选择步骤，分别核对图像、区域与数值输出。',
+        checkPoints: ['249 项原生二维算子', '33 项内置组合方法', '114 项离线冒烟回归'],
+        screenshotHint: '左侧为离线示教代表截图；算子目录页未单独截屏',
+        inScreenshot: false,
+      },
+      {
+        note: '检查标定板特征点与图像坐标的对应关系。离线示教图中的距离单位仍为像素。',
+        checkPoints: ['标定板模型', '畸变参数求解', '离线示教单位仍为 px'],
+        screenshotHint: '左侧可见测量单位标注 px；物理标定页需结合设备实测',
+        inScreenshot: true,
+      },
     ],
     pillars: [
       {

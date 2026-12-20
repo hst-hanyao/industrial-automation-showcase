@@ -1,43 +1,69 @@
 import { useState, type KeyboardEvent } from 'react'
 import { visionEngines, type VisionEngine } from '../data/vision-dual-engine'
 import { getMediaUrl } from '../lib/media'
+import { ImageViewer } from './ImageViewer'
+import { SafeImage } from './SafeImage'
 import '../styles/vision-explorer.css'
 
-const panelNotes = {
-  opencv: [
-    '先检查曝光与图像格式，保留原始帧，便于用同一张图复查算法。',
-    '将参考边缘和实际轮廓叠加，逐段检查偏差是否来自定位。',
-    '把标定、轮廓提取、配准和距离计算按顺序连接，再核对每一步的输出。',
-    '单独运行一个算法，固定输入图像与参数，比较输出轮廓和距离。',
-    '核对标定参数是否匹配当前相机和分辨率，再将像素距离换算成实际尺寸。',
-  ],
-  halcon: [
-    '先用离线图像检查配方。相机触发与采集时序仍需连接实机验证。',
-    '在样图上框选感兴趣区域，确认目标边缘位于区域内。',
-    '逐步执行配方，查看分支条件与循环结束时的中间结果。',
-    '从原生算子和组合方法中选择步骤，分别核对图像、区域与数值输出。',
-    '检查标定板特征点与图像坐标的对应关系。离线示教图中的距离单位仍为像素。',
-  ],
-}
-
 function WorkbenchPanels({ engine }: { engine: VisionEngine }) {
-  const [active, select] = useState(0)
+  const [active, select] = useState(engine.defaultPanelIndex)
   const offline = engine.id === 'halcon'
-  return <div className="vision-pipeline">
-    <span className="vision-pipeline__label">选择工作台功能区</span>
-    <div className="vision-pipeline__steps">
-      {engine.panels.map((panel, i) => <button type="button" key={panel} aria-pressed={i === active}
-        className="vision-pipeline__step" onClick={() => select(i)}>
-        <span>0{i + 1}</span><b>{panel}</b>
-      </button>)}
+  const detail = engine.panelDetails[active] ?? engine.panelDetails[engine.defaultPanelIndex]!
+  const media = engine.previewMedia
+  const stepLabel = String(active + 1).padStart(2, '0')
+  const totalLabel = String(engine.panels.length).padStart(2, '0')
+
+  return (
+    <div className="vision-pipeline">
+      <span className="vision-pipeline__label">工作台功能区与核对要点（切换查看各环节说明）</span>
+      <div className="vision-pipeline__steps">
+        {engine.panels.map((panel, i) => (
+          <button
+            type="button"
+            key={panel}
+            aria-pressed={i === active}
+            className="vision-pipeline__step"
+            onClick={() => select(i)}
+          >
+            <span>0{i + 1}</span>
+            <b>{panel}</b>
+          </button>
+        ))}
+      </div>
+      <div className="vision-preview">
+        <figure className="vision-preview__media">
+          <SafeImage
+            src={getMediaUrl(media.file)}
+            alt={media.alt}
+            width={media.width}
+            height={media.height}
+            decoding="async"
+          />
+          <figcaption className="vision-preview__caption">
+            <span className="vision-preview__hint">{detail.screenshotHint}</span>
+            <ImageViewer media={media} description={detail.screenshotHint} />
+          </figcaption>
+        </figure>
+        <div className="vision-preview__detail" aria-live="polite" key={active}>
+          <div className="vision-preview__meta">
+            <small>
+              步骤 {stepLabel} / {totalLabel} · {offline ? 'HALCON 离线示教' : 'OpenCvSharp 工作台'}
+            </small>
+            <span className={`vision-preview__badge${detail.inScreenshot ? ' is-visible' : ''}`}>
+              {detail.inScreenshot ? '左侧截图可见' : '共用代表截图'}
+            </span>
+          </div>
+          <h3>{engine.panels[active]}</h3>
+          <p>{detail.note}</p>
+          <ul className="vision-preview__checks" aria-label="本环节核对要点">
+            {detail.checkPoints.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </div>
-    <div className="vision-preview">
-      <img src={getMediaUrl(offline ? 'halcon-offline-roi.png' : 'vision-workbench.png')}
-        alt={offline ? 'HALCON 离线示教画面' : '晶圆检测工作台总览'} />
-      <div aria-live="polite"><small>{offline ? '离线示教' : '工作台总览'} · 核对方法</small>
-        <h3>{engine.panels[active]}</h3><p>{panelNotes[engine.id][active]}</p></div>
-    </div>
-  </div>
+  )
 }
 
 export function VisionDualEngineExplorer() {

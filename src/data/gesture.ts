@@ -1,6 +1,7 @@
 // Offline holdout predictions from mlp-ensemble-eval/predictions.csv.
 // Seven examples also have 21 projected points, ordered from wrist to little finger.
-// No source images, filenames or personal metadata are embedded in this dataset.
+// Seven cutout WebP photos (public/media/gesture-*.webp, EXIF stripped) are referenced by slug;
+// no original capture paths, camera filenames, or personal EXIF metadata are embedded.
 export const gestureNames = ['握拳', '食指指向', 'V 手势', '三指', '四指', '张掌', '点赞'] as const
 export const fingerCounts = [0, 1, 2, 3, 4, 5, 1] as const
 export const defaultGate = { confidence: 55, margin: 15 }
