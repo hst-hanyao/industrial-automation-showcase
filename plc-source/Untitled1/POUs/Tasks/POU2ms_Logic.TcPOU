@@ -5,10 +5,11 @@
 VAR
     fbPLT1 : FB_PLT; // PLT1 设备模块实例
 
-    // 只用完整反馈计算许可。锁竞争时关闭普通命令入口，不阻塞停止和执行许可更新。
-    _stLiftAxisState : AxisState;
-    _stTiltAxisState : AxisState;
-    _stSpinAxisState : AxisState;
+    // 保留上一帧完整三轴反馈快照；锁竞争时不篡改快照字段，仅通过 _bAxisSnapshotFresh 通知 FB_PLT 对互锁降级。
+    _stLiftAxisStable  : AxisState;
+    _stTiltAxisStable  : AxisState;
+    _stSpinAxisStable  : AxisState;
+    _bAxisSnapshotFresh : BOOL;
 
     // PLT2、PLT3 和 Bath 尚未接入，保留三台泵各自的手动调试入口
     aPumpDebugCommand : ARRAY[2..4] OF PumpCommand;    // 通道 2、3 阴极泵和通道 4 循环泵的本地调试请求
@@ -20,20 +21,20 @@ END_VAR
 ]]></Declaration>
     <Implementation>
       <ST><![CDATA[IF Tc2_System.TestAndSet(GVL_Task.bPLT1AxisStateLock) THEN
-    _stLiftAxisState := GVL_Task.stPLT1LiftAxisState;
-    _stTiltAxisState := GVL_Task.stPLT1TiltAxisState;
-    _stSpinAxisState := GVL_Task.stPLT1SpinAxisState;
+    _stLiftAxisStable := GVL_Task.stPLT1LiftAxisState;
+    _stTiltAxisStable := GVL_Task.stPLT1TiltAxisState;
+    _stSpinAxisStable := GVL_Task.stPLT1SpinAxisState;
     GVL_Task.bPLT1AxisStateLock := FALSE;
+    _bAxisSnapshotFresh := TRUE;
 ELSE
-    _stLiftAxisState.bCommandReceiverReady := FALSE;
-    _stTiltAxisState.bCommandReceiverReady := FALSE;
-    _stSpinAxisState.bCommandReceiverReady := FALSE;
+    _bAxisSnapshotFresh := FALSE;
 END_IF;
 
 fbPLT1(
-    stLiftAxisState := _stLiftAxisState,
-    stTiltAxisState := _stTiltAxisState,
-    stSpinAxisState := _stSpinAxisState,
+    stLiftAxisState := _stLiftAxisStable,
+    stTiltAxisState := _stTiltAxisStable,
+    stSpinAxisState := _stSpinAxisStable,
+    bAxisSnapshotFresh := _bAxisSnapshotFresh,
     stHostCommand := GVL_HMI.stPLT1Command,
     stLiftAxisExecute := GVL_Task.stPLT1LiftAxisExecute,
     stTiltAxisExecute := GVL_Task.stPLT1TiltAxisExecute,

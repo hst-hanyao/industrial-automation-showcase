@@ -4,9 +4,10 @@
     <Declaration><![CDATA[FUNCTION_BLOCK FB_PLT
 VAR_INPUT
     // ---------- 跨任务反馈状态（由上层从 GVL_Task 传入，本块不直接引用全局变量） ----------
-    stLiftAxisState : AxisState; // 升降轴实时状态反馈
-    stTiltAxisState : AxisState; // 倾斜轴实时状态反馈
-    stSpinAxisState : AxisState; // 旋转轴实时状态反馈
+    stLiftAxisState : AxisState; // 升降轴稳定反馈快照
+    stTiltAxisState : AxisState; // 倾斜轴稳定反馈快照
+    stSpinAxisState : AxisState; // 旋转轴稳定反馈快照
+    bAxisSnapshotFresh : BOOL := TRUE; // TRUE=本扫取得新三轴快照；FALSE=锁竞争沿用上帧，仅对互锁降级 ready
 
     // ---------- 阴极泵硬线反馈和许可，由本模块接线 ----------
     bPumpFaultInputNC   : BOOL;         // 阴极泵常闭故障输入，正常为 TRUE，未接线时禁止启动
@@ -35,12 +36,16 @@ END_VAR
 VAR
     bAtHome       : BOOL := FALSE;     // 预留本腔室实际原位条件，未接入时不允许二次确认
     stPlcCommand  : PLT_Command;        // 本腔室内部脉冲命令区，设备请求交 Manual，原位确认由 HostCommand 处理
+    _stLiftAxisForInterlock : AxisState; // 锁竞争时仅向 Interlock 置低 ready，不污染对外发布的稳定快照
+    _stTiltAxisForInterlock : AxisState;
+    _stSpinAxisForInterlock : AxisState;
     fbInterlock   : FB_PLT_Interlock; // 逐动作命令许可、逐设备执行许可
     fbError       : FB_PLT_Alarm;     // 执行许可丢失记录
     fbHostCommand : FB_PLT_HostCommand; // 上位机命令上升沿接收与清零
     fbManual      : FB_PLT_Manual;      // 当前 PLT 三轴与阴极泵手动控制实例
     stPumpExecute : PumpCommand;        // 本腔室手动程序交给泵驱动的本地命令
     fbComponentControl : FB_PLT_ComponentControl; // 本腔室组件驱动与硬线 IO 对接实例
+    fbStatePublish     : FB_PLT_StatePublish;     // 本腔室模块级完整状态发布实例（含头尾序号）
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -82,13 +87,23 @@ stState.bManualLicensing := (stState.eMode = E_PLTMode.Manual);
 // TODO 原位判定：在此按本腔室实际反馈逐扫计算 bAtHome，未接入前保持初值 FALSE。
 stState.bAtHome := bAtHome;
 
+// 锁竞争时保留对外发布快照不变，仅对本扫 Interlock 降级 bCommandReceiverReady 关闭普通手动入口。
+_stLiftAxisForInterlock := stLiftAxisState;
+_stTiltAxisForInterlock := stTiltAxisState;
+_stSpinAxisForInterlock := stSpinAxisState;
+IF NOT bAxisSnapshotFresh THEN
+    _stLiftAxisForInterlock.bCommandReceiverReady := FALSE;
+    _stTiltAxisForInterlock.bCommandReceiverReady := FALSE;
+    _stSpinAxisForInterlock.bCommandReceiverReady := FALSE;
+END_IF;
+
 // 本扫先计算许可。泵状态来自上一遍组件调用，硬线故障输入使用本扫值。
 fbInterlock(
     bManualLicensing := stState.bManualLicensing,
     bAtHome := stState.bAtHome,
-    stLiftAxisState := stLiftAxisState,
-    stTiltAxisState := stTiltAxisState,
-    stSpinAxisState := stSpinAxisState,
+    stLiftAxisState := _stLiftAxisForInterlock,
+    stTiltAxisState := _stTiltAxisForInterlock,
+    stSpinAxisState := _stSpinAxisForInterlock,
     stPumpState := stPumpState,
     bPumpFaultInputNC := bPumpFaultInputNC,
     bPumpCommandPermit := bPumpCommandPermit,
@@ -146,7 +161,26 @@ fbComponentControl(
     stPumpChannel := stPumpChannel,
     stPumpState => stPumpState
 );
-stState.stPump := stPumpState;
+// 4. 在 Control 完成后统一发布本腔室完整状态副本（三轴稳定快照 + 44 项许可 + 4 项丢失记录 + 头尾序号）。
+fbStatePublish(
+    eMode                      := stState.eMode,
+    bOffline                   := stState.bOffline,
+    bOnline                    := stState.bOnline,
+    bManualLicensing           := stState.bManualLicensing,
+    bAtHome                    := stState.bAtHome,
+    bHomeConfirmed             := stState.bHomeConfirmed,
+    bAxisSnapshotFresh         := bAxisSnapshotFresh,
+    stLiftAxisState            := stLiftAxisState,
+    stTiltAxisState            := stTiltAxisState,
+    stSpinAxisState            := stSpinAxisState,
+    stPumpState                := stPumpState,
+    bLiftAxisExecutePermitLost := fbError.bLiftAxisExecutePermitLost,
+    bTiltAxisExecutePermitLost := fbError.bTiltAxisExecutePermitLost,
+    bSpinAxisExecutePermitLost := fbError.bSpinAxisExecutePermitLost,
+    bPumpExecutePermitLost     := fbError.bPumpExecutePermitLost,
+    fbPermit                   := fbInterlock,
+    stPublishedState           := stState
+);
 ]]></ST>
     </Implementation>
   </POU>

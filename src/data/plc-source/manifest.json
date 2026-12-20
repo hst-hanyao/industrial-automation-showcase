@@ -1,9 +1,9 @@
 {
   "snapshot": {
     "project": "TwinCAT Template Project / Untitled1",
-    "revision": "11efbdd",
+    "revision": "41df76e",
     "capturedAt": "2026-12-20",
-    "fileCount": 53
+    "fileCount": 58
   },
   "groups": [
     {
@@ -482,17 +482,17 @@
       "group": "equipment-plt",
       "shard": "system",
       "summary": "PLT 腔室模块顶层实例：独立维护 E_PLTMode、退出 Manual 撤回未消费普通轴请求与子块编排",
-      "lineCount": 144,
+      "lineCount": 178,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 41
+          "lineCount": 46
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 103
+          "lineCount": 132
         }
       ]
     },
@@ -635,6 +635,29 @@
       ]
     },
     {
+      "id": "FB_PLT_StatePublish",
+      "name": "FB_PLT_StatePublish",
+      "path": "POUs/Equipment/PLT/Internal/FB_PLT_StatePublish.TcPOU",
+      "ext": ".TcPOU",
+      "language": "st",
+      "group": "equipment-plt",
+      "shard": "system",
+      "summary": "PLT 模块级状态发布功能块：汇总模式、三轴稳定快照、44 项许可与 4 项许可丢失记录，以头尾序号配对写入 PLT_State",
+      "lineCount": 109,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "声明区 (VAR)",
+          "lineCount": 29
+        },
+        {
+          "id": "implementation",
+          "label": "主程序 (ST)",
+          "lineCount": 80
+        }
+      ]
+    },
+    {
       "id": "ComTask",
       "name": "ComTask.TcTTO",
       "path": "ComTask.TcTTO",
@@ -753,12 +776,12 @@
       "group": "tasks-unit",
       "shard": "system",
       "summary": "Logic 2 ms 任务：三轴快照取锁、调用 fbPLT1、调试泵与三台度科泵手动通道及状态发布",
-      "lineCount": 70,
+      "lineCount": 71,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 16
+          "lineCount": 17
         },
         {
           "id": "implementation",
@@ -775,18 +798,18 @@
       "language": "st",
       "group": "tasks-unit",
       "shard": "system",
-      "summary": "度科泵 Logic 层手动交接：维持长连接 bEnable、单命令过滤与 100 ms SetStart 超时监控",
-      "lineCount": 68,
+      "summary": "度科泵 Logic 层手动交接：维持长连接 bEnable、锁竞争不中断 100 ms SetStart 超时计时",
+      "lineCount": 71,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 15
+          "lineCount": 16
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 53
+          "lineCount": 55
         }
       ]
     },
@@ -844,18 +867,18 @@
       "language": "st",
       "group": "tasks-unit",
       "shard": "system",
-      "summary": "输出映射程序：统一发布 PLT1_State 与三台度科泵状态快照至 GVL_HMI.State",
-      "lineCount": 12,
+      "summary": "输出映射程序：以非零递增头尾序号整包发布 PLT1_State 与三台度科泵状态快照至 GVL_HMI.State",
+      "lineCount": 22,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 7
+          "lineCount": 10
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 3
+          "lineCount": 10
         },
         {
           "id": "action-act_publishpumpstate",
@@ -1075,13 +1098,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "上位机读取总状态快照结构（PLT1_State 与 aDuKePumpState[1..3]）",
-      "lineCount": 6,
+      "summary": "上位机读取总状态快照结构（头尾序号 + PLT1_State + aDuKePumpState[1..3]）",
+      "lineCount": 8,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 6
+          "lineCount": 8
         }
       ]
     },
@@ -1122,6 +1145,78 @@
       ]
     },
     {
+      "id": "PLT_AxisPermitState",
+      "name": "PLT_AxisPermitState",
+      "path": "DUTs/DeviceState/PLT/PLT_AxisPermitState.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "单轴许可发布结构（1 项执行许可 + 11 项逐动作命令许可）",
+      "lineCount": 16,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 16
+        }
+      ]
+    },
+    {
+      "id": "PLT_PermitLostState",
+      "name": "PLT_PermitLostState",
+      "path": "DUTs/DeviceState/PLT/PLT_PermitLostState.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "PLT 腔室 fbError 四设备执行许可丢失锁存发布结构",
+      "lineCount": 8,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 8
+        }
+      ]
+    },
+    {
+      "id": "PLT_PermitState",
+      "name": "PLT_PermitState",
+      "path": "DUTs/DeviceState/PLT/PLT_PermitState.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "PLT 腔室 44 项许可汇总发布结构（原位确认 + 三轴 + 阴极泵）",
+      "lineCount": 9,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 9
+        }
+      ]
+    },
+    {
+      "id": "PLT_PumpPermitState",
+      "name": "PLT_PumpPermitState",
+      "path": "DUTs/DeviceState/PLT/PLT_PumpPermitState.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "阴极泵许可发布结构（1 项执行许可 + 6 项逐动作命令许可）",
+      "lineCount": 11,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 11
+        }
+      ]
+    },
+    {
       "id": "PLT_State",
       "name": "PLT_State",
       "path": "DUTs/DeviceState/PLT/PLT_State.TcDUT",
@@ -1129,13 +1224,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "PLT 腔室发布状态结构（模式枚举、离线/在线、手动许可、原位确认与阴极泵状态）",
-      "lineCount": 11,
+      "summary": "PLT 腔室发布状态结构（前 40 B 兼容既有 PumpState + 三轴稳定快照 + 44 项许可 + 4 项丢失锁存 + 头尾序号）",
+      "lineCount": 22,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 11
+          "lineCount": 22
         }
       ]
     },

@@ -18,7 +18,7 @@ describe('PlcControlWorkbench SSR rendering', () => {
     expect(html).toContain('状态发布')
     expect(html).toContain('FB_PLT_HostCommand')
     expect(html).toContain('E_PLTMode')
-    expect(html).toContain('53 个文件')
+    expect(html).toContain('58 个文件')
     expect(html).toContain('FB_DuKePump')
     expect(html).toContain('FB_PanShiPump')
     expect(html).toContain('FB_AxisYaskawa')
@@ -28,6 +28,9 @@ describe('PlcControlWorkbench SSR rendering', () => {
     const html = renderToStaticMarkup(
       createElement(PlcControlWorkbench, { initialModuleId: 'state-publish' }),
     )
+    expect(html).toContain('FB_PLT_StatePublish')
+    expect(html).toContain('PLT_PermitState')
+    expect(html).toContain('udiPublishSeq')
     expect(html).toContain('OutputMapping')
     expect(html).toContain('bPLT1AxisStateLock')
     expect(html).toContain('HMI_State')

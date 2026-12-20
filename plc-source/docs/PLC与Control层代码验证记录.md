@@ -128,3 +128,16 @@
 2. 自动流程接入时按动作检查设备就绪和故障状态，区分 Error 记录清除与设备实际复位结果。
 3. **联调前复核任务与接线**：评估 `.tsproj` 中 `ComTask` / `SafTask` / `LogicTask` / `MotionTask` 优先级安排，并补齐 Lift / Tilt 与磐石泵现场 IO 链接。
 4. **同步测试工具与主上位机**：为 `PumpHmi` 补入 `bManualLicensing` 状态提示/拦截，并按新版 PLC 接口规划 `WaferElectroplatingMachine` 同步。
+
+---
+
+## 6　StatePublish 状态发布补齐记录（2026-12-20）
+
+- **新增数据契约**：`PLT_AxisPermitState`（12 项 BOOL）、`PLT_PumpPermitState`（7 项 BOOL）、`PLT_PermitState`（40 项逐动作命令许可 + 4 项执行许可）、`PLT_PermitLostState`（4 项 `fbError` 锁存标志），均已登记至 `Untitled1.plcproj`。
+- **新增发布功能块**：`FB_PLT_StatePublish`，在 `FB_PLT` 完成组件控制后统一将 `eMode`、离线/在线、手动许可、原位确认、阴极泵状态、三轴稳定快照、`bAxisSnapshotFresh`、44 项许可与 4 项许可丢失记录写入 `PLT_State`，并以非零递增 `udiPublishSeq / udiPublishSeqEnd` 配对。
+- **保持二进制兼容**：`PLT_State` 前 40 字节布局保持不变，`stPump`（32 B）与 `aDuKePumpState`（720 B）按符号名读取兼容现有 `PumpHmi`。
+- **整包发布头尾序号**：`HMI_State` 增加 `udiSequenceBegin / udiSequenceEnd`，由 `OutputMapping` 每扫成对更新；物理硬线 DO/AO 映射仍待现场点表接入。
+- **锁竞争防闪断与计时修复**：
+  - `POU2ms_Logic` 保留 `_st*AxisStable` 稳定快照并通过 `_bAxisSnapshotFresh` 传递新鲜度，`FB_PLT` 仅在送往 `fbInterlock` 的局部副本 `_st*AxisForInterlock` 上置低 `bCommandReceiverReady`，避免对外发布闪断；
+  - `FB_DuKeManual` 在锁竞争提前 `RETURN` 前按 `_bSetStartPending` 持续推进 `_tonSetStart`，避免 100 ms 交接超时计时停顿。
+- **验证边界**：全部 58 个 `.TcPOU/.TcDUT/.TcGVL/.TcTTO` XML 与 `Untitled1.plcproj` 一一对应校验及 `PumpHmi` 构建检查见本次提交说明；**尚未执行 TwinCAT XAE 全量编译刷新 `.tmc` 或实机验证**。

@@ -10,6 +10,8 @@ import {
   loadPlcSourceFile,
   plcSourceManifest,
 } from './plc-source-loader'
+import nodesA from '../plc/architecture-nodes-a.json'
+import nodesB from '../plc/architecture-nodes-b.json'
 
 describe('PLC Control-layer design & source manifest', () => {
   it('covers all four Control-layer equipment families, valve blocks, and four module layers', () => {
@@ -27,8 +29,11 @@ describe('PLC Control-layer design & source manifest', () => {
       'state-publish',
     ])
     expect(plcChamberModes).toHaveLength(4)
-    expect(plcSourceManifest.snapshot.fileCount).toBe(53)
-    expect(plcSourceManifest.files).toHaveLength(53)
+    expect(plcSourceManifest.snapshot.fileCount).toBe(58)
+    expect(plcSourceManifest.files).toHaveLength(58)
+    expect(getPlcSourceFileMeta('FB_PLT_StatePublish')).toBeDefined()
+    expect(getPlcSourceFileMeta('PLT_PermitState')).toBeDefined()
+    expect(getPlcSourceFileMeta('PLT_PermitLostState')).toBeDefined()
   })
 
   it('resolves every referenced fileId and sectionId from the manifest', async () => {
@@ -60,7 +65,7 @@ describe('PLC Control-layer design & source manifest', () => {
     expect(panasonic?.allSection.lines.length).toBeGreaterThan(500)
   })
 
-  it('loads all 53 extracted PLC source files across the four shards with non-empty lines', async () => {
+  it('loads all 58 extracted PLC source files across the four shards with non-empty lines', async () => {
     for (const meta of plcSourceManifest.files) {
       const loaded = await loadPlcSourceFile(meta.id)
       expect(loaded, meta.id).toBeDefined()
@@ -68,6 +73,13 @@ describe('PLC Control-layer design & source manifest', () => {
       for (const sec of loaded?.sections ?? []) {
         expect(sec.lines.length, `${meta.id}#${sec.id}`).toBeGreaterThan(0)
       }
+    }
+  })
+
+  it('contains no stale variable names or outdated alarm FB names in the PLC architecture diagram', () => {
+    const serialized = JSON.stringify([nodesA, nodesB])
+    for (const stale of ['GVL_HMI.HMI', 'GVL_Command', 'FB_PLT_AlarmDetection']) {
+      expect(serialized).not.toContain(stale)
     }
   })
 

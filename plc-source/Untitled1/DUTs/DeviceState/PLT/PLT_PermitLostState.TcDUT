@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="PLT_PermitLostState" Id="{ac098ca2-3b72-443d-b12a-4827b0b0fa67}">
+    <Declaration><![CDATA[TYPE PLT_PermitLostState :
+STRUCT
+    bLiftAxisExecutePermitLost : BOOL; // 升降轴执行许可丢失锁存（fbError）
+    bTiltAxisExecutePermitLost : BOOL; // 倾斜轴执行许可丢失锁存（fbError）
+    bSpinAxisExecutePermitLost : BOOL; // 旋转轴执行许可丢失锁存（fbError）
+    bPumpExecutePermitLost     : BOOL; // 阴极泵执行许可丢失锁存（fbError）
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

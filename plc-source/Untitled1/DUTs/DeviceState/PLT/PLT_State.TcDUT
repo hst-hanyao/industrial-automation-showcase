@@ -1,15 +1,26 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
   <DUT Name="PLT_State" Id="{9a934f9e-5eb6-4acc-bc7f-07feb8cccce4}">
     <Declaration><![CDATA[TYPE PLT_State :
 STRUCT
-    bOffline : BOOL; // 当前 PLT 已确认处于 Offline，不由请求推断
-    bOnline : BOOL; // 当前 PLT 已确认处于 Online，不由请求推断
-    bManualLicensing : BOOL; // 当前允许本地手动操作，具体动作仍需满足设备互锁
-    bAtHome          : BOOL; // 本扫实际原位判定结果
-    bHomeConfirmed   : BOOL; // 本次原位二次确认有效，进入单次运行即撤销
+    // ---------- 前 40 字节保持与 PumpHmi 既有偏移完全一致 ----------
+    bOffline         : BOOL;      // 当前 PLT 已确认处于 Offline，不由请求推断
+    bOnline          : BOOL;      // 当前 PLT 已确认处于 Online，不由请求推断
+    bManualLicensing : BOOL;      // 当前允许本地手动操作，具体动作仍需满足设备互锁
+    bAtHome          : BOOL;      // 本扫实际原位判定结果
+    bHomeConfirmed   : BOOL;      // 本次原位二次确认有效，进入单次运行即撤销
     eMode            : E_PLTMode; // 由本腔室 FB_PLT 实例维护的运行模式，供调度和上位机读取
-    stPump : PumpState; // 本腔室阴极泵的硬线输出、转速流量反馈与通信诊断
+    stPump           : PumpState; // 本腔室阴极泵的硬线输出、转速流量反馈与通信诊断
+
+    // ---------- 完整模块状态发布（FB_PLT_StatePublish 写入，前后序号配对） ----------
+    udiPublishSeq      : UDINT;               // 模块状态发布头序号（非零递增，供上位机校验整包一致性）
+    stLiftAxis         : AxisState;           // 升降轴稳定快照（锁竞争时沿用上帧，不闪烁）
+    stTiltAxis         : AxisState;           // 倾斜轴稳定快照（锁竞争时沿用上帧，不闪烁）
+    stSpinAxis         : AxisState;           // 旋转轴稳定快照（锁竞争时沿用上帧，不闪烁）
+    stPermit           : PLT_PermitState;     // 40 项逐动作命令许可 + 4 项执行许可快照
+    stPermitLost       : PLT_PermitLostState; // fbError 四设备执行许可丢失锁存快照
+    bAxisSnapshotFresh : BOOL;                // TRUE=本扫已取得 Motion 新三轴快照；FALSE=锁竞争沿用上帧
+    udiPublishSeqEnd   : UDINT;               // 模块状态发布尾序号（与 udiPublishSeq 相等表示本帧完整）
 END_STRUCT
 END_TYPE
 ]]></Declaration>

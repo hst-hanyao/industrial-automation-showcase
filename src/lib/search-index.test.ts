@@ -31,6 +31,7 @@ describe('site search', () => {
     expect(searchSite('FB_PLT_Manual')[0]?.to).toBe('/plc?section=plc-interlock-handoff&module=manual')
     expect(searchSite('FB_PLT_Interlock')[0]?.to).toBe('/plc?section=plc-interlock-handoff&module=interlock')
     expect(searchSite('OutputMapping')[0]?.to).toBe('/plc?section=plc-interlock-handoff&module=state-publish')
+    expect(searchSite('FB_PLT_StatePublish')[0]?.to).toBe('/plc?section=plc-interlock-handoff&module=state-publish')
     expect(searchSite('原位二次确认')).toContainEqual(expect.objectContaining({ to: '/plc?section=plc-interlock-handoff&module=command' }))
     expect(searchSite('手动 123xyz')).toEqual([])
     expect(searchSite('3D').filter(item => item.external)).toHaveLength(2)

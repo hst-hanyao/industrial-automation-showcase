@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { CapabilityLink } from '../components/CapabilityLink'
 import { IntentLink } from '../components/IntentLink'
 import { getCapabilityNeighbors } from '../data/capabilities'
+import { plcSourceManifest } from '../data/plc-source-loader'
 import { MOTION } from '../features/motion/motion-tokens'
 import { useMotionMode } from '../features/motion/useMotionMode'
 import { usePageMeta } from '../hooks/usePageMeta'
@@ -28,7 +29,7 @@ const chapterTargets = [
   { id: 'plc-architecture-top', label: '程序架构与流程' },
   { id: 'plc-control-design', label: '四类 Control 层设计' },
   { id: 'plc-interlock-handoff', label: '命令 / 手动 / 互锁 / 状态发布' },
-  { id: 'plc-source-browser', label: 'TwinCAT 源码浏览（53）' },
+  { id: 'plc-source-browser', label: `TwinCAT 源码浏览（${plcSourceManifest.snapshot.fileCount}）` },
 ] as const
 
 export default function PlcPage() {
@@ -138,7 +139,7 @@ export default function PlcPage() {
         <div className="detail-hero__copy">
           <p className="eyebrow" data-detail-intro>PLC · 核心控制程序</p>
           <h1 ref={headingRef} tabIndex={-1} data-detail-intro>PLC 程序架构</h1>
-          <p className="detail-hero__lead" data-detail-intro>以晶圆电镀设备 TwinCAT Template Project（Untitled1）为例，查看任务划分、命令接收、手动转发、逐动作互锁、状态发布、Control 层四类设备功能块及 53 个真实 ST 源码文件。</p>
+          <p className="detail-hero__lead" data-detail-intro>以晶圆电镀设备 TwinCAT Template Project（Untitled1）为例，查看任务划分、命令接收、手动转发、逐动作互锁、状态发布、Control 层四类设备功能块及 {plcSourceManifest.snapshot.fileCount} 个真实 ST 源码文件。</p>
           <div className="tag-row" data-detail-intro>
             {['TwinCAT 3', 'IEC 61131-3 ST', 'PackML', 'Control 层 FB', 'FB_PLT'].map((tag) => <span key={tag} translate="no">{tag}</span>)}
           </div>

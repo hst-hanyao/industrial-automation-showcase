@@ -13,13 +13,15 @@ END_VAR
 VAR
     _stSample      : DosingPumpCommand; // 当前扫描一次性采样的请求和工艺参数
     _nCommands     : INT;               // 同时收到的普通请求个数，防止多命令误动作
-    _tonSetStart   : TON;               // 只对尚未被 Com 接收的 SetStart 计时
-    _bTimedOut     : BOOL;              // 交接超时反馈，下一次有效请求或关闭连接时清零
+    _tonSetStart     : TON;  // 只对尚未被 Com 接收的 SetStart 计时
+    _bSetStartPending : BOOL; // 锁竞争期间保持上一已知 SetStart 状态，避免交接超时计时停顿
+    _bTimedOut       : BOOL; // 交接超时反馈，下一次有效请求或关闭连接时清零
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[// 锁竞争时保留上位机请求，下一扫描再采样，不阻塞另一个任务。
+      <ST><![CDATA[// 锁竞争时保留上位机请求，下一扫描再采样，但持续推进已待受理请求的 100 ms 超时计时。
 IF NOT Tc2_System.TestAndSet(stChannel.bLock) THEN
+    _tonSetStart(IN := _bSetStartPending, PT := T#100MS);
     RETURN;
 END_IF;
 
@@ -64,6 +66,7 @@ END_IF;
 stState := stFeedback;
 stState.bSetStart := stChannel.SetStart;
 stState.bBusy := stChannel.Busy;
+_bSetStartPending := stChannel.SetStart;
 stChannel.bLock := FALSE;
 
 stState.bSetStartTimeout := _bTimedOut;

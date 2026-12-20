@@ -63,6 +63,18 @@
     <Compile Include="DUTs\DeviceState\PLT\E_PLTMode.TcDUT">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="DUTs\DeviceState\PLT\PLT_AxisPermitState.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\DeviceState\PLT\PLT_PermitLostState.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\DeviceState\PLT\PLT_PermitState.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\DeviceState\PLT\PLT_PumpPermitState.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="DUTs\DeviceState\PLT\PLT_State.TcDUT">
       <SubType>Code</SubType>
     </Compile>
@@ -154,6 +166,9 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="POUs\Equipment\PLT\Internal\FB_PLT_Manual.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="POUs\Equipment\PLT\Internal\FB_PLT_StatePublish.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="POUs\Tasks\POU1ms_Com.TcPOU">

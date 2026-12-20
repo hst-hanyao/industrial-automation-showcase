@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="PLT_PumpPermitState" Id="{295a7781-c8ca-4dd4-bb03-850e742140ea}">
+    <Declaration><![CDATA[TYPE PLT_PumpPermitState :
+STRUCT
+    bExecutePermit       : BOOL; // 阴极泵持续执行许可
+    bStartPermit         : BOOL; // 允许手动硬线启动
+    bStopPermit          : BOOL; // 允许手动硬线停止
+    bResetPermit         : BOOL; // 允许手动硬线复位（须双输出均为 FALSE）
+    bSetSpeedPermit      : BOOL; // 允许手动设定转速
+    bSetFlowPermit       : BOOL; // 允许手动设定流量百分比
+    bReadSpeedTestPermit : BOOL; // 允许手动读取转速
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

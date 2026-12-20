@@ -41,7 +41,7 @@ const entries: SearchHit[] = [
   { title: 'PLT 命令接收与原位确认（Command）', to: '/plc?section=plc-interlock-handoff&module=command', group: 'PLC', keywords: 'FB_PLT_HostCommand PLT_Command GVL_HMI R_TRIG 原位二次确认 bReset bHomeConfirmed _bChangeAttempt' },
   { title: 'PLT 手动命令转发与退出撤回（Manual）', to: '/plc?section=plc-interlock-handoff&module=manual', group: 'PLC', keywords: 'FB_PLT_Manual FB_DuKeManual 互斥转发 退出撤回 停止优先 bEnable 100ms SetStart' },
   { title: 'PLT 逐动作互锁与许可记录（Interlock）', to: '/plc?section=plc-interlock-handoff&module=interlock', group: 'PLC', keywords: 'FB_PLT_Interlock FB_PLT_Alarm fbError 40项许可 bManualLicensing 执行许可 下降沿' },
-  { title: 'PLT 跨任务快照与状态发布（StatePublish）', to: '/plc?section=plc-interlock-handoff&module=state-publish', group: 'PLC', keywords: 'OutputMapping HMI_State PLT_State GVL_Task TestAndSet bPLT1AxisStateLock ACT_PublishAxisState' },
+  { title: 'PLT 跨任务快照与状态发布（StatePublish）', to: '/plc?section=plc-interlock-handoff&module=state-publish', group: 'PLC', keywords: 'FB_PLT_StatePublish PLT_PermitState PLT_PermitLostState udiPublishSeq OutputMapping HMI_State PLT_State GVL_Task TestAndSet bPLT1AxisStateLock ACT_PublishAxisState' },
   { title: 'PLT 腔室手自动互锁与命令交接', to: '/plc?section=plc-interlock-handoff', group: 'PLC', keywords: 'E_PLTMode 原位二次确认 Reset 40项许可 bManualLicensing TestAndSet 跨任务交接 FB_PLT' },
   { title: 'TwinCAT PLC 完整源码浏览', to: '/plc?section=plc-source-browser', group: 'PLC', keywords: 'ST 源码 Untitled1 POU1ms_Motion POU2ms_Logic POU1ms_Com GVL_Task GVL_HMI' },
   { title: 'PackML 状态机', to: '/plc?view=packml', group: 'PLC', keywords: '设备状态' },

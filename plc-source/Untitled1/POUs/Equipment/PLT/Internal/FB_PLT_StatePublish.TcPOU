@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="FB_PLT_StatePublish" Id="{937d47ae-a38d-469f-9c10-b4ac4e4b13e2}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_PLT_StatePublish
+// Module 级状态发布功能块：只复制本扫已计算完成的状态、三轴稳定快照、44 项许可与 4 项许可丢失记录。
+// 写入前后使用非零递增序号成对标记，供上位机异步 ADS 整包读取时校验一致性；不修改命令、许可或物理输出。
+VAR_INPUT
+    eMode                      : E_PLTMode; // 本腔室当前运行模式
+    bOffline                   : BOOL;      // Offline 状态
+    bOnline                    : BOOL;      // Online 状态
+    bManualLicensing           : BOOL;      // 当前允许本地手动操作
+    bAtHome                    : BOOL;      // 当前实际原位条件结果
+    bHomeConfirmed             : BOOL;      // 本次原位二次确认锁存结果
+    bAxisSnapshotFresh         : BOOL;      // TRUE=本扫取得 Motion 新三轴快照；FALSE=锁竞争沿用上帧稳定快照
+    stLiftAxisState            : AxisState; // 升降轴稳定快照
+    stTiltAxisState            : AxisState; // 倾斜轴稳定快照
+    stSpinAxisState            : AxisState; // 旋转轴稳定快照
+    stPumpState                : PumpState; // 本腔室阴极泵状态
+    bLiftAxisExecutePermitLost : BOOL;      // 升降轴执行许可丢失锁存
+    bTiltAxisExecutePermitLost : BOOL;      // 倾斜轴执行许可丢失锁存
+    bSpinAxisExecutePermitLost : BOOL;      // 旋转轴执行许可丢失锁存
+    bPumpExecutePermitLost     : BOOL;      // 阴极泵执行许可丢失锁存
+END_VAR
+
+VAR_IN_OUT
+    fbPermit         : FB_PLT_Interlock; // 本扫已计算完成的逐动作/执行许可实例（只读）
+    stPublishedState : PLT_State;        // 本腔室对外发布的完整状态副本
+END_VAR
+
+VAR
+    _udiSeq : UDINT; // 模块发布递增序号（跳过 0）
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[_udiSeq := _udiSeq + 1;
+IF _udiSeq = 0 THEN
+    _udiSeq := 1;
+END_IF;
+
+// 1. 先写头序号，再整包刷新内容
+stPublishedState.udiPublishSeq := _udiSeq;
+
+stPublishedState.bOffline := bOffline;
+stPublishedState.bOnline := bOnline;
+stPublishedState.bManualLicensing := bManualLicensing;
+stPublishedState.bAtHome := bAtHome;
+stPublishedState.bHomeConfirmed := bHomeConfirmed;
+stPublishedState.eMode := eMode;
+stPublishedState.stPump := stPumpState;
+
+// 2. 发布三轴稳定快照及本扫新鲜度标志（锁竞争时上层保持上一帧完整快照，不闪烁 ready）
+stPublishedState.stLiftAxis := stLiftAxisState;
+stPublishedState.stTiltAxis := stTiltAxisState;
+stPublishedState.stSpinAxis := stSpinAxisState;
+stPublishedState.bAxisSnapshotFresh := bAxisSnapshotFresh;
+
+// 3. 发布 40 项逐动作命令许可与 4 项持续执行许可
+stPublishedState.stPermit.bHomeConfirmPermit := fbPermit.bManualHomeConfirmPermit;
+
+stPublishedState.stPermit.stLiftAxis.bExecutePermit := fbPermit.bLiftAxisExecutePermit;
+stPublishedState.stPermit.stLiftAxis.bEnablePermit := fbPermit.bManualLiftAxisEnablePermit;
+stPublishedState.stPermit.stLiftAxis.bDisablePermit := fbPermit.bManualLiftAxisDisablePermit;
+stPublishedState.stPermit.stLiftAxis.bResetPermit := fbPermit.bManualLiftAxisResetPermit;
+stPublishedState.stPermit.stLiftAxis.bHomePermit := fbPermit.bManualLiftAxisHomePermit;
+stPublishedState.stPermit.stLiftAxis.bSetPositionPermit := fbPermit.bManualLiftAxisSetPositionPermit;
+stPublishedState.stPermit.stLiftAxis.bMoveAbsolutePermit := fbPermit.bManualLiftAxisMoveAbsolutePermit;
+stPublishedState.stPermit.stLiftAxis.bMoveRelativePermit := fbPermit.bManualLiftAxisMoveRelativePermit;
+stPublishedState.stPermit.stLiftAxis.bMoveModuloPermit := fbPermit.bManualLiftAxisMoveModuloPermit;
+stPublishedState.stPermit.stLiftAxis.bMoveVelocityPermit := fbPermit.bManualLiftAxisMoveVelocityPermit;
+stPublishedState.stPermit.stLiftAxis.bHaltPermit := fbPermit.bManualLiftAxisHaltPermit;
+stPublishedState.stPermit.stLiftAxis.bStopPermit := fbPermit.bManualLiftAxisStopPermit;
+
+stPublishedState.stPermit.stTiltAxis.bExecutePermit := fbPermit.bTiltAxisExecutePermit;
+stPublishedState.stPermit.stTiltAxis.bEnablePermit := fbPermit.bManualTiltAxisEnablePermit;
+stPublishedState.stPermit.stTiltAxis.bDisablePermit := fbPermit.bManualTiltAxisDisablePermit;
+stPublishedState.stPermit.stTiltAxis.bResetPermit := fbPermit.bManualTiltAxisResetPermit;
+stPublishedState.stPermit.stTiltAxis.bHomePermit := fbPermit.bManualTiltAxisHomePermit;
+stPublishedState.stPermit.stTiltAxis.bSetPositionPermit := fbPermit.bManualTiltAxisSetPositionPermit;
+stPublishedState.stPermit.stTiltAxis.bMoveAbsolutePermit := fbPermit.bManualTiltAxisMoveAbsolutePermit;
+stPublishedState.stPermit.stTiltAxis.bMoveRelativePermit := fbPermit.bManualTiltAxisMoveRelativePermit;
+stPublishedState.stPermit.stTiltAxis.bMoveModuloPermit := fbPermit.bManualTiltAxisMoveModuloPermit;
+stPublishedState.stPermit.stTiltAxis.bMoveVelocityPermit := fbPermit.bManualTiltAxisMoveVelocityPermit;
+stPublishedState.stPermit.stTiltAxis.bHaltPermit := fbPermit.bManualTiltAxisHaltPermit;
+stPublishedState.stPermit.stTiltAxis.bStopPermit := fbPermit.bManualTiltAxisStopPermit;
+
+stPublishedState.stPermit.stSpinAxis.bExecutePermit := fbPermit.bSpinAxisExecutePermit;
+stPublishedState.stPermit.stSpinAxis.bEnablePermit := fbPermit.bManualSpinAxisEnablePermit;
+stPublishedState.stPermit.stSpinAxis.bDisablePermit := fbPermit.bManualSpinAxisDisablePermit;
+stPublishedState.stPermit.stSpinAxis.bResetPermit := fbPermit.bManualSpinAxisResetPermit;
+stPublishedState.stPermit.stSpinAxis.bHomePermit := fbPermit.bManualSpinAxisHomePermit;
+stPublishedState.stPermit.stSpinAxis.bSetPositionPermit := fbPermit.bManualSpinAxisSetPositionPermit;
+stPublishedState.stPermit.stSpinAxis.bMoveAbsolutePermit := fbPermit.bManualSpinAxisMoveAbsolutePermit;
+stPublishedState.stPermit.stSpinAxis.bMoveRelativePermit := fbPermit.bManualSpinAxisMoveRelativePermit;
+stPublishedState.stPermit.stSpinAxis.bMoveModuloPermit := fbPermit.bManualSpinAxisMoveModuloPermit;
+stPublishedState.stPermit.stSpinAxis.bMoveVelocityPermit := fbPermit.bManualSpinAxisMoveVelocityPermit;
+stPublishedState.stPermit.stSpinAxis.bHaltPermit := fbPermit.bManualSpinAxisHaltPermit;
+stPublishedState.stPermit.stSpinAxis.bStopPermit := fbPermit.bManualSpinAxisStopPermit;
+
+stPublishedState.stPermit.stPump.bExecutePermit := fbPermit.bPumpExecutePermit;
+stPublishedState.stPermit.stPump.bStartPermit := fbPermit.bManualPumpStartPermit;
+stPublishedState.stPermit.stPump.bStopPermit := fbPermit.bManualPumpStopPermit;
+stPublishedState.stPermit.stPump.bResetPermit := fbPermit.bManualPumpResetPermit;
+stPublishedState.stPermit.stPump.bSetSpeedPermit := fbPermit.bManualPumpSetSpeedPermit;
+stPublishedState.stPermit.stPump.bSetFlowPermit := fbPermit.bManualPumpSetFlowPermit;
+stPublishedState.stPermit.stPump.bReadSpeedTestPermit := fbPermit.bManualPumpReadSpeedTestPermit;
+
+// 4. 发布 fbError 执行许可丢失锁存记录
+stPublishedState.stPermitLost.bLiftAxisExecutePermitLost := bLiftAxisExecutePermitLost;
+stPublishedState.stPermitLost.bTiltAxisExecutePermitLost := bTiltAxisExecutePermitLost;
+stPublishedState.stPermitLost.bSpinAxisExecutePermitLost := bSpinAxisExecutePermitLost;
+stPublishedState.stPermitLost.bPumpExecutePermitLost := bPumpExecutePermitLost;
+
+// 5. 末位写尾序号，与头序号一致表示本帧发布完成
+stPublishedState.udiPublishSeqEnd := _udiSeq;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>
