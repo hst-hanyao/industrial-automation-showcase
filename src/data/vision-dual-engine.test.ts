@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getCapability, localMediaFiles } from './capabilities'
 import { visionEngines } from './vision-dual-engine'
+import { waferProcessSteps } from './wafer-steps'
 
 describe('vision dual engine content consistency', () => {
   it('defines matching panel details, default panel, and declared preview media for each engine', () => {
@@ -42,13 +43,21 @@ describe('vision dual engine content consistency', () => {
     expect(sectionFiles).not.toContain('halcon-offline-roi.png')
   })
 
-  it('registers the wafer EBR sample, detected output, and UI screenshot and keeps the wafer diagram on section 1', () => {
+  it('registers all 15 wafer EBR pipeline steps starting from grayscale and keeps the wafer diagram on section 1', () => {
     const vision = getCapability('vision')
     const waferSection = vision.sections.find((section) => section.id === 'wafer-edge')
+    const declared = new Set<string>(localMediaFiles)
 
-    expect(localMediaFiles).toContain('wafer-ebr-sample.webp')
-    expect(localMediaFiles).toContain('wafer-ebr-detected.webp')
-    expect(localMediaFiles).toContain('opencv-wafer-inspection.webp')
     expect(waferSection?.diagram).toBe('wafer')
+    expect(waferProcessSteps).toHaveLength(15)
+    expect(waferProcessSteps[1]?.operator).toContain('grayscale')
+
+    for (const [idx, step] of waferProcessSteps.entries()) {
+      expect(step.index).toBe(String(idx).padStart(2, '0'))
+      expect(declared.has(step.media.file), `${step.media.file} should be registered`).toBe(true)
+      expect(step.operator.length).toBeGreaterThan(0)
+      expect(step.params.length).toBeGreaterThan(0)
+      expect(step.change.length).toBeGreaterThan(0)
+    }
   })
 })

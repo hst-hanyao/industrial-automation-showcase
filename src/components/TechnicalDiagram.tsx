@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react'
-import type { EvidenceSection, MediaAsset } from '../data/capabilities'
+import type { EvidenceSection } from '../data/capabilities'
+import { waferMetrics, waferProcessSteps } from '../data/wafer-steps'
 import { getMediaUrl } from '../lib/media'
 import { ImageViewer } from './ImageViewer'
 import { SafeImage } from './SafeImage'
@@ -10,57 +11,6 @@ interface TechnicalDiagramProps {
 
 const projectionNodes = ['PLC DUT', 'ADS 读取', '通信缓存', '当前快照', '界面']
 const pipelineNodes = ['图像输入', '标定', '轮廓提取', '配准', '距离测量', '结果判定']
-
-const waferViews = [
-  {
-    id: 'detected',
-    label: '实测检测结果',
-    media: {
-      file: 'wafer-ebr-detected.webp',
-      alt: 'OpenCvSharp 工作台从灰度化起步实际运行输出的双圆拟合去边检测图，青色外圆贴合硅片外缘、亮绿色内圆贴合铜纹边界',
-      caption: 'OpenCvSharp 实测输出 · 双圆拟合结果图（1024 × 1024）',
-      width: 1024,
-      height: 1024,
-    },
-    description: '由本工程 OpenCvSharp 4.13 工作台从「灰度化」起实际运行 24 步双圆拟合流程输出，无任何前端手绘叠加。',
-  },
-  {
-    id: 'workbench',
-    label: '软件实跑截图',
-    media: {
-      file: 'opencv-wafer-inspection.webp',
-      alt: 'OpenCvSharp 视觉调试界面实跑截图，左侧流程从灰度化开始全部显示完成，右侧并排显示实际输入与双圆输出图',
-      caption: 'OpenCvSharp 工作台 · 视觉调试界面实跑截图（1440 × 860）',
-      width: 1440,
-      height: 860,
-    },
-    description: '实际运行「晶圆外缘去边双圆检测」配方（起始步骤：灰度化），在临时数据库与离线单图模式下采集。',
-  },
-  {
-    id: 'raw',
-    label: '全明模拟原图',
-    media: {
-      file: 'wafer-ebr-sample.webp',
-      alt: 'AI 生成的 300 mm 全明均匀打光铜电镀完成晶圆外缘去边（EBR）俯视原图',
-      caption: 'AI 生成 · 全明打光电镀铜晶圆去边原图（1024 × 1024）',
-      width: 1024,
-      height: 1024,
-    },
-    description: 'AI 生成的同轴/穹顶全明均匀打光 300 mm 晶圆样本原图，用作上述检测流程的输入。',
-  },
-] as const satisfies readonly {
-  readonly id: string
-  readonly label: string
-  readonly media: MediaAsset
-  readonly description: string
-}[]
-
-const waferMetrics = [
-  { label: '外圆半径', value: '439.14 px', note: 'RMS 0.532 px · 357.5°' },
-  { label: '铜边半径', value: '408.08 px', note: 'RMS 1.126 px · 357.5°' },
-  { label: '去边宽度', value: '31.05 px', note: '闭区间 [25, 45] px' },
-  { label: '范围判定', value: 'PASS', note: 'True（通过）' },
-] as const
 
 function LinearDiagram({ nodes }: { readonly nodes: readonly string[] }) {
   return (
@@ -123,26 +73,39 @@ function StopsDiagram() {
 }
 
 function WaferDiagram() {
-  const [viewId, setViewId] = useState<(typeof waferViews)[number]['id']>('detected')
-  const current = waferViews.find((item) => item.id === viewId) ?? waferViews[0]
+  const [stepIdx, setStepIdx] = useState(13)
+  const current = waferProcessSteps[stepIdx] ?? waferProcessSteps[0]!
+  const lastIdx = waferProcessSteps.length - 1
   const isWide = current.media.width > current.media.height
 
   return (
-    <figure className="wafer-diagram" aria-label="晶圆外缘去边 OpenCvSharp 双圆拟合检测结果">
+    <figure className="wafer-diagram" aria-label="晶圆外缘去边 OpenCvSharp 15 步处理过程查看器">
       <div className="wafer-diagram__bar">
-        <div className="wafer-diagram__modes" role="group" aria-label="切换晶圆检测视图">
-          {waferViews.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={item.id === current.id}
-              onClick={() => setViewId(item.id)}
-            >
-              {item.label}
+        <div className="wafer-diagram__nav" role="group" aria-label="分步浏览处理结果">
+          <button
+            type="button"
+            disabled={stepIdx === 0}
+            onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
+          >
+            ← 上一步
+          </button>
+          <span className="wafer-diagram__counter">
+            {current.index} / {String(lastIdx).padStart(2, '0')}
+          </span>
+          <button
+            type="button"
+            disabled={stepIdx === lastIdx}
+            onClick={() => setStepIdx((i) => Math.min(lastIdx, i + 1))}
+          >
+            下一步 →
+          </button>
+          {stepIdx !== 0 ? (
+            <button type="button" className="is-ghost" onClick={() => setStepIdx(0)}>
+              从 00 原图看起
             </button>
-          ))}
+          ) : null}
         </div>
-        <ImageViewer media={current.media} description={current.description} />
+        <ImageViewer media={current.media} description={current.change} />
       </div>
 
       <div
@@ -159,6 +122,33 @@ function WaferDiagram() {
         />
       </div>
 
+      <div className="wafer-diagram__step-info" aria-live="polite" key={current.id}>
+        <div className="wafer-diagram__step-head">
+          <span className="wafer-diagram__stage-badge" data-stage={current.stage}>
+            {current.stageLabel}
+          </span>
+          <strong>{current.index} · {current.title}</strong>
+          <code translate="no">{current.operator}</code>
+        </div>
+        <p className="wafer-diagram__step-params">{current.params}</p>
+        <p className="wafer-diagram__step-change">{current.change}</p>
+      </div>
+
+      <div className="wafer-diagram__steps" role="group" aria-label="跳转至任意处理步骤">
+        {waferProcessSteps.map((step, i) => (
+          <button
+            key={step.id}
+            type="button"
+            aria-pressed={i === stepIdx}
+            data-stage={step.stage}
+            onClick={() => setStepIdx(i)}
+          >
+            <span>{step.index}</span>
+            <b>{step.shortLabel}</b>
+          </button>
+        ))}
+      </div>
+
       <dl className="wafer-diagram__metrics" aria-label="OpenCvSharp 实测结果">
         {waferMetrics.map((metric) => (
           <div key={metric.label}>
@@ -170,13 +160,8 @@ function WaferDiagram() {
       </dl>
 
       <figcaption className="wafer-diagram__foot">
-        <div className="wafer-diagram__legend">
-          <span><i className="is-ref" />青色拟合外圆</span>
-          <span><i className="is-det" />绿色拟合铜边</span>
-          <span><i className="is-flow" />流程首步：灰度化</span>
-        </div>
         <p className="wafer-diagram__note">
-          原图为 AI 生成全明打光晶圆样本；双圆检测图、界面截图与数值均由本工程 OpenCvSharp 工作台从「灰度化」起实际运行产出。
+          原图为 AI 生成全明打光晶圆样本；01–14 全部过程图、双圆结果、界面截图与数值均由本工程 OpenCvSharp 工作台逐一导出。
         </p>
       </figcaption>
     </figure>
