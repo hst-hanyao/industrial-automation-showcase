@@ -373,6 +373,38 @@
   font: 700 12px/1.4 "Cascadia Code", Consolas, monospace;
 }
 
+.plc-boundary-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plc-boundary-list li {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #f8faff;
+  border: 1px solid #dce4ef;
+  border-left: 3px solid #2563eb;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #34445b;
+}
+
+.plc-boundary-list strong {
+  color: #1d4ed8;
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.plc-mode-card--spaced {
+  margin-top: 16px;
+}
+
 /* Source jump bar */
 .plc-source-links {
   display: flex;

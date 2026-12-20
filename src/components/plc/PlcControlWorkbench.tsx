@@ -2,9 +2,10 @@ import { useState, type KeyboardEvent } from 'react'
 import {
   plcChamberModes,
   plcControlDevices,
-  plcInterlockPillars,
+  plcModuleLayers,
   plcVerificationSummary,
   type PlcControlDeviceDoc,
+  type PlcModuleLayerDoc,
 } from '../../data/plc-control-design'
 import { getPlcSourceFileMeta } from '../../data/plc-source-loader'
 import { PlcSourceBrowser } from './PlcSourceBrowser'
@@ -12,6 +13,7 @@ import '../../styles/plc-workbench.css'
 
 interface PlcControlWorkbenchProps {
   readonly initialDeviceId?: string
+  readonly initialModuleId?: string
   readonly initialFileId?: string
   readonly initialSectionId?: string
 }
@@ -21,6 +23,11 @@ function resolveDeviceId(candidate?: string): PlcControlDeviceDoc['id'] {
   return found ? found.id : 'panasonic'
 }
 
+function resolveModuleId(candidate?: string): PlcModuleLayerDoc['id'] {
+  const found = plcModuleLayers.find((item) => item.id === candidate)
+  return found ? found.id : 'command'
+}
+
 function resolveFileId(candidate?: string): string {
   if (candidate && getPlcSourceFileMeta(candidate)) return candidate
   return 'FB_AxisPanasonic'
@@ -28,17 +35,23 @@ function resolveFileId(candidate?: string): string {
 
 export default function PlcControlWorkbench({
   initialDeviceId,
+  initialModuleId,
   initialFileId,
   initialSectionId,
 }: PlcControlWorkbenchProps) {
   const [activeDeviceId, setActiveDeviceId] = useState<PlcControlDeviceDoc['id']>(() =>
     resolveDeviceId(initialDeviceId),
   )
+  const [activeModuleId, setActiveModuleId] = useState<PlcModuleLayerDoc['id']>(() =>
+    resolveModuleId(initialModuleId),
+  )
   const [selectedFileId, setSelectedFileId] = useState<string>(() => resolveFileId(initialFileId))
   const [selectedSectionId, setSelectedSectionId] = useState<string>(initialSectionId ?? 'all')
 
   const activeDevice =
     plcControlDevices.find((item) => item.id === activeDeviceId) ?? plcControlDevices[0]!
+  const activeModule =
+    plcModuleLayers.find((item) => item.id === activeModuleId) ?? plcModuleLayers[0]!
 
   const openSource = (fileId: string, sectionId = 'all', scroll = true) => {
     if (!getPlcSourceFileMeta(fileId)) return
@@ -68,6 +81,24 @@ export default function PlcControlWorkbench({
     if (!next) return
     setActiveDeviceId(next.id)
     event.currentTarget.querySelector<HTMLButtonElement>(`#plc-fb-tab-${next.id}`)?.focus()
+  }
+
+  const onModuleTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
+    if (!keys.includes(event.key)) return
+    event.preventDefault()
+    const index = plcModuleLayers.findIndex((item) => item.id === activeModule.id)
+    const nextIndex =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? plcModuleLayers.length - 1
+          : (index + (event.key === 'ArrowRight' ? 1 : -1) + plcModuleLayers.length) %
+            plcModuleLayers.length
+    const next = plcModuleLayers[nextIndex]
+    if (!next) return
+    setActiveModuleId(next.id)
+    event.currentTarget.querySelector<HTMLButtonElement>(`#plc-mod-tab-${next.id}`)?.focus()
   }
 
   return (
@@ -237,7 +268,7 @@ export default function PlcControlWorkbench({
         </article>
       </section>
 
-      {/* Section 2: PLT chamber manual/auto interlock and cross-task handoff */}
+      {/* Section 2: Command, Manual, Interlock, and StatePublish module layers */}
       <section
         id="plc-interlock-handoff"
         className="plc-wb-section"
@@ -245,16 +276,164 @@ export default function PlcControlWorkbench({
       >
         <header className="plc-wb-section__head">
           <div>
-            <p className="plc-wb__eyebrow">PLT 腔室 · 互锁与命令交接</p>
-            <h2 id="plc-interlock-title">手自动控制权、原位二次确认与跨任务交接</h2>
+            <p className="plc-wb__eyebrow">PLT 腔室 · 四大核心模块</p>
+            <h2 id="plc-interlock-title">命令、手动、Interlock 与状态发布设计解析</h2>
           </div>
           <p className="plc-wb-section__lead">
-            每腔室独立维护 Online / Offline 模式枚举 E_PLTMode，整机按盒调度、腔室按片运行，互不干扰。
+            按实际扫描顺序拆解上位机命令采样、逐动作互锁、手动互斥转发、退出撤回与跨任务成组快照发布。
           </p>
         </header>
 
-        <div className="plc-mode-card">
-          <p className="plc-subhead">E_PLTMode 四态控制权真值表</p>
+        <div
+          className="plc-device-tabs"
+          role="tablist"
+          aria-label="PLT 核心模块层选择"
+          onKeyDown={onModuleTabKeyDown}
+        >
+          {plcModuleLayers.map((mod) => {
+            const isActive = mod.id === activeModule.id
+            return (
+              <button
+                key={mod.id}
+                type="button"
+                role="tab"
+                id={`plc-mod-tab-${mod.id}`}
+                aria-controls="plc-module-panel"
+                aria-selected={isActive}
+                tabIndex={isActive ? 0 : -1}
+                className={isActive ? 'is-active' : undefined}
+                onClick={() => setActiveModuleId(mod.id)}
+              >
+                <span aria-hidden="true">{mod.order}</span>
+                <b>{mod.shortName}</b>
+              </button>
+            )
+          })}
+        </div>
+
+        <article
+          id="plc-module-panel"
+          className="plc-device-panel"
+          role="tabpanel"
+          aria-labelledby={`plc-mod-tab-${activeModule.id}`}
+          tabIndex={0}
+          key={activeModule.id}
+        >
+          <div className="plc-device-hero">
+            <div className="plc-device-hero__copy">
+              <div className="plc-device-hero__fbs" translate="no">
+                {activeModule.fbNames.map((name) => (
+                  <code key={name}>{name}</code>
+                ))}
+              </div>
+              <h3>{activeModule.name}</h3>
+              <p className="plc-device-hero__tagline">{activeModule.tagline}</p>
+              <p className="plc-device-hero__summary">{activeModule.summary}</p>
+            </div>
+            <dl className="plc-device-facts">
+              <div>
+                <dt>工程实例 / 变量</dt>
+                <dd translate="no">{activeModule.instances}</dd>
+              </div>
+              <div>
+                <dt>运行周期</dt>
+                <dd>{activeModule.taskCycle}</dd>
+              </div>
+              <div>
+                <dt>覆盖范围</dt>
+                <dd>{activeModule.scope}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="plc-chain-strip" aria-label="模块处理链路">
+            <p className="plc-subhead">处理与交接顺序</p>
+            <ol className="plc-chain-list">
+              {activeModule.callChain.map((item) => (
+                <li key={item.step} className="plc-chain-step">
+                  <span className="plc-chain-step__num">{item.step}</span>
+                  <div>
+                    <strong translate="no">{item.label}</strong>
+                    <p>{item.detail}</p>
+                  </div>
+                  {item.fileId ? (
+                    <button
+                      type="button"
+                      className="plc-inline-link"
+                      onClick={() => openSource(item.fileId!)}
+                    >
+                      看源码 ↘
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div className="plc-highlight-grid">
+            {activeModule.highlights.map((item) => (
+              <div key={item.title} className="plc-highlight-card">
+                <h4>{item.title}</h4>
+                <p>{item.detail}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="plc-device-bottom">
+            <div className="plc-ref-card">
+              <p className="plc-subhead">{activeModule.referenceTitle}</p>
+              <div className="plc-table-wrap">
+                <table className="plc-table">
+                  <thead>
+                    <tr>
+                      <th>对象 / 槽位</th>
+                      <th>来源 / 规模</th>
+                      <th>核心行为与规则</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {activeModule.referenceRows.map((row) => (
+                      <tr key={row.item}>
+                        <td translate="no"><code>{row.item}</code></td>
+                        <td translate="no">{row.spec}</td>
+                        <td>{row.behavior}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="plc-err-card">
+              <p className="plc-subhead">边界与约束</p>
+              <ul className="plc-boundary-list">
+                {activeModule.boundaries.map((boundary) => (
+                  <li key={boundary.label}>
+                    <strong>{boundary.label}</strong>
+                    <span>{boundary.detail}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="plc-source-links" role="group" aria-label="直达模块源码">
+            <span>直达源码：</span>
+            {activeModule.sourceLinks.map((link) => (
+              <button
+                key={`${link.fileId}-${link.sectionId ?? 'all'}`}
+                type="button"
+                className="plc-source-jump"
+                onClick={() => openSource(link.fileId, link.sectionId ?? 'all')}
+              >
+                {link.label} <span aria-hidden="true">↘</span>
+              </button>
+            ))}
+          </div>
+        </article>
+
+        <div className="plc-mode-card plc-mode-card--spaced">
+          <p className="plc-subhead">E_PLTMode 四态控制权真值表（各腔室独立维护，整机按盒调度、腔室按片运行）</p>
           <div className="plc-table-wrap">
             <table className="plc-table plc-table--modes">
               <thead>
@@ -285,37 +464,6 @@ export default function PlcControlWorkbench({
               </tbody>
             </table>
           </div>
-        </div>
-
-        <div className="plc-pillar-grid">
-          {plcInterlockPillars.map((pillar) => (
-            <article key={pillar.index} className="plc-pillar-card">
-              <header>
-                <span className="plc-pillar-card__index">{pillar.index}</span>
-                <div>
-                  <h3>{pillar.title}</h3>
-                  <p translate="no">{pillar.subtitle}</p>
-                </div>
-              </header>
-              <ul>
-                {pillar.points.map((point) => (
-                  <li key={point}>{point}</li>
-                ))}
-              </ul>
-              <div className="plc-pillar-card__links">
-                {pillar.sourceLinks.map((link) => (
-                  <button
-                    key={`${link.fileId}-${link.sectionId ?? 'all'}`}
-                    type="button"
-                    className="plc-inline-link"
-                    onClick={() => openSource(link.fileId, link.sectionId ?? 'all')}
-                  >
-                    {link.label} ↘
-                  </button>
-                ))}
-              </div>
-            </article>
-          ))}
         </div>
 
         <aside className="plc-verify-note" aria-label="代码验证范围说明">

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   plcChamberModes,
   plcControlDevices,
-  plcInterlockPillars,
+  plcModuleLayers,
   plcVerificationSummary,
 } from './plc-control-design'
 import {
@@ -12,7 +12,7 @@ import {
 } from './plc-source-loader'
 
 describe('PLC Control-layer design & source manifest', () => {
-  it('covers all four Control-layer equipment families plus the four valve blocks', () => {
+  it('covers all four Control-layer equipment families, valve blocks, and four module layers', () => {
     expect(plcControlDevices.map((item) => item.id)).toEqual([
       'panasonic',
       'yaskawa',
@@ -20,8 +20,13 @@ describe('PLC Control-layer design & source manifest', () => {
       'duke',
       'valves',
     ])
+    expect(plcModuleLayers.map((item) => item.id)).toEqual([
+      'command',
+      'manual',
+      'interlock',
+      'state-publish',
+    ])
     expect(plcChamberModes).toHaveLength(4)
-    expect(plcInterlockPillars).toHaveLength(3)
     expect(plcSourceManifest.snapshot.fileCount).toBe(53)
     expect(plcSourceManifest.files).toHaveLength(53)
   })
@@ -34,7 +39,12 @@ describe('PLC Control-layer design & source manifest', () => {
           .filter((step): step is typeof step & { fileId: string } => Boolean(step.fileId))
           .map((step) => ({ fileId: step.fileId, sectionId: undefined })),
       ]),
-      ...plcInterlockPillars.flatMap((pillar) => pillar.sourceLinks),
+      ...plcModuleLayers.flatMap((mod) => [
+        ...mod.sourceLinks,
+        ...mod.callChain
+          .filter((step): step is typeof step & { fileId: string } => Boolean(step.fileId))
+          .map((step) => ({ fileId: step.fileId, sectionId: undefined })),
+      ]),
     ]
 
     for (const link of links) {
@@ -64,8 +74,8 @@ describe('PLC Control-layer design & source manifest', () => {
   it('contains no forbidden publication terms in Control design metadata', () => {
     const serialized = JSON.stringify({
       plcControlDevices,
+      plcModuleLayers,
       plcChamberModes,
-      plcInterlockPillars,
       plcVerificationSummary,
     })
     for (const forbidden of ['Lam', 'Novellus', 'lamresearch', '待核实', '未核实', '官方案例', '专家', '精通']) {

@@ -27,7 +27,7 @@ const views = [
 const chapterTargets = [
   { id: 'plc-architecture-top', label: '程序架构与流程' },
   { id: 'plc-control-design', label: '四类 Control 层设计' },
-  { id: 'plc-interlock-handoff', label: '手自动互锁与交接' },
+  { id: 'plc-interlock-handoff', label: '命令 / 手动 / 互锁 / 状态发布' },
   { id: 'plc-source-browser', label: 'TwinCAT 源码浏览（53）' },
 ] as const
 
@@ -38,6 +38,7 @@ export default function PlcPage() {
   const view = views.find(({ id }) => id === search.get('view'))?.id ?? 'architecture'
   const targetSection = search.get('section')
   const initialDeviceId = search.get('fb') ?? undefined
+  const initialModuleId = search.get('module') ?? undefined
   const initialFileId = search.get('file') ?? undefined
   const rootRef = useRef<HTMLElement>(null)
   const architectureRef = useRef<HTMLDivElement>(null)
@@ -137,7 +138,7 @@ export default function PlcPage() {
         <div className="detail-hero__copy">
           <p className="eyebrow" data-detail-intro>PLC · 核心控制程序</p>
           <h1 ref={headingRef} tabIndex={-1} data-detail-intro>PLC 程序架构</h1>
-          <p className="detail-hero__lead" data-detail-intro>以晶圆电镀设备 TwinCAT Template Project（Untitled1）为例，查看任务划分、Control 层四类设备功能块、PLT 腔室手自动互锁及 53 个真实 ST 源码文件。</p>
+          <p className="detail-hero__lead" data-detail-intro>以晶圆电镀设备 TwinCAT Template Project（Untitled1）为例，查看任务划分、命令接收、手动转发、逐动作互锁、状态发布、Control 层四类设备功能块及 53 个真实 ST 源码文件。</p>
           <div className="tag-row" data-detail-intro>
             {['TwinCAT 3', 'IEC 61131-3 ST', 'PackML', 'Control 层 FB', 'FB_PLT'].map((tag) => <span key={tag} translate="no">{tag}</span>)}
           </div>
@@ -201,8 +202,9 @@ export default function PlcPage() {
 
       <Suspense fallback={<p className="plc-panel-loading" role="status">正在加载 Control 层设计与源码工作台…</p>}>
         <PlcControlWorkbench
-          key={`${initialDeviceId ?? ''}:${initialFileId ?? ''}`}
+          key={`${initialDeviceId ?? ''}:${initialModuleId ?? ''}:${initialFileId ?? ''}`}
           initialDeviceId={initialDeviceId}
+          initialModuleId={initialModuleId}
           initialFileId={initialFileId}
         />
       </Suspense>

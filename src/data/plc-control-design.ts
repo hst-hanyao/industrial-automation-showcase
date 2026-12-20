@@ -57,11 +57,27 @@ export interface PlcChamberModeRow {
   readonly stopEntry: string
 }
 
-export interface PlcInterlockPillar {
-  readonly index: string
-  readonly title: string
-  readonly subtitle: string
-  readonly points: readonly string[]
+export interface PlcModuleBoundary {
+  readonly label: string
+  readonly detail: string
+}
+
+export interface PlcModuleLayerDoc {
+  readonly id: 'command' | 'manual' | 'interlock' | 'state-publish'
+  readonly order: string
+  readonly name: string
+  readonly shortName: string
+  readonly fbNames: readonly string[]
+  readonly instances: string
+  readonly taskCycle: string
+  readonly scope: string
+  readonly tagline: string
+  readonly summary: string
+  readonly callChain: readonly PlcCallChainStep[]
+  readonly highlights: readonly PlcDesignHighlight[]
+  readonly referenceTitle: string
+  readonly referenceRows: readonly PlcReferenceRow[]
+  readonly boundaries: readonly PlcModuleBoundary[]
   readonly sourceLinks: readonly PlcSourceLink[]
 }
 
@@ -348,51 +364,186 @@ export const plcChamberModes: readonly PlcChamberModeRow[] = [
   },
 ]
 
-export const plcInterlockPillars: readonly PlcInterlockPillar[] = [
+export const plcModuleLayers: readonly PlcModuleLayerDoc[] = [
   {
-    index: '01',
-    title: '40 项逐动作命令许可 + 4 项执行许可',
-    subtitle: 'FB_PLT_Interlock + FB_PLT_Alarm',
-    points: [
-      '按操作员可发起的动作逐项计算 BOOL 许可：三轴各 11 项、阴极泵 6 项、腔室原位确认 1 项，共 40 项。',
-      '执行许可独立于 Busy 与反馈锁：撤销即刻停机/断使能，由 FB_PLT_Alarm（fbError）记录 TRUE→FALSE 下降沿，恢复后不自动续跑。',
-      '退出 Manual 当拍撤回三轴 8 项未消费的普通请求脉冲，保留 Stop / Disable / Halt，避免跨模式残留动作。',
+    id: 'command',
+    order: '01',
+    name: '命令接收与原位确认（Command）',
+    shortName: '命令',
+    fbNames: ['FB_PLT_HostCommand', 'PLT_Command', 'GVL_HMI'],
+    instances: 'fbPLT1.fbHostCommand · GVL_HMI.stPLT1Command',
+    taskCycle: 'LogicTask · 2 ms',
+    scope: '三轴（33 路）+ 阴极泵（6 路）+ 腔室原位确认（1 路）',
+    tagline: '先快照防异步 ADS 误清零、40 路 R_TRIG 单拍沿采样、原始尝试即刻撤销原位确认',
+    summary: '负责把上位机写入的 GVL_HMI.stPLT1Command 原始请求转为 PLC 内部单拍脉冲 stPlcCommand。首扫保留上位机高电平供 Scope 捕获，次扫清零并重装沿检测；所有许可判断均在取沿之后执行，拒绝的命令不排队、不补发。',
+    callChain: [
+      { step: '01', label: 'GVL_HMI.stPLT1Command', detail: '上位机先填好参数，最后将一次性请求位置 TRUE。', fileId: 'GVL_HMI' },
+      { step: '02', label: '_stHostSample 快照', detail: '每扫先整包复制原始命令，避免异步 ADS 写入造成误清零。', fileId: 'FB_PLT_HostCommand' },
+      { step: '03', label: '_aEdge[1..40] 取沿', detail: '40 路 R_TRIG 先采沿；次扫清零 stHostCommand 并重装沿检测。', fileId: 'FB_PLT_HostCommand' },
+      { step: '04', label: 'bManualLicensing 过滤', detail: '仅 Manual 开放向 stPlcCommand 转交，按动作复制配套参数。', fileId: 'FB_PLT_HostCommand' },
+      { step: '05', label: '_bChangeAttempt 仲裁', detail: '1..39 排除 36（读转速）；有变更尝试立即撤销 bHomeConfirmed。', fileId: 'FB_PLT_HostCommand' },
+    ],
+    highlights: [
+      { title: '异步 ADS 快照隔离', detail: '入口统一使用 _stHostSample 参与沿检测与清零判断，防止 Logic 扫描中途上位机写入被错误清掉。' },
+      { title: '首扫保持、次扫清零重装', detail: '第 1 扫产生 R_TRIG.Q 并保留 stHostCommand 为 TRUE（便于 Scope 抓取）；第 2 扫仍为 TRUE 且 Q=FALSE 时清零并调用 CLK:=FALSE 重装。' },
+      { title: '改变状态尝试即刻撤销原位确认', detail: '只要在原始入口采到 1..39（排除 36 号阴极泵读转速）任一上升沿，哪怕后续被互锁拒绝未动作，也立即清除 bHomeConfirmed。' },
+      { title: '原位 Reset 与设备故障复位解耦', detail: 'stHostCommand.bReset 仅负责腔室原位二次确认（_aEdge[40]），与三轴/阴极泵各自的故障复位和 fbError 记录完全独立。' },
+    ],
+    referenceTitle: '40 路 _aEdge 上升沿槽位分配与只读例外',
+    referenceRows: [
+      { item: '_aEdge[1..10] / [37]', spec: 'PLT_Command.stLiftAxis（11 项）', behavior: '使能/去使能/复位/回参/设坐标/绝对/相对/速度/暂停/停止 + 37 模数定位' },
+      { item: '_aEdge[11..20] / [38]', spec: 'PLT_Command.stTiltAxis（11 项）', behavior: '与升降轴同结构，仅在 Manual 且对应运动请求置位时采样参数' },
+      { item: '_aEdge[21..30] / [39]', spec: 'PLT_Command.stSpinAxis（11 项）', behavior: '含模数目标角与 nModuloDirection（1~4）参数快照' },
+      { item: '_aEdge[31..36]', spec: 'PLT_Command.stPump（6 项）', behavior: '启/停/复位/设速/设流/读转速；36 号读转速为唯一只读例外不撤销原位确认' },
+      { item: '_aEdge[40]', spec: 'PLT_Command.bReset（1 项）', behavior: '腔室原位二次确认；置位与保持统一受 bHomeConfirmPermit 约束' },
+    ],
+    boundaries: [
+      { label: '拒绝不补发', detail: '无手动许可时仍会采样并清除上位机脉冲，切回 Manual 后不补发历史请求。' },
+      { label: '同扫撤销优先', detail: '原位确认 bReset 与任意改变状态请求同扫到达时，优先撤销 bHomeConfirmed。' },
+      { label: '统一许可判定', detail: '置位与保持共用 bHomeConfirmPermit := bManualLicensing AND bAtHome（64 组离线模拟全通过）。' },
     ],
     sourceLinks: [
-      { fileId: 'FB_PLT', sectionId: 'implementation', label: 'FB_PLT 编排' },
-      { fileId: 'FB_PLT_Interlock', sectionId: 'implementation', label: '40 项许可' },
-      { fileId: 'FB_PLT_Alarm', sectionId: 'implementation', label: '许可丢失记录' },
+      { fileId: 'FB_PLT_HostCommand', sectionId: 'declaration', label: '声明与 64 槽位' },
+      { fileId: 'FB_PLT_HostCommand', sectionId: 'implementation', label: '沿采样与原位确认' },
+      { fileId: 'PLT_Command', sectionId: 'declaration', label: 'PLT_Command 结构' },
+      { fileId: 'GVL_HMI', sectionId: 'declaration', label: 'GVL_HMI 入口' },
     ],
   },
   {
-    index: '02',
-    title: '原位二次确认 Reset 与泵硬线互斥',
-    subtitle: 'FB_PLT_HostCommand + FB_PLT_Manual',
-    points: [
-      '40 路原始请求先取上升沿再判许可；改变设备状态的人工尝试（含被互锁拒绝的尝试）立即撤销 bHomeConfirmed，单纯读转速不取消。',
-      '置位与保持统一使用 bHomeConfirmPermit := bManualLicensing AND bAtHome，单次启动消耗确认，跑片回原位后仍须重新按 Reset。',
-      '阴极泵硬线命令按“停止 > 复位 > 启动”单扫仅转一条；仅当 bRunEnableOut 与 bResetOut 均为 FALSE 时才允许复位。',
+    id: 'manual',
+    order: '02',
+    name: '手动命令转发与退出撤回（Manual）',
+    shortName: '手动',
+    fbNames: ['FB_PLT_Manual', 'FB_DuKeManual', 'FB_PLT'],
+    instances: 'fbPLT1.fbManual · aDuKeManual[1..3]',
+    taskCycle: 'LogicTask · 2 ms',
+    scope: 'PLT 三轴 + 阴极泵 + 独立度科泵手动交接',
+    tagline: '轴命令 Disable > Stop > 普通动作，泵硬线 停止 > 复位 > 启动 互斥，退出 Manual 撤回未消费脉冲',
+    summary: '在 FB_PLT_HostCommand 之后逐条校验 fbPermit 的 40 项手动许可，将获准请求先写参数再置位送入 GVL_Task 或本地 stPumpExecute；独立度科泵通过 FB_DuKeManual 在通道锁内完成单命令过滤、长连接保持与 100 ms 交接超时监控。',
+    callChain: [
+      { step: '01', label: 'stPlcCommand 输入', detail: '接收本扫单拍内部脉冲，所有被拒绝的请求也在本扫末尾清零。', fileId: 'FB_PLT_Manual' },
+      { step: '02', label: '逐项核对 fbPermit', detail: '每条请求只读对应的 bManual*Permit，未获许可不写执行区。', fileId: 'FB_PLT_Interlock' },
+      { step: '03', label: '参数先写、脉冲后置', detail: '轴未消费的运动参数禁止被下一笔覆盖；泵仅发串口请求时给 T#100MS。', fileId: 'FB_PLT_Manual' },
+      { step: '04', label: 'FB_PLT 交出控制权', detail: '退出 Manual 当拍撤回三轴 8 项普通请求，保留 bStop/bDisable/bHalt。', fileId: 'FB_PLT' },
+      { step: '05', label: 'FB_DuKeManual 独立通道', detail: '锁内采样度科泵命令，维持持续 bEnable，bStop 可穿透忙态。', fileId: 'FB_DuKeManual' },
+    ],
+    highlights: [
+      { title: '轴命令优先级与参数保护', detail: '按 bDisable > bStop > 其余动作转发；存在待消费定位/速度脉冲时不覆写执行区参数，避免半覆盖导致错误目标。' },
+      { title: '阴极泵硬线三态互斥', detail: '停止优先且同扫不转发任何串口请求；非停止分支用 IF/ELSIF 严格按“复位优先于启动”仅转一条（1,536 组离线模拟全通过）。' },
+      { title: '退出 Manual 安全撤回', detail: 'FB_PLT 检测到交出手动控制权当扫，立即清除三轴 8 项未消费普通脉冲（含 bEnable/bReset/bHome/定位/速度），保留停机请求。' },
+      { title: '度科泵长连接与 100 ms 超时', detail: 'FB_DuKeManual 保持持续电平 bEnable，仅在通道空闲且单命令时置 SetStart；bStop 穿透忙态，超时 100 ms 撤销未受理请求。' },
+    ],
+    referenceTitle: '手动转发优先级与退出清理对照',
+    referenceRows: [
+      { item: 'PLT 三轴转发顺序', spec: 'FB_PLT_Manual', behavior: 'Disable > Stop >（Halt / Reset / Enable / Home / SetPosition / 四类运动）' },
+      { item: '阴极泵硬线互斥', spec: 'FB_PLT_Manual', behavior: '停止 > 复位 > 启动；仅实际下发串口命令时置 tPumpSetStartTimeout := T#100MS' },
+      { item: '退出 Manual 撤回项', spec: 'FB_PLT（第 51~76 行）', behavior: '清三轴 8 项普通脉冲；保留 bStop / bDisable / bHalt，不覆写轴参数' },
+      { item: '度科泵独立手动', spec: 'FB_DuKeManual', behavior: '写一次 bEnable:=TRUE 保持连接；忙时普通脉冲当扫消费不排队' },
+    ],
+    boundaries: [
+      { label: '已采样不可撤回', detail: 'Motion 已经从 GVL_Task 拆包取走的命令无法通过清空共享区撤回，保持原轻量交接约定。' },
+      { label: '禁止参数覆盖', detail: '未获准来源不得修改正在使用的轴参数、持续使能或另一方待接收请求。' },
+      { label: '独立不混用', detail: '度科泵 1~3 走独立通道与 PumpHmi，不受 PLT1 的 bManualLicensing 影响。' },
     ],
     sourceLinks: [
-      { fileId: 'FB_PLT_HostCommand', sectionId: 'implementation', label: '原位二次确认' },
-      { fileId: 'FB_PLT_Manual', sectionId: 'implementation', label: '硬线互斥转发' },
-      { fileId: 'E_PLTMode', sectionId: 'declaration', label: 'E_PLTMode 枚举' },
-    ],
-  },
-  {
-    index: '03',
-    title: '三任务周期分工与非阻塞跨任务交接',
-    subtitle: 'Motion 1 ms · Logic 2 ms · Com 1 ms',
-    points: [
-      'PLT1 三轴状态由 MotionTask 与 LogicTask 通过 Tc2_System.TestAndSet(bPLT1AxisStateLock) 成组发布与读取，消除半帧撕裂。',
-      '锁竞争时仅置低 bCommandReceiverReady 关闭依赖就绪的手动入口，停止、去使能与执行许可更新不受阻塞。',
-      '两类泵各自沿用通道锁 + SetStart / Busy 握手，Com 锁外执行网络收发；度科泵 bEnable 为持续电平长连接，写一次 TRUE 保持即可。',
-    ],
-    sourceLinks: [
-      { fileId: 'GVL_Task', sectionId: 'declaration', label: 'GVL_Task 共享区' },
-      { fileId: 'POU2ms_Logic', sectionId: 'implementation', label: 'POU2ms_Logic' },
-      { fileId: 'POU1ms_Com', sectionId: 'implementation', label: 'POU1ms_Com' },
+      { fileId: 'FB_PLT_Manual', sectionId: 'declaration', label: 'FB_PLT_Manual 声明' },
+      { fileId: 'FB_PLT_Manual', sectionId: 'implementation', label: '轴/泵互斥转发' },
+      { fileId: 'FB_PLT', sectionId: 'implementation', label: '退出 Manual 撤回' },
       { fileId: 'FB_DuKeManual', sectionId: 'implementation', label: 'FB_DuKeManual' },
+      { fileId: 'PumpCommand', sectionId: 'declaration', label: 'PumpCommand' },
+      { fileId: 'DosingPumpCommand', sectionId: 'declaration', label: 'DosingPumpCommand' },
+    ],
+  },
+  {
+    id: 'interlock',
+    order: '03',
+    name: '逐动作互锁与许可丢失记录（Interlock）',
+    shortName: 'Interlock',
+    fbNames: ['FB_PLT_Interlock', 'FB_PLT_Alarm'],
+    instances: 'fbPLT1.fbInterlock · fbPLT1.fbError',
+    taskCycle: 'LogicTask · 2 ms',
+    scope: '40 项逐动作命令许可 + 4 项持续执行许可 + 4 项丢失记录',
+    tagline: '命令许可控制“能不能发”，执行许可控制“能不能继续”，许可只计算不记错',
+    summary: 'FB_PLT_Interlock 每扫无锁存重算 4 项设备执行许可与 40 项按操作员动作命名的手动命令许可；FB_PLT_Alarm（fbError）单独捕获执行许可从 TRUE 到 FALSE 的下降沿并按设备锁存，两层职责清晰解耦。',
+    callChain: [
+      { step: '01', label: '汇入反馈与模式', detail: '接收 bManualLicensing、bAtHome、三轴快照、上扫泵状态与硬线常闭输入。', fileId: 'FB_PLT' },
+      { step: '02', label: '计算 4 项执行许可', detail: '独立于 Busy 与反馈锁，输出至 GVL_Task（三轴）与组件层（阴极泵）。', fileId: 'FB_PLT_Interlock' },
+      { step: '03', label: '计算 40 项命令许可', detail: '每扫重算三轴各 11 项、阴极泵 6 项与腔室原位确认 1 项，不做计数或排队。', fileId: 'FB_PLT_Interlock' },
+      { step: '04', label: 'fbError 记录下降沿', detail: 'FB_PLT_Alarm 分设备锁存许可丢失，首扫初值 FALSE 不虚报。', fileId: 'FB_PLT_Alarm' },
+      { step: '05', label: '获准设备复位清记录', detail: '仅在执行许可恢复且同扫无 Stop/Disable 冲突时清除对应设备记录。', fileId: 'FB_PLT_Alarm' },
+    ],
+    highlights: [
+      { title: '命令许可与执行许可分离', detail: '命令许可仅在受理新动作时检查，不影响自动流程或已启动动作；执行许可贯穿动作全过程，撤销立即停机/断使能且恢复不续跑。' },
+      { title: '按操作员动作逐项命名', detail: '40 项 BOOL 许可一一对应界面动作（如 bManualLiftAxisMoveAbsolutePermit、bManualPumpResetPermit），方便扩展固定工位按钮。' },
+      { title: '阴极泵禁止带载复位', detail: 'bManualPumpResetPermit 要求手动许可有效且上一扫 bRunEnableOut 与 bResetOut 均为 FALSE；运行中按复位直接拒收。' },
+      { title: '记录故障不反锁 Interlock', detail: 'fbError 只作事件记录，不反向封锁许可；腔室原位确认 bReset 不清 fbError，避免混淆“原位确认”与“故障复位”。' },
+    ],
+    referenceTitle: '40 项命令许可与 4 项执行许可分组条件',
+    referenceRows: [
+      { item: '轴使能 / 回参 / 设坐标', spec: '每轴 3 项（共 9 项）', behavior: '需 _bIdle 与执行许可；使能要求未使能无错；回参要求去使能停稳；设坐标要求停稳' },
+      { item: '轴四类运动 / Halt / 停用 / 复位', spec: '每轴 8 项（共 24 项）', behavior: '四运动需 _bCanMove（就绪/使能/无错）；Halt 需使能或回参忙；Stop/Disable 仅需 Manual' },
+      { item: '阴极泵硬线与串口', spec: '6 项 BOOL 许可', behavior: '启动查就绪/许可/常闭/无复位；复位查双输出 FALSE；设速设流查空闲与许可；读速仅查空闲' },
+      { item: '腔室原位确认', spec: '1 项（bManualHomeConfirmPermit）', behavior: 'bManualLicensing AND bAtHome；原始操作冲突由 HostCommand 同扫撤销' },
+      { item: '持续执行许可（4 项）', spec: '三轴 + 阴极泵', behavior: '当前无外部互锁接线，三轴暂以 TRUE 占位；泵保留 bPumpExternalPermit 入口' },
+    ],
+    boundaries: [
+      { label: '占位条件提醒', detail: '当前 Lift/Tilt/Spin 外部执行条件为 TRUE 占位，实机联调前须在 Interlock 逐条替换为真实反馈。' },
+      { label: '清记录≠轴复位完成', detail: 'fbError 仅表示收到获准复位请求并已清记录，不代表驱动层 MC_Reset.Done 已完成。' },
+      { label: '公共许可解耦', detail: 'Control 公共 bCommandPermit 不接入手动模式信号，确保未来自动流程可正常调用设备。' },
+    ],
+    sourceLinks: [
+      { fileId: 'FB_PLT_Interlock', sectionId: 'declaration', label: '40+4 项许可声明' },
+      { fileId: 'FB_PLT_Interlock', sectionId: 'implementation', label: '许可计算逻辑' },
+      { fileId: 'FB_PLT_Alarm', sectionId: 'implementation', label: 'fbError 下降沿记录' },
+      { fileId: 'FB_PLT', sectionId: 'implementation', label: 'FB_PLT 接线顺序' },
+      { fileId: 'AxisState', sectionId: 'declaration', label: 'AxisState 语义' },
+    ],
+  },
+  {
+    id: 'state-publish',
+    order: '04',
+    name: '跨任务快照与上位机状态发布（StatePublish）',
+    shortName: '状态发布',
+    fbNames: ['OutputMapping', 'POU1ms_Motion', 'POU2ms_Logic', 'FB_DuKeChannel', 'HMI_State'],
+    instances: 'GVL_HMI.State · GVL_Task.stPLT1*State',
+    taskCycle: 'Motion 1 ms → Logic 2 ms → ADS',
+    scope: 'PLT1_State + aDuKePumpState[1..3] + 三轴跨任务快照',
+    tagline: 'TestAndSet 成组快照消除跨任务半帧撕裂，Logic 末位统一发布至 GVL_HMI.State',
+    summary: 'MotionTask 在 bPLT1AxisStateLock 锁内成组更新三轴反馈，LogicTask 非阻塞取锁获取完整快照；腔室与两类泵状态在组件控制完成后经 OutputMapping 统一发布给上位机只读区 GVL_HMI.State，职责清晰、无跨任务脏读。',
+    callChain: [
+      { step: '01', label: 'ACT_PublishAxisState', detail: 'Motion 1 ms 持 bPLT1AxisStateLock 成组写三轴反馈，bCommandReceiverReady 末位置位。', fileId: 'POU1ms_Motion' },
+      { step: '02', label: 'POU2ms_Logic 取快照', detail: '非阻塞 TestAndSet 读取三轴；竞争失败仅清 ready 标志关闭普通手动入口。', fileId: 'POU2ms_Logic' },
+      { step: '03', label: 'FB_PLT 汇总 stState', detail: '组合 eMode、离线/在线、bManualLicensing、bAtHome、bHomeConfirmed 与 stPump。', fileId: 'FB_PLT' },
+      { step: '04', label: '度科泵状态合成', detail: 'Com 锁内写 aDuKePumpState，Logic 补入 bSetStart / bSetStartTimeout 并在忙时清 ready/done。', fileId: 'FB_DuKeChannel' },
+      { step: '05', label: 'OutputMapping 发布', detail: '逻辑处理结束后一次性复制 PLT1_State 与 aDuKePumpState 至 GVL_HMI.State。', fileId: 'OutputMapping' },
+    ],
+    highlights: [
+      { title: '成组锁消除跨任务半帧撕裂', detail: 'MotionTask(1 ms) 与 LogicTask(2 ms) 共用 bPLT1AxisStateLock，保证三轴使能、就绪、位置与故障来自同一帧快照。' },
+      { title: '锁竞争安全降级不阻塞停机', detail: 'Logic 取锁失败时只将本地快照 bCommandReceiverReady 置 FALSE，拦住依赖就绪的手动动作，停止、去使能与执行许可仍正常刷新。' },
+      { title: 'Com 状态与交接状态分层合成', detail: '度科泵 bBusy 取自 fbPump.bBusy OR (nActiveStep <> 0)；Logic 额外叠合 bSetStart 与超时状态，忙或超时当拍清 bReady 与 bDone。' },
+      { title: '单一写入者面向 HMI 只读区', detail: 'OutputMapping 仅复制已有结果，不修改命令或计算许可；上位机通过 ADS 读取 GVL_HMI.State，请求另走独立命令区。' },
+    ],
+    referenceTitle: '当前状态发布通道与同步机制对照',
+    referenceRows: [
+      { item: 'GVL_HMI.State.PLT1_State', spec: 'PLT_State · OutputMapping', behavior: '含 eMode、bOffline/bOnline、bManualLicensing、bAtHome、bHomeConfirmed、stPump' },
+      { item: 'GVL_HMI.State.aDuKePumpState[1..3]', spec: 'DosingPumpState · OutputMapping', behavior: 'Com 驱动状态与 Logic 交接状态（bSetStart / bSetStartTimeout）合并快照' },
+      { item: 'GVL_Task.stPLT1*AxisState', spec: 'AxisState · POU1ms_Motion', behavior: '受 bPLT1AxisStateLock 成组保护；目前未映射进 GVL_HMI.State.PLT1_State' },
+      { item: 'GVL_Task.stPLT1PumpState', spec: 'PumpState · POU2ms_Logic', behavior: '保留 PLC 内部阴极泵读取入口，与 PLT1_State.stPump 同步刷新' },
+    ],
+    boundaries: [
+      { label: '三轴状态位置', detail: '当前 GVL_HMI.State.PLT1_State 不含三轴状态字段，在线观察三轴反馈请查看 GVL_Task.stPLT1*AxisState。' },
+      { label: 'ready ≠ 设备已使能', detail: 'bCommandReceiverReady 仅表示功能块已周期执行，不能代替伺服使能、接线通断或泵初始化判断。' },
+      { label: '历史通信值保持', detail: '磐石泵 udiCommRpm 在读失败时仍可能保留上次成功值，需结合本笔 bDone 与 uCommErrorID 判定。' },
+    ],
+    sourceLinks: [
+      { fileId: 'OutputMapping', sectionId: 'implementation', label: 'OutputMapping 主体' },
+      { fileId: 'OutputMapping', sectionId: 'action-act_publishpumpstate', label: 'ACT_PublishPumpState' },
+      { fileId: 'POU1ms_Motion', sectionId: 'action-act_publishaxisstate', label: '三轴快照发布' },
+      { fileId: 'POU2ms_Logic', sectionId: 'implementation', label: '三轴快照读取' },
+      { fileId: 'FB_DuKeChannel', sectionId: 'implementation', label: '度科泵状态回写' },
+      { fileId: 'HMI_State', sectionId: 'declaration', label: 'HMI_State 结构' },
+      { fileId: 'PLT_State', sectionId: 'declaration', label: 'PLT_State 结构' },
+      { fileId: 'GVL_Task', sectionId: 'declaration', label: 'GVL_Task 声明' },
     ],
   },
 ]
