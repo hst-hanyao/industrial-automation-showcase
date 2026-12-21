@@ -12,7 +12,7 @@ const motionSections = getCapability('motion').sections.map(item => ({ ...item, 
 const capability = {
   ...hmi,
   title: '上位机与运动控制',
-  lead: '从 WPF 界面追到 ADS 写入和状态回读，或直接查看多轴插补、停止和诊断。',
+  lead: '从 WPF 界面追踪 ADS 写入与回读，再看多轴插补、停止和诊断。ProcessEquipmentHmi 使用 GVL_ADS，PLC 页的 PlcDemo 使用 GVL_HMI。两套示例的点位未做对应。',
   sections: [...hmi.sections, ...motionSections],
 }
 const chapters = [

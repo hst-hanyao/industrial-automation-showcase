@@ -72,7 +72,7 @@ function countFor(which: Side) {
 function updateSummary() {
   const count = countFor('left') + countFor('right')
   element('#changed-count').textContent = String(count).padStart(2, '0')
-  element('#pose-state').textContent = count === 0 ? '图片零位' : '自定义姿态'
+  element('#pose-state').textContent = count === 0 ? '模型零位' : '自定义姿态'
   element('#left-count').textContent = `${countFor('left')} / 8`
   element('#right-count').textContent = `${countFor('right')} / 8`
   for (const which of ['left', 'right'] as const) {
@@ -337,7 +337,7 @@ function sampleFilm(time: number) {
   setWholePose(next)
   const caption = element('#film-caption')
   caption.hidden = false
-  caption.textContent = time < 3 ? '图片姿态，十六轴零位。' : time < 11 ? '左侧八轴，各自设定，逐级带动。' : time < 23 ? '右侧独立设定，姿态分别保留。' : '全部归零，回到参考图姿态。'
+  caption.textContent = time < 3 ? '初始姿态，十六轴零位。' : time < 11 ? '左侧八轴，各自设定，逐级带动。' : time < 23 ? '右侧独立设定，姿态分别保留。' : '全部归零，回到模型初始姿态。'
 }
 
 try {
@@ -415,12 +415,12 @@ document.querySelectorAll<HTMLButtonElement>('[data-side]').forEach((button) => 
 })
 element('#reset-side').addEventListener('click', () => {
   setWholePose({ ...pose, [side]: zeroPose()[side] })
-  notify(`${sideNames[side]}八轴已回到图片零位，另一侧姿态保留。`)
+  notify(`${sideNames[side]}八轴已回到模型零位，另一侧姿态保留。`)
 })
 element('#reset-all').addEventListener('click', () => {
   selectionVisible = false
   setWholePose(zeroPose())
-  notify('左右十六轴已回到图片零位。')
+  notify('左右十六轴已回到模型零位。')
 })
 document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((button) => {
   button.addEventListener('click', () => {

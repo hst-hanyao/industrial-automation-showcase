@@ -194,7 +194,7 @@ export const plcControlDevices: readonly PlcControlDeviceDoc[] = [
       { step: '05', label: 'ACT_DriveConverter', detail: '收尾读取高字在前的 32 位转速并独立输出通信诊断 uCommErrorID。', fileId: 'FB_MagPump' },
     ],
     highlights: [
-      { title: '硬线故障断线安全型', detail: 'bFaultInputNC 为常闭输入（TRUE 正常，FALSE 故障或断线），未接线或断开当拍拉低 bRunEnableOut 并报 16#E1100010，不阻塞串口诊断。' },
+      { title: '常闭硬线故障检测', detail: 'bFaultInputNC 为常闭输入（TRUE 正常，FALSE 故障或断线），未接线或断开当拍拉低 bRunEnableOut 并报 16#E1100010，不阻塞串口诊断。' },
       { title: '100 ms 交接超时与锁内撤回', detail: '取锁与等待 Com 受理共用 100 ms。停止或撤许可时，Logic 在锁内撤回尚未被 Com 取走的写请求；已受理事务继续收尾。' },
       { title: '8 路串口互不阻塞', detail: 'FB_ModbusTcpRtuConverter 为 8 个物理串口各实例化独立 FB_ModbusChannel，单次底层超时 1 s，8001/8002/8003 直接结束，通信错与 8004 最多再试 2 次。' },
       { title: '流量百分比放大与边界防护', detail: '0.0~100.0% 范围检查（含 NaN 防护），合法值乘 10 后按占位寄存器常量、高字在前写入两个保持寄存器。' },
@@ -288,13 +288,13 @@ export const plcControlDevices: readonly PlcControlDeviceDoc[] = [
     summary: '为后续腔室气路扩展准备的四类标准化阀门功能块。全部采用只读上升沿请求输入（不在 FB 内清零），区分命令许可 bCommandPermit 与持续执行许可，确保方向线圈互斥且反馈冲突优先报告。',
     callChain: [
       { step: '01', label: '命令沿采样', detail: 'R_TRIG 采集 bOpenRequest / bCloseRequest 上升沿，双请求同扫报 ErrorID=1。' },
-      { step: '02', label: '执行许可持续校验', detail: '通电方向执行许可撤销立即断开对应线圈，恢复后不自动重新通电。' },
+      { step: '02', label: '执行许可持续校验', detail: '执行许可撤销时清除对应线圈的输出命令，恢复后不自动重新通电。' },
       { step: '03', label: '命令许可拦截', detail: 'bCommandPermit 为 FALSE 时仅拒收新请求沿，不断开当前已通电线圈。' },
       { step: '04', label: '状态码与冲突判定', detail: '双反馈同时为 TRUE 时优先报 ErrorID=4 与 byState=90（未知/冲突）。', fileId: 'FB_ValveDoubleBothFeedback' },
     ],
     highlights: [
       { title: '单/双线圈与反馈矩阵齐全', detail: '按硬件配置分别提供单无反馈、单开反馈、双单开反馈、双双反馈四个独立 FB，避免大量无效引脚与配置分支。' },
-      { title: '双线圈硬件级软件互斥', detail: '切换方向前显式撤销另一方向线圈，杜绝双电磁阀同时得电冲突。' },
+      { title: '双线圈输出命令互斥', detail: '软件切换方向前先撤销另一侧线圈命令，避免同时发出两个方向的输出指令。硬件互锁和实际得电状态需独立核验。' },
       { title: '统一状态字 byState', detail: '10=工作位、20=初始位、30=开启中、40=关闭中、90=未知或反馈冲突，便于上位机与 Alarm 层一致解析。' },
       { title: '统一诊断 ErrorID 编码', detail: '0 正常、1 请求冲突、2 工作向无执行许可、3 初始向无执行许可、4 双反馈冲突（优先）、5 无命令许可。' },
     ],
@@ -439,7 +439,7 @@ export const plcModuleLayers: readonly PlcModuleLayerDoc[] = [
       { item: 'Error A（0..63）', spec: '软预警 · 不触发 Auto', behavior: '[0] 流量软上下限 / [1] 压力软上下限 / [2] 温度软上下限' },
       { item: 'Error B（0..63）', spec: '一般告警 · 不触发 Auto', behavior: '[0] 流量超工艺带 / [1] 泵通信错误或 SetStart 超时' },
       { item: 'Error C（0..63）', spec: '工艺故障 · 触发 Auto 900', behavior: '[0] 泵硬线故障 / [1..3] 三轴 bError / [4] 压力硬上下限' },
-      { item: 'Error D（0..63）', spec: '安全严重 · 触发 Auto 900', behavior: '[0] 急停断开 / [1] 盖板未关 / [2..5] 四项执行许可丢失' },
+      { item: 'Error D（0..63）', spec: '严重报警 · 工艺步转 900', behavior: '[0] 急停断开 / [1] 盖板未关 / [2..5] 四项执行许可丢失' },
     ],
     boundaries: [
       { label: '通道 0 不误报', detail: '所有来自 Chamber_Input 的检测均先判断 *Valid，避免未启用通道 0 引发虚假越限报警。' },
@@ -517,7 +517,7 @@ export const plcModuleLayers: readonly PlcModuleLayerDoc[] = [
       { step: '05', label: '获准设备复位清记录', detail: '仅在执行许可恢复且同扫无 Stop/Disable 冲突（或单腔报警复位）时清除。', fileId: 'FB_Chamber_Alarm' },
     ],
     highlights: [
-      { title: '命令许可与执行许可分离', detail: '命令许可仅在受理新动作时检查，不影响自动流程或已启动动作；执行许可贯穿动作全过程，撤销立即停机/断使能且恢复不续跑。' },
+      { title: '命令许可与执行许可分离', detail: '命令许可仅在受理新动作时检查，不影响自动流程或已启动动作；执行许可贯穿动作全过程。许可撤销时发出停机或撤使能指令，恢复后不自动续跑。停稳要检查反馈，安全功能由独立安全系统承担。' },
       { title: '按操作员动作逐项命名', detail: '40 项 BOOL 许可一一对应界面动作（如 bManualLiftAxisMoveAbsolutePermit、bManualPumpResetPermit），方便扩展固定工位按钮。' },
       { title: '工艺循环泵禁止带载复位', detail: 'bManualPumpResetPermit 要求手动许可有效且上一扫 bRunEnableOut 与 bResetOut 均为 FALSE；运行中按复位直接拒收。' },
       { title: '记录故障不反锁 Interlock', detail: 'fbError 只作事件记录，不反向封锁许可；腔室原位确认 bReset 不清 fbError，避免混淆“原位确认”与“故障复位”。' },
@@ -573,8 +573,8 @@ export const plcModuleLayers: readonly PlcModuleLayerDoc[] = [
       { item: '10（示例绝对定位）', spec: 'lrVelocity:=10; lrAbsPosition:=50', behavior: '等新快照中轴空闲且请求位空闲，写参数并置 bMoveAbsolute' },
       { item: '20（等待受理）', spec: '请求位清零且 Busy 有效', behavior: '看到本次 Busy 后进入 25，受理超时转 800' },
       { item: '25 / 30（核对结果）', spec: 'Busy 结束后检查 Done', behavior: '成功到 30 并回 0，未完成转 800' },
-      { item: '800 / 810（停止流程）', spec: '停止、超时或定位未完成', behavior: '向三轴和泵发停止，轴请求位清零且三轴静止后回 0' },
-      { item: '900 / 910（异常流程）', spec: '仅 Error C / D 触发', behavior: '下发三轴/泵 bStop:=TRUE，停稳且 C/D 均清除后回 0' },
+      { item: '800 / 810（停止流程）', spec: '停止、超时或定位未完成', behavior: '向三轴和泵发出停止请求。三轴请求已消费且三轴静止后回 0，不检查泵停机反馈' },
+      { item: '900 / 910（异常流程）', spec: '仅 Error C / D 触发', behavior: '向三轴和泵发出停止请求。三轴请求已消费、三轴静止且 C/D 均清除后回 0，不检查泵停机反馈' },
     ],
     boundaries: [
       { label: '非自动态不碰交接区', detail: 'bAutoActive=FALSE 时立即复位内部边沿并 RETURN，绝不与 Manual 模式争抢 AxisCommand。' },
@@ -661,7 +661,7 @@ export const plcModuleLayers: readonly PlcModuleLayerDoc[] = [
     referenceRows: [
       { item: 'InputDI / InputAI', spec: 'ARRAY[0..16] OF BOOL / WORD', behavior: '0 号强制 FALSE / 0；1..16 为有效物理通道，AI 带斜率/偏移标定' },
       { item: 'OutputDO / OutputAO', spec: 'ARRAY[0..16] OF BOOL / WORD', behavior: '每扫先清零。AO 按斜率和偏移换算，限幅到 0～65535' },
-      { item: '*_ChannelNumber', spec: 'ARRAY[1..16] OF INT', behavior: '每逻辑点绑定实际通道号；0 表示不启用，坏点可热改备用号' },
+      { item: '*_ChannelNumber', spec: 'ARRAY[1..16] OF INT', behavior: '每逻辑点绑定实际通道号；0 表示不启用，改用备用通道需核对接线与映射并重新验证' },
       { item: 'Chamber_Input / Output', spec: 'stCH1Input / stCH1Output', behavior: 'DI 1～4 为原位、急停回路、盖板和泵故障常闭反馈。AI 1～3 为流量、压力、温度' },
     ],
     boundaries: [

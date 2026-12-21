@@ -5,7 +5,7 @@ const chains = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [0, 9, 10, 11, 12], [0, 13, 14
 export function HandSkeleton({ points, label }: { points: typeof examples[number]['points']; label: string }) {
   return <svg viewBox="0 0 352 384" role="img" aria-label={label}>
     <g fill="none" stroke="#5df6ff" strokeWidth="3" strokeLinejoin="round">
-      {chains.map(chain => <polyline key={chain[1]} points={chain.map(i => points[i]!.join(',')).join(' ')} />)}
+      {chains.map(chain => <polyline key={chain.join('-')} points={chain.map(i => points[i]!.join(',')).join(' ')} />)}
     </g>
     {points.map(([x, y], i) => {
       const tip = i > 0 && i % 4 === 0

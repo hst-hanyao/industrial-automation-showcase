@@ -67,15 +67,15 @@ export default function CasesPage() {
             现场工程与问题排查
           </h1>
           <p className="detail-hero__lead" data-detail-intro>
-            围绕晶圆电镀设备与自动化产线常见问题，说明伺服干扰、TwinCAT 跨任务数据交互，以及 RS-485 单线悬空与广播配址风险；具体方案和验证范围以各案例说明为准。
+            从伺服干扰和 RS-485 串址两次现场排查，了解如何对照波形与接线。另用 TwinCAT 设计示例讲解请求握手和数据一致性。
           </p>
           <div className="tag-row" data-detail-intro>
             <span>电磁兼容 / 伺服干扰</span>
-            <span>双电源物理隔离</span>
+            <span>分路供电</span>
             <span>TwinCAT 跨任务</span>
             <span>版本序列号握手</span>
-            <span>RS-485 差分压差</span>
-            <span>现场排错闭环</span>
+            <span>RS-485 配址</span>
+            <span>现场复测</span>
           </div>
         </div>
 
@@ -86,7 +86,7 @@ export default function CasesPage() {
         <div className="evidence-legend" data-detail-intro>
           <div>
             <span>01</span>
-            <b>故障现场与异常现象</b>
+            <b>现场现象与设计示例</b>
             <small>复现条件与异常记录</small>
           </div>
           <div>
@@ -96,19 +96,19 @@ export default function CasesPage() {
           </div>
           <div>
             <span>03</span>
-            <b>硬件重构与代码协议闭环</b>
-            <small>物理隔离与防呆设计</small>
+            <b>改进措施与核查</b>
+            <small>单机隔离与请求应答</small>
           </div>
         </div>
       </section>
 
       <section className="cases-methods" aria-labelledby="cases-methods-title">
         <div className="cases-methods__header" data-motion-reveal>
-          <p className="eyebrow">现场排查方法论 · 防呆体系</p>
-          <h2 id="cases-methods-title">现场排查工程准则与防呆闭环体系</h2>
+          <p className="eyebrow">工程实践 · 现场排查</p>
+          <h2 id="cases-methods-title">现场排查清单</h2>
           <p>
-            工业现场疑难问题往往跨越电气硬件、物理电磁环境与实时软件并发三大领域。
-            将现场排障经验沉淀为系统性工程守则，实现源头防呆与标准化交付。
+            从供电、屏蔽、任务时序和总线连接四个方面核对现场条件。
+            复测时保留设备型号、采样条件和观察记录。
           </p>
         </div>
 

@@ -28,9 +28,9 @@ export const stations = [
   {
     id: 'vision', name: '机器视觉', category: '视觉检测', color: '#87ffe1',
     title: '如何看清晶圆边缘的偏差？',
-    summary: '从灰度化起步，经双圆 ROI 环带裁剪、双阈值分割与 Huber 稳健双圆拟合，输出去边宽度（31.05 px）与公差判定；也支持 HALCON 离线 ROI 示教。',
+    summary: '用 AI 合成晶圆图演示 OpenCvSharp 离线检测。双阈值分割后拟合内外圆，样本记录的去边宽度为 31.05 px。还可查看 HALCON 的 ROI 示教。',
     views: [
-      { label: '晶圆去边实跑', file: 'opencv-wafer-inspection.webp' },
+      { label: '合成样本检测', file: 'opencv-wafer-inspection.webp' },
       { label: '视觉工作台', file: 'vision-workbench.png' },
       { label: '离线 ROI 示教', file: 'halcon-offline-roi.png' },
     ],

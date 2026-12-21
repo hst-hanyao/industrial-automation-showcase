@@ -49,7 +49,7 @@ const entries: SearchHit[] = [
   { title: 'TwinCAT PLC 脱敏示例源码浏览', to: '/plc?section=plc-source-browser', group: 'PLC', keywords: 'ST 源码 PlcDemo POU1ms_Motion POU2ms_Logic POU1ms_Com GVL_Task GVL_HMI' },
   { title: 'PackML 状态机', to: '/plc?view=packml', group: 'PLC', keywords: '设备状态' },
   { title: 'TwinCAT 多任务控制案例复盘', to: '/plc/case', group: 'PLC', keywords: '任务周期' },
-  { title: '晶圆去边 15 步检测过程（OpenCvSharp）', to: '/vision?section=wafer-edge', group: '机器视觉', keywords: '晶圆 去边 EBR 15步 灰度化 高斯滤波 双圆ROI 环带掩膜 阈值分割 闭运算 轮廓提取 双圆拟合 Huber 31.05 PASS' },
+  { title: '晶圆去边 15 张讲解图（OpenCvSharp）', to: '/vision?section=wafer-edge', group: '机器视觉', keywords: '晶圆 去边 EBR 15张 合成样本 灰度化 高斯滤波 双圆ROI 环带掩膜 阈值分割 闭运算 轮廓提取 双圆拟合 Huber 31.05 PASS' },
   { title: 'OpenCvSharp 76 项原子算子工作台', to: '/vision?engine=opencv', group: '机器视觉', keywords: 'OpenCvSharp 4.13 76 原子算子 海康 相机 流程设置 标定 配方' },
   { title: 'HALCON 24.11 离线工作台与 282 项算子目录', to: '/vision?engine=halcon', group: '机器视觉', keywords: 'HALCON 24.11.1 Steady 249 33 282 离线工作台 离线ROI 示教 114/114 配方引擎' },
 ]

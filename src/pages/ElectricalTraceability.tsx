@@ -84,7 +84,7 @@ const gallery = [
   {
     image: 'remote-io.png',
     title: '现场 I/O 接线',
-    description: '在同一图页内关联模块端口和现场接线，再沿跨页引用追踪信号。',
+    description: '对照模块端口与现场引线。跨页追踪需结合完整图纸中的引用标识。',
     alt: '现场 I/O 模块的端口和外部信号引线。',
   },
   {

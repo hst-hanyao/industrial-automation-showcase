@@ -61,10 +61,10 @@
       stages.push({ id, title, detail, start: clock, end: clock + duration, duration, startState, endState: copy(planState) });
       clock += duration;
     }
-    function front(id, title, target, detail = '前端蓝色干片叉沿真实横向导轨与关节运动。', extra = {}) {
+    function front(id, title, target, detail = '前端蓝色干片叉沿横向导轨与关节运动。', extra = {}) {
       add(id, title, detail, 1.4, { frontTip: target, ...extra });
     }
-    function rear(id, title, target, detail = '中央机械手沿两排工位之间的真实纵向导轨移动。', extra = {}) {
+    function rear(id, title, target, detail = '中央机械手沿两排工位之间的纵向导轨移动。', extra = {}) {
       add(id, title, detail, 1.5, { rearTip: target, rearRailZ: clamp(target[2], -1.92, 0.98), ...extra });
     }
     function transfer(id, title, owner, offset = [0, 0, 0]) {
@@ -73,13 +73,13 @@
     const foupNear = id => plus(point(id), [0, 0, -0.42]);
     const elevated = p => [p[0], safeY, p[2]];
 
-    add('ready', '原位与干湿末端确认', '同一台整机：前端横向干片机械手；中央纵向双末端，蓝色 B 为干片、琥珀色 A 为湿片。唯一晶圆在 FOUP 1。', 1);
+    add('ready', '原位与干湿末端确认', '同一台整机：前端横向干片机械手；中央纵向双末端，蓝色 B 为干片、琥珀色 A 为湿片。本例从 FOUP 1 取片，完成后送入 FOUP 3，演示跨盒收片。', 1);
     front('front-load-approach', '空叉对准 FOUP 1 槽位', foupNear('foup1'));
     front('front-load-insert', '空叉水平伸入 FOUP 1', point('foup1'), '保持当前槽位高度，空叉从 FOUP 开口水平伸入，晶圆仍由槽位支撑。');
     transfer('front-load-take', '前端干片叉承接晶圆', 'front');
     front('front-load-retract', '同高度退出 FOUP 开口', foupNear('foup1'), '先沿槽位水平退出，晶圆完全离开 FOUP 后才允许抬升。');
     front('front-load-lift', '离盒后抬升至转运高度', elevated(foupNear('foup1')));
-    front('front-load-to-align', '送至真实定向工位上方', elevated(point('align')));
+    front('front-load-to-align', '送至定向工位上方', elevated(point('align')));
     front('front-load-lower-align', '落到定向工位支撑面', point('align'));
     transfer('front-load-place-align', '定向台接收干片', 'align');
     front('front-load-clear-align', '空叉退出定向工位', plus(point('align'), [0.36, 0, 0]));
@@ -88,7 +88,7 @@
     front('front-handoff-insert-align', '重新伸入定向台取片', point('align'));
     transfer('front-handoff-take-align', '前端叉重新持有干片', 'front');
     front('front-handoff-lift-align', '抬离定向支撑面', elevated(point('align')));
-    front('front-handoff-position', '前端送到两臂可达交接区', bridge, '交接区位于前端横轨与中央纵轨之间；晶圆始终由前端真实叉承托，并非新增悬空工位。');
+    front('front-handoff-position', '前端送到两臂可达交接区', bridge, '交接区位于前端横轨与中央纵轨之间；晶圆始终由前端干片叉承托，并非新增悬空工位。');
     rear('front-handoff-rear-approach', '后端蓝色 B 叉低位接近', plus(bridge, [0.05, -0.035, 0.04]), 'B 干片叉反向接近，X 偏置 50 mm、Z 偏置 40 mm，让现有叉的长指和根部横梁互相错开。', { rearArm: 'b', rearYaw: Math.PI });
     rear('front-handoff-rear-contact', '后端 B 叉升到同一支撑面', plus(bridge, [0.05, 0, 0.04]));
     transfer('front-handoff-transfer', '前端向后端 B 叉交接', 'rear-b', incomingOffset);
@@ -100,28 +100,28 @@
     rear('rear-load-lower-apt', '将干片放到 APT 支撑面', minus(point('prewet'), incomingOffset));
     transfer('rear-load-place-apt', 'APT 工位接收干片', 'prewet');
     rear('rear-load-empty-retract', 'B 空叉退出 APT', [-0.14, point('prewet')[1], 1.02]);
-    add('prewet', 'APT 预处理与预湿', '晶圆由真实 APT 工位支撑；预湿完成时标记为湿片，之后只允许琥珀色 A 湿片叉接触。', 3, { condition: 'wet' });
+    add('prewet', 'APT 预处理与预湿', '晶圆由 APT 工位支撑；预湿完成时标记为湿片，之后只允许琥珀色 A 湿片叉接触。', 3, { condition: 'wet' });
 
-    rear('rear-wet-apt-plt-select', '切换琥珀色 A 湿片叉', [-0.14, point('prewet')[1], 0.98], 'B 干片叉退出；A 湿片叉进入 APT 出片路径。', { rearArm: 'a', rearYaw: 0 });
+    rear('rear-wet-apt-plt-select', '切换琥珀色 A 湿片叉', [-0.14, point('prewet')[1], 0.98], 'B 干片叉退出，A 湿片叉接片。APT 示意器件面朝上，PLT 装夹示意待镀面朝下，本段省略朝向转换。', { rearArm: 'a', rearYaw: 0 });
     rear('rear-wet-apt-plt-insert', 'A 湿片叉伸入 APT', point('prewet'));
     transfer('rear-wet-apt-plt-take', 'A 叉接收预湿晶圆', 'rear-a');
     rear('rear-wet-apt-plt-lift', '湿片抬离 APT', elevated(point('prewet')));
     rear('rear-wet-apt-plt-retract', '湿片收至中央通道', [-0.14, safeY, 0.98]);
-    rear('rear-wet-apt-plt-travel', '沿纵轨到左排 L3', [-0.14, safeY, point('L3')[2]], '使用整机总览左排第三只真实电镀杯 L3，不替换成横排工位。');
+    rear('rear-wet-apt-plt-travel', '沿纵轨到左排 L3', [-0.14, safeY, point('L3')[2]], '将湿片送往左排第三只电镀杯 L3。');
     rear('rear-wet-apt-plt-extend', 'A 叉进入 L3 抬头下方', elevated(point('L3')));
     rear('rear-wet-apt-plt-lower', '湿片落到 L3 工位', point('L3'));
     transfer('rear-wet-apt-plt-place', 'L3 电镀工位接收湿片', 'L3');
     rear('rear-wet-apt-plt-clear', 'A 空叉退出夹持区域', [-0.14, point('L3')[1], point('L3')[2]]);
-    add('plate', 'L3 夹持与铜电镀', '实际 L3 夹持头下移，晶圆保持湿片并由 L3 工位支撑；完整杯内工序可在 PLT 教学中逐步观察。', 3, { headY: 1.295 });
+    add('plate', 'L3 夹持与铜电镀', 'L3 夹持头下移，晶圆保持湿片并由 L3 工位支撑；完整杯内工序可在 PLT 教学中逐步观察。', 3, { headY: 1.295 });
 
-    add('rear-wet-plt-srd-open', 'L3 夹持头抬起', '释放实际 L3 工位夹持头，保持晶圆仍由 L3 支撑。', 1.2, { headY: 1.42 });
+    add('rear-wet-plt-srd-open', 'L3 夹持头抬起', '抬起 L3 工位夹持头，保持晶圆仍由 L3 支撑。', 1.2, { headY: 1.42 });
     rear('rear-wet-plt-srd-insert', 'A 湿片叉伸入 L3', point('L3'));
     transfer('rear-wet-plt-srd-take', 'A 叉承接镀后湿片', 'rear-a');
     rear('rear-wet-plt-srd-lift', '抬起镀后晶圆', elevated(point('L3')));
     rear('rear-wet-plt-srd-retract', '收回左侧中央通道', [-0.14, safeY, point('L3')[2]]);
-    rear('rear-wet-plt-srd-pivot', '在中央通道转向右侧', [0.14, safeY, point('L3')[2] + 0.2], '沿可达弧侧绕开零半径奇点，不改变真实臂长。', { rearRailZ: point('L3')[2] });
+    rear('rear-wet-plt-srd-pivot', '在中央通道转向右侧', [0.14, safeY, point('L3')[2] + 0.2], '沿可达弧侧绕开零半径奇点，不改变模型臂长。', { rearRailZ: point('L3')[2] });
     rear('rear-wet-plt-srd-travel', '沿纵轨返回右前 SRD', [0.14, safeY, point('rinse')[2]]);
-    rear('rear-wet-plt-srd-extend', 'A 叉送入真实 SRD 上方', elevated(point('rinse')));
+    rear('rear-wet-plt-srd-extend', 'A 叉送入 SRD 上方', elevated(point('rinse')));
     rear('rear-wet-plt-srd-lower', '湿片落到 SRD 承托', point('rinse'));
     transfer('rear-wet-plt-srd-place', 'SRD 工位接收湿片', 'rinse');
     rear('rear-wet-plt-srd-clear', 'A 空叉退出 SRD', [0.14, point('rinse')[1], point('rinse')[2]]);

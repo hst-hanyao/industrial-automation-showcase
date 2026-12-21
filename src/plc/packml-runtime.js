@@ -4,9 +4,9 @@ const states = [
   ['03','Starting','启动中','Acting','启动序列（上电、自检、预热）','Start-up sequence in progress'],
   ['04','Idle','空闲 / 待机','Wait','空闲待机，就绪，等待 Start','Ready and waiting for Start'],
   ['05','Suspended','已挂起','Wait','已挂起，等待 Unsuspend','Paused by external condition'],
-  ['06','Execute','执行 / 生产','Execute','执行主工艺，唯一生产状态','Main production state'],
+  ['06','Execute','执行 / 生产','Execute','执行主工艺，按工艺条件判定完成','Main production state'],
   ['07','Stopping','停止中','Acting','受控有序停机','Controlled deceleration to Stopped'],
-  ['08','Aborting','中止中','Acting','紧急中止，最快安全速度停机','Emergency abort sequence'],
+  ['08','Aborting','中止中','Acting','执行中止序列，等待中止完成','Run abort sequence'],
   ['09','Aborted','已中止','Wait','已中止，需人工确认并 Clear','Fault state, requires Clear'],
   ['10','Holding','保持中','Acting','转入保持（减速、到保持位）','Transitioning to Held'],
   ['11','Held','已保持 / 暂停','Wait','已保持，等待 Unhold','Paused by operator, awaiting Unhold'],
@@ -19,16 +19,16 @@ const states = [
 ]
 const commands = [
   ['Reset','复位','Stopped / Complete → Resetting','从停止或完成态复位，经 Resetting 回到 Idle'],
-  ['Start','启动','Idle → Starting','上升沿触发，进入启动序列'],
-  ['Stop','停止','任意运行态 → Stopping','受控、有序停机，最终进入 Stopped'],
+  ['Start','启动','Idle → Starting','满足启动条件后进入启动序列'],
+  ['Stop','停止','运行区 → Stopping','受控、有序停机，最终进入 Stopped'],
   ['Hold','保持','Execute → Holding','操作员或设备内部原因暂停，保持工艺位置'],
   ['Unhold','解除保持','Held → Unholding','恢复生产，回到 Execute'],
   ['Suspend','挂起','Execute → Suspending','外部条件（上游缺料 / 下游堵塞）导致挂起'],
   ['Unsuspend','解除挂起','Suspended → Unsuspending','外部条件恢复，自动或手动回到 Execute'],
-  ['Abort','中止','任意状态 → Aborting','紧急中止，最高优先级，以最快安全速度停机'],
+  ['Abort','中止','允许中止的状态 → Aborting','例如 Execute 或 Stopping 收到 Abort，急停由安全系统处理'],
   ['Clear','清除','Aborted → Clearing','确认并清除故障，最终回到 Stopped'],
-  ['Complete','完成','Execute → Completing','批次 / 周期结束，进入收尾动作'],
-  ['StateComplete (SC)','状态完成','动作状态 → 下一等待状态','动作执行完毕后自动转移（非外部命令）']
+  ['Complete','完成','Execute → Completing','本图用 SC 表示生产完成条件满足，进入收尾动作'],
+  ['StateComplete (SC)','状态完成','当前状态 → 图示后继状态','满足完成条件后转移，如 Starting → Execute']
 ]
 
 const figures = {
@@ -37,8 +37,8 @@ const figures = {
     file: 'PackML状态机流转图_中英双语',
   },
   table: {
-    title: '状态与命令对照表 / State & Command Table',
-    file: 'PackML状态与命令对照表_中英双语',
+    title: '状态与转换对照表 / States and Transitions',
+    file: 'PackML状态与转换对照表_中英双语',
   },
 }
 
@@ -132,12 +132,12 @@ export function mountPackml(root) {
     commandTable.tBodies[0].innerHTML = commandRows.map(([name, label, transition, description]) =>
       `<tr><td><b>${escapeHtml(name)}</b></td><td>${escapeHtml(label)}</td><td class="trans">${escapeHtml(transition)}</td>
       <td>${escapeHtml(description)}</td></tr>`,
-    ).join('') || '<tr class="emptyrow"><td colspan="4">无匹配命令 / No matching command</td></tr>'
+    ).join('') || '<tr class="emptyrow"><td colspan="4">无匹配转换 / No matching transition</td></tr>'
     byId('cStates').textContent = `（${stateRows.length} / ${states.length}）`
     byId('cCmds').textContent = `（${commandRows.length} / ${commands.length}）`
     byId('qrCount').textContent = terms.length
-      ? `筛选「${terms.join(' ')}」：命中 ${stateRows.length} 个状态、${commandRows.length} 个命令（合计 ${stateRows.length + commandRows.length} / ${states.length + commands.length} 条）`
-      : `共 ${states.length} 个标准状态、${commands.length} 个控制命令，内容可选中、复制与搜索。`
+      ? `筛选「${terms.join(' ')}」：命中 ${stateRows.length} 个状态、${commandRows.length} 条转换（合计 ${stateRows.length + commandRows.length} / ${states.length + commands.length} 条）`
+      : `共 ${states.length} 个标准状态、${commands.length} 条转换说明，内容可选中、复制与搜索。`
     if (terms.length) stateDetails.open = commandDetails.open = true
     syncToggle()
   }

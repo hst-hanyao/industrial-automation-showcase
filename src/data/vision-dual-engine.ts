@@ -50,7 +50,7 @@ export const visionEngines: readonly VisionEngine[] = [
     badge: 'OPENCVSHARP 4.13 / WPF',
     version: '.NET Framework 4.8 · OpenCvSharp4 4.13.0 · Microsoft.Data.Sqlite 10.0.11',
     tagline: '76 项原子算子库 · 纯算法内核解耦 · 海康威视 MVS SDK 原生直驱',
-    summary: '面向晶圆边缘检测和工业测量。相机采集 Bayer12 原始图像，算法可脱离 WPF 界面和数据库独立测试。',
+    summary: '面向晶圆边缘检测和工业测量。采集接口支持请求 Bayer12 原始帧，算法可脱离 WPF 界面和数据库独立测试。',
     panels: [
       '相机采集',
       '视觉调试',
@@ -116,7 +116,7 @@ export const visionEngines: readonly VisionEngine[] = [
       },
       {
         title: '全局畸变矫正与 SQLite 配方管道',
-        desc: '在配方执行前统一由 GlobalCalibrationPreprocessor 调用 Cv2.Undistort，使算法免除畸变失真；配方通过 SQLite 事务持久化，输出由冻结 BitmapSource 异步呈现。',
+        desc: '在配方执行前统一由 GlobalCalibrationPreprocessor 调用 Cv2.Undistort，按标定参数校正畸变，残余误差需用样件验证；配方通过 SQLite 事务持久化，输出由冻结 BitmapSource 异步呈现。',
         tags: ['Cv2.Undistort', 'SQLite 事务持久化', 'UI 冻结渲染'],
       },
     ],
@@ -125,7 +125,7 @@ export const visionEngines: readonly VisionEngine[] = [
       { category: '边缘与亚像素拟合', count: '16 算子', examples: ['Canny 边缘', 'Sobel 梯度', '亚像素寻峰核'] },
       { category: '几何变换与极坐标', count: '14 算子', examples: ['极坐标展开', '透视变换', '仿射配准'] },
       { category: '特征提取与距离统计', count: '19 算子', examples: ['带符号法向求交', '轮廓曲率', '离散点滤波'] },
-      { category: '专用组合原子算子', count: '9 组合', examples: ['circle_roi', 'polar_resample', 'fit_circle'] },
+      { category: '专用组合原子算子', count: '9 组合', examples: ['circle_roi', 'polar_profile_resample', 'fit_circle'] },
     ],
     verifications: [
       { title: '算法独立性', metric: '独立内核', desc: '算法内核零依赖 WPF UI 与数据库，支持独立单元测试。' },
@@ -216,7 +216,7 @@ export const visionEngines: readonly VisionEngine[] = [
       { category: '分割', count: '16 算子', examples: ['threshold', 'dyn_threshold'] },
       { category: '区域与形态学', count: '62 算子', examples: ['connection', 'select_shape'] },
       { category: 'XLD、边缘与轮廓', count: '54 算子', examples: ['edges_sub_pix', 'fit_circle_contour_xld'] },
-      { category: '变换与二维几何', count: '39 算子', examples: ['affine_trans'] },
+      { category: '变换与二维几何', count: '39 算子', examples: ['affine_trans_image'] },
       { category: '内置工程组合方法', count: '33 组合', examples: ['单圆测量'] },
     ],
     verifications: [

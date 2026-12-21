@@ -17,6 +17,7 @@ import '../styles/plc-page.css'
 
 const PlcPackmlPanel = lazy(() => import('./PlcPackmlPanel'))
 const PlcControlWorkbench = lazy(() => import('../components/plc/PlcControlWorkbench'))
+const taskCount = plcSourceManifest.files.filter(file => file.ext === '.TcTTO').length
 const views = [
   { id: 'architecture', label: '架构总览' },
   { id: 'walkthrough', label: '单片执行流程' },
@@ -139,7 +140,7 @@ export default function PlcPage() {
         <div className="detail-hero__copy">
           <p className="eyebrow" data-detail-intro>PLC · 核心控制程序</p>
           <h1 ref={headingRef} tabIndex={-1} data-detail-intro>PLC 程序架构</h1>
-          <p className="detail-hero__lead" data-detail-intro>以晶圆电镀设备脱敏示例工程（PlcDemo）为例，查看任务划分、命令、四层报警、手动、互锁、Auto 状态机、状态发布、整机 0..16 IO 映射、Control 层功能块及 {plcSourceManifest.snapshot.fileCount} 个 ST 源码文件。</p>
+          <p className="detail-hero__lead" data-detail-intro>PlcDemo 以 CH1 为例，展示任务调度、报警、互锁、自动定位与 I/O 映射。含 {plcSourceManifest.files.length - taskCount} 份 ST 程序与声明、{taskCount} 份任务配置。此处使用 GVL_HMI，上位机页的 ProcessEquipmentHmi 使用 GVL_ADS，两套示例的点位未做对应。</p>
           <div className="tag-row" data-detail-intro>
             {['TwinCAT 3', 'IEC 61131-3 ST', 'PackML', 'Control 层 FB', 'FB_Chamber'].map((tag) => <span key={tag} translate="no">{tag}</span>)}
           </div>

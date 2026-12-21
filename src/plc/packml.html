@@ -3,7 +3,7 @@
       <div class="packml-caption"><span>06</span> 自动流程状态流转</div>
       <nav class="packml-jumps" aria-label="PackML 页内导航">
         <button type="button" data-packml-jump="flow">状态流转图</button>
-        <button type="button" data-packml-jump="table">状态与命令</button>
+        <button type="button" data-packml-jump="table">状态与转换</button>
         <button type="button" data-packml-jump="quick">文本速查</button>
         <button type="button" data-packml-jump="notes">读图要点</button>
         <button type="button" data-packml-jump="apply">适用范围</button>
@@ -11,13 +11,13 @@
     </div>
     <div class="packml-content">
   <div class="packml-intro">
-    <h2 id="packml-heading">PackML 状态机 <small>状态与命令</small></h2>
-    <p>自动生产模式的 17 个标准状态和 11 个控制命令，均提供中文说明和标准名称。</p>
+    <h2 id="packml-heading">PackML 状态机 <small>状态与转换</small></h2>
+    <p>自动生产模式的 17 个状态与 11 条转换说明。命令由外部或控制逻辑发起，SC 表示当前状态的完成条件已经满足。</p>
     <p>采用 OMAC PackML V3 / ANSI/ISA-TR88.00.02 通用状态模型，状态编号沿用标准枚举 1–17。图示采用通用状态和命令名称，适用于不同 PLC 与控制平台。</p>
   </div>
   <section id="flow" tabindex="-1">
     <h3>状态机流转图 <small>自动生产模式</small></h3>
-    <p class="lead">按 PackML 标准「自动 / 生产模式」完整状态模型绘制；每个状态与命令均为中文与标准名称对照标注，与具体厂商实现无关。</p>
+    <p class="lead">图中展示自动生产模式的主要路径。允许哪些转换，取决于当前模式、状态和设备条件。</p>
     <figure>
 <svg id="svg-flow" class="chart" data-key="flow" tabindex="0" role="button" aria-label="放大查看：PackML 状态机流转图" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1900 1440" width="1900" height="1440">
 <rect width="1900" height="1440" fill="#FFFFFF"/>
@@ -45,7 +45,7 @@
 <line x1="1580" y1="138" x2="1636" y2="138" stroke="#3C4A57" stroke-width="2.3" stroke-dasharray="7,5"/>
 <polygon points="1636,138 1623,131.5 1623,144.5" fill="#3C4A57"/>
 <text x="1648" y="144" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13" font-weight="bold" fill="#263238" text-anchor="start" >跨区触发</text>
-<text x="1648" y="160" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="11" font-weight="normal" fill="#607D8B" text-anchor="start" >任意状态</text>
+<text x="1648" y="160" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="11" font-weight="normal" fill="#607D8B" text-anchor="start" >按状态许可</text>
 <rect x="40" y="180" width="1820" height="570" rx="18" fill="#F3EEFD" stroke="#8B6FD6" stroke-width="2.4"/>
 <text x="62" y="212" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="16" font-weight="bold" fill="#6C4FBE" text-anchor="start" >运行区（正常生产循环）</text>
 <text x="62" y="231" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="11.5" font-weight="normal" fill="#8B6FD6" text-anchor="start" >正常生产循环</text>
@@ -226,11 +226,11 @@
 <text x="1499" y="429" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="11" fill="#D69600" text-anchor="end" font-weight="bold">17</text>
 <line x1="60" y1="1098" x2="1840" y2="1098" stroke="#CFD8DC" stroke-width="1.5"/>
 <text x="60" y="1130" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="15" font-weight="bold" fill="#263238" text-anchor="start" >说明</text>
-<text x="60" y="1172" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="normal" fill="#607D8B" text-anchor="start" >① SC 表示状态完成：动作状态（绿，以 -ing 结尾）执行完毕后自动转入下一等待状态，无需外部命令。</text>
-<text x="60" y="1214" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="normal" fill="#607D8B" text-anchor="start" >② 等待状态 Wait State（黄）为稳态，必须收到命令才离开；Execute（蓝）是唯一真正产生价值的生产状态。</text>
-<text x="60" y="1256" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="normal" fill="#607D8B" text-anchor="start" >③ Stop（停止）与 Abort（中止）可从任意状态触发，Abort 优先级最高；Abort → Aborted → Clear → Clearing → Stopped。</text>
+<text x="60" y="1172" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="normal" fill="#607D8B" text-anchor="start" >① SC 表示状态完成，按箭头进入后继状态。例如 Starting → Execute，Stopping → Stopped。</text>
+<text x="60" y="1214" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="normal" fill="#607D8B" text-anchor="start" >② 等待状态（黄）等待相应命令。Execute（蓝）运行主工艺，生产完成时进入 Completing。</text>
+<text x="60" y="1256" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="normal" fill="#607D8B" text-anchor="start" >③ Stop 使运行区进入 Stopping。允许中止时，Abort → Aborting → Aborted → Clear → Clearing → Stopped。</text>
 <text x="60" y="1298" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="normal" fill="#607D8B" text-anchor="start" >④ Hold 由设备内部 / 操作员触发，Suspend 由外部条件（上下游）触发；两者均需对应 Unhold / Unsuspend 恢复。</text>
-<text x="60" y="1340" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="normal" fill="#607D8B" text-anchor="start" >⑤ 通用实现：节点右上角编号沿用 ISA-TR88.00.02 标准状态枚举（1–17）；各厂商的函数块、枚举类型与命名可不同。。</text>
+<text x="60" y="1340" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="normal" fill="#607D8B" text-anchor="start" >⑤ 通用实现：节点右上角编号沿用 ISA-TR88.00.02 标准状态枚举（1–17）；各厂商的函数块、枚举类型与命名可不同。</text>
 <text x="60" y="1382" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="normal" fill="#607D8B" text-anchor="start" >⑥ 状态编号沿用 OMAC PackML V3 / ANSI/ISA-TR88.00.02；可用于 Unit / Module 分层状态机，并按 UnitMode 裁剪状态子集。</text>
 </svg>
       <figcaption>
@@ -247,18 +247,18 @@
   </section>
 
   <section id="table" tabindex="-1">
-    <h3>状态与命令对照表 <small>标准名称与中文释义</small></h3>
-    <p class="lead">按标准状态编号 1–17 排序，与上方流转图一一对应，便于查阅每个状态的中文释义与命令触发的转换。</p>
+    <h3>状态与转换对照表 <small>标准名称与中文释义</small></h3>
+    <p class="lead">按标准状态编号 1–17 排序，与上方流转图一一对应，便于查阅每个状态的中文释义与命令或完成条件触发的转换。</p>
     <figure>
-<svg id="svg-table" class="chart" data-key="table" tabindex="0" role="button" aria-label="放大查看：PackML 状态与命令对照表" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1560" width="1700" height="1560">
+<svg id="svg-table" class="chart" data-key="table" tabindex="0" role="button" aria-label="放大查看：PackML 状态与转换对照表" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1560" width="1700" height="1560">
 <rect width="1700" height="1560" fill="#FFFFFF"/>
-<text x="60" y="58" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="31" font-weight="bold" fill="#263238" text-anchor="start" >PackML 状态与命令对照表（通用标准）</text>
+<text x="60" y="58" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="31" font-weight="bold" fill="#263238" text-anchor="start" >PackML 状态与转换对照表（生产模式示例）</text>
 <text x="60" y="90" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="15" font-weight="normal" fill="#607D8B" text-anchor="start" >OMAC PackML V3 · ANSI/ISA-TR88.00.02 · 标准状态编号 1–17 · 标准名称对照</text>
 <text x="60" y="138" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="19" font-weight="bold" fill="#6C4FBE" text-anchor="start" >一、17 个标准状态（按标准编号排序）</text>
 <rect x="60" y="156" width="1580" height="40" fill="#6C4FBE" rx="6"/>
 <text x="72" y="182" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="start" >编号</text>
 <text x="202" y="182" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="start" >状态标识</text>
-<text x="472" y="182" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="start" >中文名称 / 中文</text>
+<text x="472" y="182" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="start" >中文名称</text>
 <text x="682" y="182" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="start" >类型</text>
 <text x="872" y="182" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="start" >含义说明</text>
 <rect x="60" y="196" width="1580" height="42" fill="#FFFFFF"/>
@@ -302,7 +302,7 @@
 <text x="202" y="433" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="15" font-weight="bold" fill="#263238" text-anchor="start" >Execute</text>
 <text x="472" y="433" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="15" font-weight="normal" fill="#263238" text-anchor="start" >执行 / 生产</text>
 <text x="706" y="433" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13.5" font-weight="normal" fill="#263238" text-anchor="start" >生产 Execute</text>
-<text x="872" y="433" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13.5" font-weight="normal" fill="#607D8B" text-anchor="start" >执行主工艺，唯一生产状态</text>
+<text x="872" y="433" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13.5" font-weight="normal" fill="#607D8B" text-anchor="start" >执行主工艺，按工艺条件判定完成</text>
 <rect x="60" y="448" width="1580" height="42" fill="#FFFFFF"/>
 <rect x="682" y="459" width="16" height="16" rx="4" fill="#A9E88C" stroke="#3E9B2A" stroke-width="1.6"/>
 <text x="72" y="475" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="15" font-weight="bold" fill="#263238" text-anchor="start" >07</text>
@@ -316,7 +316,7 @@
 <text x="202" y="517" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="15" font-weight="bold" fill="#263238" text-anchor="start" >Aborting</text>
 <text x="472" y="517" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="15" font-weight="normal" fill="#263238" text-anchor="start" >中止中</text>
 <text x="706" y="517" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13.5" font-weight="normal" fill="#263238" text-anchor="start" >动作 Acting</text>
-<text x="872" y="517" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13.5" font-weight="normal" fill="#607D8B" text-anchor="start" >紧急中止，最快安全速度停机</text>
+<text x="872" y="517" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13.5" font-weight="normal" fill="#607D8B" text-anchor="start" >执行中止序列，等待中止完成</text>
 <rect x="60" y="532" width="1580" height="42" fill="#FFFFFF"/>
 <rect x="682" y="543" width="16" height="16" rx="4" fill="#FFE082" stroke="#D69600" stroke-width="1.6"/>
 <text x="72" y="559" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="15" font-weight="bold" fill="#263238" text-anchor="start" >09</text>
@@ -381,10 +381,10 @@
 <text x="706" y="895" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13.5" font-weight="normal" fill="#263238" text-anchor="start" >等待 Wait</text>
 <text x="872" y="895" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13.5" font-weight="normal" fill="#607D8B" text-anchor="start" >周期完成，等待 Reset</text>
 <rect x="60" y="156" width="1580" height="754" fill="none" stroke="#CFD8DC" stroke-width="1.4" rx="6"/>
-<text x="60" y="962" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="20" font-weight="bold" fill="#168B96" text-anchor="start" >二、11 个控制命令（标准命令集）</text>
+<text x="60" y="962" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="20" font-weight="bold" fill="#168B96" text-anchor="start" >二、11 条转换说明（命令与完成条件）</text>
 <rect x="60" y="980" width="1580" height="40" fill="#168B96" rx="6"/>
-<text x="72" y="1006" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="start" >命令标识</text>
-<text x="332" y="1006" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="start" >中文 / 中文</text>
+<text x="72" y="1006" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="start" >命令或条件</text>
+<text x="332" y="1006" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="start" >中文名称</text>
 <text x="502" y="1006" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="start" >触发转换</text>
 <text x="1062" y="1006" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="start" >说明</text>
 <rect x="60" y="1020" width="1580" height="40" fill="#FFFFFF"/>
@@ -396,11 +396,11 @@
 <text x="72" y="1086" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14.5" font-weight="bold" fill="#263238" text-anchor="start" >Start</text>
 <text x="332" y="1086" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14.5" font-weight="normal" fill="#263238" text-anchor="start" >启动</text>
 <text x="502" y="1086" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13.5" font-weight="normal" fill="#263238" text-anchor="start" >Idle → Starting</text>
-<text x="1062" y="1086" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13" font-weight="normal" fill="#607D8B" text-anchor="start" >上升沿触发，进入启动序列</text>
+<text x="1062" y="1086" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13" font-weight="normal" fill="#607D8B" text-anchor="start" >满足启动条件后进入启动序列</text>
 <rect x="60" y="1100" width="1580" height="40" fill="#FFFFFF"/>
 <text x="72" y="1126" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14.5" font-weight="bold" fill="#263238" text-anchor="start" >Stop</text>
 <text x="332" y="1126" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14.5" font-weight="normal" fill="#263238" text-anchor="start" >停止</text>
-<text x="502" y="1126" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13.5" font-weight="normal" fill="#263238" text-anchor="start" >任意运行态 → Stopping</text>
+<text x="502" y="1126" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13.5" font-weight="normal" fill="#263238" text-anchor="start" >运行区 → Stopping</text>
 <text x="1062" y="1126" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13" font-weight="normal" fill="#607D8B" text-anchor="start" >受控、有序停机，最终进入 Stopped</text>
 <rect x="60" y="1140" width="1580" height="40" fill="#F7F9FB"/>
 <text x="72" y="1166" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14.5" font-weight="bold" fill="#263238" text-anchor="start" >Hold</text>
@@ -425,8 +425,8 @@
 <rect x="60" y="1300" width="1580" height="40" fill="#F7F9FB"/>
 <text x="72" y="1326" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14.5" font-weight="bold" fill="#263238" text-anchor="start" >Abort</text>
 <text x="332" y="1326" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14.5" font-weight="normal" fill="#263238" text-anchor="start" >中止</text>
-<text x="502" y="1326" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13.5" font-weight="normal" fill="#263238" text-anchor="start" >任意状态 → Aborting</text>
-<text x="1062" y="1326" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13" font-weight="normal" fill="#607D8B" text-anchor="start" >紧急中止，最高优先级，以最快安全速度停机</text>
+<text x="502" y="1326" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13.5" font-weight="normal" fill="#263238" text-anchor="start" >允许中止的状态 → Aborting</text>
+<text x="1062" y="1326" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13" font-weight="normal" fill="#607D8B" text-anchor="start" >例如 Execute 或 Stopping 收到 Abort，急停由安全系统处理</text>
 <rect x="60" y="1340" width="1580" height="40" fill="#FFFFFF"/>
 <text x="72" y="1366" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14.5" font-weight="bold" fill="#263238" text-anchor="start" >Clear</text>
 <text x="332" y="1366" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14.5" font-weight="normal" fill="#263238" text-anchor="start" >清除</text>
@@ -436,18 +436,18 @@
 <text x="72" y="1406" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14.5" font-weight="bold" fill="#263238" text-anchor="start" >Complete</text>
 <text x="332" y="1406" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14.5" font-weight="normal" fill="#263238" text-anchor="start" >完成</text>
 <text x="502" y="1406" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13.5" font-weight="normal" fill="#263238" text-anchor="start" >Execute → Completing</text>
-<text x="1062" y="1406" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13" font-weight="normal" fill="#607D8B" text-anchor="start" >批次 / 周期结束，进入收尾动作</text>
+<text x="1062" y="1406" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13" font-weight="normal" fill="#607D8B" text-anchor="start" >本图用 SC 表示生产完成条件满足，进入收尾动作</text>
 <rect x="60" y="1420" width="1580" height="40" fill="#FFFFFF"/>
 <text x="72" y="1446" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14.5" font-weight="bold" fill="#263238" text-anchor="start" >StateComplete (SC)</text>
 <text x="332" y="1446" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="14.5" font-weight="normal" fill="#263238" text-anchor="start" >状态完成</text>
-<text x="502" y="1446" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13.5" font-weight="normal" fill="#263238" text-anchor="start" >动作状态 → 下一等待状态</text>
-<text x="1062" y="1446" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13" font-weight="normal" fill="#607D8B" text-anchor="start" >动作执行完毕后自动转移（非外部命令）</text>
+<text x="502" y="1446" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13.5" font-weight="normal" fill="#263238" text-anchor="start" >当前状态 → 图示后继状态</text>
+<text x="1062" y="1446" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13" font-weight="normal" fill="#607D8B" text-anchor="start" >满足完成条件后转移，如 Starting → Execute</text>
 <rect x="60" y="980" width="1580" height="480" fill="none" stroke="#CFD8DC" stroke-width="1.4" rx="6"/>
-<text x="60" y="1494" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13" font-weight="normal" fill="#607D8B" text-anchor="start" >注：本表为厂商中立的通用规范；状态编号沿用 ISA-TR88.00.02 标准枚举（1–17），各平台的函数块、枚举类型与命名可能不同。SC 表示状态完成。</text>
+<text x="60" y="1494" font-family="'Noto Sans CJK SC','Noto Sans SC','DejaVu Sans',sans-serif" font-size="13" font-weight="normal" fill="#607D8B" text-anchor="start" >注：前九行为控制命令，末两行为完成条件。Complete 表示生产完成条件，SC 表示状态完成。急停由独立安全系统处理。</text>
 </svg>
       <figcaption>
-        <h3 class="cap"><span class="tag">SVG 矢量 · 1700 × 1560</span>状态 / 命令对照表</h3>
-        <p>含状态类型（等待、动作、生产）、中文释义，以及每条控制命令所触发的状态转换；编号沿用标准枚举，行项可按设备实际裁剪。图内文字可选中、复制、搜索；点击图片放大，可切换「1:1 原图」查看细节。</p>
+        <h3 class="cap"><span class="tag">SVG 矢量 · 1700 × 1560</span>状态 / 转换对照表</h3>
+        <p>含状态类型（等待、动作、生产）、中文释义，以及命令和完成条件所触发的转换；编号沿用标准枚举，行项可按设备实际裁剪。图内文字可选中、复制、搜索；点击图片放大，可切换「1:1 原图」查看细节。</p>
         <div class="dl">
           <button class="btn" type="button" data-packml-download="table:png">下载高清 PNG</button>
           <button class="btn" type="button" data-packml-download="table:svg">下载 SVG 矢量源文件</button>
@@ -458,11 +458,11 @@
   </section>
 
   <section id="quick" tabindex="-1">
-    <h3>文本速查表 <small>状态与命令检索</small></h3>
-    <p class="lead">把两张图里的 17 个标准状态与 11 个控制命令拆成真实 HTML 文本：可选中、复制、用 Ctrl+F 搜索，也能按关键词实时筛出想查的条目。</p>
+    <h3>文本速查表 <small>状态与转换检索</small></h3>
+    <p class="lead">查阅 17 个状态与 11 条转换说明。可按中文、英文名称或目标状态筛选。</p>
     <div class="qr">
       <div class="qr-top">
-        <label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">筛选状态或命令</label>
+        <label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">筛选状态或转换</label>
         <input id="q" type="search" autocomplete="off" placeholder="筛选：状态名 / 中文 / 命令 / 说明，如 Hold、保持、Abort、06" aria-controls="qrStates qrCmds">
         <button class="btn" type="button" id="qClear">清空</button>
         <button class="btn" type="button" id="qToggle">全部收起</button>
@@ -477,13 +477,13 @@
         </table></div>
       </details>
       <details id="dCmds" open>
-        <summary>二、11 个控制命令 <span id="cCmds" style="font-weight:400;color:var(--muted);font-size:12.5px"></span></summary>
+        <summary>二、11 条转换说明 <span id="cCmds" style="font-weight:400;color:var(--muted);font-size:12.5px"></span></summary>
         <div class="tw"><table id="qrCmds">
-          <thead><tr><th>命令标识</th><th>中文</th><th>触发转换</th><th>说明</th></tr></thead>
+          <thead><tr><th>命令或条件</th><th>中文</th><th>触发转换</th><th>说明</th></tr></thead>
           <tbody></tbody>
         </table></div>
       </details>
-      <p class="qr-count" style="margin-top:12px">提示：按 <b>/</b> 快速聚焦筛选框；多个关键词用空格分隔（同时满足）；SC 表示状态完成，是动作状态结束后的自动转移，并非外部命令。</p>
+      <p class="qr-count" style="margin-top:12px">提示：按 <b>/</b> 快速聚焦筛选框；多个关键词用空格分隔（同时满足）；最后两行是完成条件。Complete 表示本例的生产完成条件，SC 表示状态完成。</p>
     </div>
   </section>
 
@@ -491,10 +491,10 @@
     <h3>读图要点 <small>图例说明</small></h3>
     <ul>
       <li><b>Wait State（黄）</b>：稳态，必须收到命令才离开；<b>Acting State（绿）</b>：瞬态，以 -ing 结尾，动作完成后经 <b>SC (State Complete)</b> 自动转移。</li>
-      <li><b>Execute（蓝）</b>：唯一产生价值的生产状态，是 OEE 计算中唯一计入的产出时间。</li>
+      <li><b>Execute（蓝）</b>：执行主工艺。OEE 统计需结合计划生产时间、理想节拍、良品数和项目的停机分类规则。</li>
       <li><b>Hold vs Suspend</b>：Hold 由操作员 / 设备内部触发，需 Unhold 恢复；Suspend 由上下游等外部条件触发，需 Unsuspend 恢复。</li>
-      <li><b>Stop / Abort</b> 可从任意状态触发，Abort 优先级最高：Abort → Aborting → Aborted → Clear → Clearing → Stopped。</li>
-      <li><b>平台无关</b>：状态编号 1–17 是标准枚举，并非某厂商私有编码；各平台的函数块、枚举类型与命名可以不同，本页只使用标准状态名与命令名。</li>
+      <li><b>Stop / Abort</b> 的来源取决于当前状态。例：Execute 经 Stop 进入 Stopping，停机完成后进入 Stopped。若允许中止，Execute 或 Stopping 可经 Abort 进入 Aborting，完成后进入 Aborted，再经 Clear、Clearing 返回 Stopped。急停由独立安全系统处理。</li>
+      <li><b>平台无关</b>：状态编号 1–17 是标准枚举，并非某厂商私有编码；各平台的函数块、枚举类型与命名可以不同，本页将外部命令和内部完成条件分别说明。</li>
       <li><b>分层与裁剪</b>：可作为 Unit / Module 分层框架的外层状态机；Execute 内部再展开工艺步骤，Stopping 内执行清理流程，并按 UnitMode 选用状态子集。</li>
     </ul>
   </section>
@@ -502,11 +502,11 @@
   <section class="note" id="apply" tabindex="-1">
     <h3>适用范围 <small>应用说明</small></h3>
     <ul>
-      <li><b>平台</b>：IEC 61131-3 PLC、OPC UA / PackTags、上位机 SCADA 或自研控制器均可参照；状态与命令语义一致，实现方式（CASE、函数块、枚举）自行定义。</li>
+      <li><b>平台</b>：IEC 61131-3 PLC、OPC UA / PackTags、上位机 SCADA 或自研控制器均可参照；具体命令按平台核对，实现方式（CASE、函数块、枚举）自行定义。</li>
       <li><b>分层</b>：Unit（整机）负责统一状态与命令下发，Module（腔室 / 单元）各自持有状态机实例；外部请求经模块命令接口转入内部脉冲，状态再统一对外发布。</li>
       <li><b>工艺</b>：Execute 内按工艺步骤推进，Stopping 内执行清理与安全收尾；「正常完成 / 清理完成 / 程序停止 / 有料在制」等工况宜用独立状态表达，避免混用。</li>
       <li><b>裁剪</b>：Production / Maintenance / Manual 等 UnitMode 可只实现状态子集；Hold、Suspend、Complete 等分支按设备实际取舍。</li>
-      <li><b>数据</b>：Execute 是唯一产出状态；Wait / Acting / Stop / Abort 的时长可直接用于 OEE 计算与 MES 状态采集。</li>
+      <li><b>数据</b>：MES 可记录状态、时间和原因。计算 OEE 前先约定各模式、停机原因和产量的统计规则。</li>
     </ul>
   </section>
     </div>

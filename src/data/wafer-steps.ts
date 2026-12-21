@@ -241,7 +241,7 @@ export const waferProcessSteps: readonly WaferProcessStep[] = [
     title: '稳健拟合外圆 A',
     operator: 'fit_circle + draw_circle',
     params: 'R = 439.14 px · RMS 0.532 px · 357.5°',
-    change: 'Huber IRLS 剔除底部 Notch 等离群点后拟合出青色外圆（有效点 99.28%），严丝合缝贴合 300 mm 硅片外缘倒角。',
+    change: 'Huber IRLS 降低底部缺口附近离群点的权重。青线为样本外缘的拟合圆，有效点占 99.28%。',
     media: {
       file: 'wafer-steps/12-fit-outer.webp',
       alt: '原图叠加青色稳健拟合外圆 A',
@@ -258,8 +258,8 @@ export const waferProcessSteps: readonly WaferProcessStep[] = [
     stageLabel: '拟合与判定',
     title: '双圆拟合最终检测图',
     operator: 'fit_circle + draw_circle + range_check',
-    params: '去边宽 31.05 px · 闭区间 [25, 45] px · PASS',
-    change: '在青色外圆基础上叠画绿色铜边内圆（剔除步骤 11 右侧噪点，有效点 97.65%，RMS 1.126 px），完成半径差与公差判定。',
+    params: '记录值 31.05 px · 闭区间 [25, 45] px · PASS',
+    change: '在青色外圆基础上叠画绿色铜边内圆（减弱图 11 右侧噪点的影响，有效点 97.65%，RMS 1.126 px），完成半径差与公差判定。',
     media: {
       file: 'wafer-ebr-detected.webp',
       alt: 'OpenCvSharp 工作台最终输出的青色外圆与亮绿色内圆双拟合结果图',
@@ -274,14 +274,14 @@ export const waferProcessSteps: readonly WaferProcessStep[] = [
     shortLabel: '工作台截图',
     stage: 'result',
     stageLabel: '拟合与判定',
-    title: 'OpenCvSharp 工作台实跑截图',
+    title: 'OpenCvSharp 离线检测界面',
     operator: 'WpfApp2 · 视觉调试界面',
-    params: '1440 × 860 · 26 步全部完成',
-    change: '真实运行界面全景：左侧步骤栏从「灰度化」开始全部显示「完成」，右侧并排展示实际输入与最终双圆调试输出。',
+    params: '1440 × 860 · 流程列表与双圆叠图',
+    change: '左侧可见部分配方步骤，右侧并排展示合成输入图与双圆叠图。00–14 共 15 张讲解图，包含原图和工作台截图，图号不对应配方步号。',
     media: {
       file: 'opencv-wafer-inspection.webp',
-      alt: 'OpenCvSharp 视觉调试界面实跑截图，左侧流程从灰度化起步全部显示完成',
-      caption: '14 · 工作台实跑截图（1440 × 860）',
+      alt: 'OpenCvSharp 离线检测界面，显示部分流程、合成输入图与双圆叠图',
+      caption: '14 · 工作台截图（1440 × 860）',
       width: 1440,
       height: 860,
     },
@@ -291,6 +291,6 @@ export const waferProcessSteps: readonly WaferProcessStep[] = [
 export const waferMetrics = [
   { label: '外圆半径', value: '439.14 px', note: 'RMS 0.532 px · 357.5°' },
   { label: '铜边半径', value: '408.08 px', note: 'RMS 1.126 px · 357.5°' },
-  { label: '去边宽度', value: '31.05 px', note: '闭区间 [25, 45] px' },
+  { label: '去边宽度（记录值）', value: '31.05 px', note: '闭区间 [25, 45] px' },
   { label: '范围判定', value: 'PASS', note: 'True（通过）' },
 ] as const

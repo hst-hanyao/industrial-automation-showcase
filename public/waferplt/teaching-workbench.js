@@ -330,7 +330,10 @@ function sync() {
   byId('run-state').dataset.state = state.playing ? 'playing' : state.completed ? 'complete' : 'paused';
   if (lastStep !== state.stepIndex) {
     byId('step-title').textContent = state.title;
-    byId('step-detail').textContent = state.detail || viewer.steps[state.stepIndex].detail || '观察当前动作，完成后手动进入下一步。';
+    const detail = state.detail || viewer.steps[state.stepIndex].detail || '观察当前动作，完成后手动进入下一步。';
+    byId('step-detail').textContent = selected.id === 'plt' && local === 0
+      ? detail + ' 此处切换到 PLT 装夹视图，未演示从 APT 器件面朝上到待镀面朝下的转换。'
+      : detail;
     byId('step-select').value = String(state.stepIndex);
     lastStep = state.stepIndex;
   }

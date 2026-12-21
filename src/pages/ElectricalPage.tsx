@@ -12,7 +12,7 @@ const drawingChecks = [
   },
   {
     title: '标识、线号与交叉引用',
-    items: ['器件代号、端子号和线号规则统一', '图纸间引用能够双向追踪', '同一网络在不同图页的线号保持一致'],
+    items: ['器件代号、端子号和线号规则统一', '图纸间引用能够双向追踪', '同一根导线跨页保持线号，经过端子或插接件后分段编号，网络标识单独核对'],
   },
   {
     title: '回路阅读与一致性检查',
@@ -49,7 +49,7 @@ export default function ElectricalPage() {
         <div className="electrical-hero__copy">
           <p className="eyebrow">设备图纸 · 接线追溯</p>
           <h1 ref={headingRef} tabIndex={-1}>电气设计</h1>
-          <p className="electrical-hero__lead">从电气柜布置和供电回路，查到 PLC 输入点与现场连接器的每一根线。</p>
+          <p className="electrical-hero__lead">用 9 张脱敏图纸节选认识柜体和回路，再沿一路传感器信号，追踪到 PLC 输入点的 3 根导线。</p>
         </div>
         <div className="electrical-hero__actions">
           <DrawingPdfLink />

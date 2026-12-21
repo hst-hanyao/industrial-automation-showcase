@@ -35,8 +35,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 5604,
-      "sha256": "5332c4c7e05f2be3a34c9e623acee04c736e62427dc71cb7ba74d5746ff97bf9"
+      "bytes": 5621,
+      "sha256": "787fb33e6c38a73fd45831e99d367c421576541c5c3d87dd6e105a75f138ea7a"
     },
     {
       "path": "machine/electroplating-machine.html",
@@ -100,8 +100,8 @@
     },
     {
       "path": "shared/platform-handling.js",
-      "bytes": 41437,
-      "sha256": "90fa119927c2448887b1662ce932c03ec66a91f32a231c728abf561a224b44d2"
+      "bytes": 41477,
+      "sha256": "8c2b9fb825d9c30564fb7ecb89db1126665f7b918eb7b6ca102c07828311f860"
     },
     {
       "path": "shared/smooth-camera.js",
@@ -125,11 +125,11 @@
     },
     {
       "path": "teaching-workbench.js",
-      "bytes": 20538,
-      "sha256": "117d8de250c868d583c61c2b8472d613e26852a53aade3114f60e47e051df0a6"
+      "bytes": 20728,
+      "sha256": "ac5f25480f97c05db44eccf29ea2e06ae6c77bc1656968e2f4d9c24d0625d8d3"
     }
   ],
-  "totalBytes": 7259867,
+  "totalBytes": 7260114,
   "largest": {
     "path": "machine/electroplating-machine.html",
     "bytes": 902606,

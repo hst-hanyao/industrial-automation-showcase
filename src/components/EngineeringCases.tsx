@@ -45,10 +45,10 @@ export function EngineeringCases({ embedded = false }: EngineeringCasesProps) {
       {!embedded && (
         <div className="eng-cases__header">
           <p className="eyebrow">现场工程 · 疑难问题排查</p>
-          <h2 id="eng-cases-title">工程实战疑难攻坚与现场排查</h2>
+          <h2 id="eng-cases-title">现场排查与通信设计</h2>
           <p>
-            记录在晶圆设备与自动化生产现场亲历的深水区难题：
-            从示波器抓波、电磁干扰分析到供电拓扑重构与并发握手协议，呈现完整的软硬件攻关闭环。
+            对照两项现场排查和一项通信设计示例。
+            分别查看现象、判断依据和验证方法。
           </p>
         </div>
       )}
@@ -104,7 +104,7 @@ export function EngineeringCases({ embedded = false }: EngineeringCasesProps) {
           <div className="case-block" data-motion-item data-spotlight>
             <div className="case-block__heading">
               <span className="case-block__icon case-block__icon--symptom">01</span>
-              <h4>故障现场与异常现象</h4>
+              <h4>问题现象</h4>
             </div>
             <p className="case-block__lead">{currentCase.symptom.overview}</p>
             <ul className="case-block__list">
@@ -118,7 +118,7 @@ export function EngineeringCases({ embedded = false }: EngineeringCasesProps) {
           <div className="case-block" data-motion-item data-spotlight>
             <div className="case-block__heading">
               <span className="case-block__icon case-block__icon--investigation">02</span>
-              <h4>排查验证与现场测试</h4>
+              <h4>排查与验证步骤</h4>
             </div>
             <p className="case-block__lead">{currentCase.investigation.overview}</p>
             <ul className="case-block__list">
@@ -132,7 +132,7 @@ export function EngineeringCases({ embedded = false }: EngineeringCasesProps) {
           <div className="case-block" data-motion-item data-spotlight>
             <div className="case-block__heading">
               <span className="case-block__icon case-block__icon--root">03</span>
-              <h4>底层物理与逻辑根因</h4>
+              <h4>可能原因与判断依据</h4>
             </div>
             <p className="case-block__lead">{currentCase.rootCause.overview}</p>
             <ul className="case-block__list">
@@ -146,7 +146,7 @@ export function EngineeringCases({ embedded = false }: EngineeringCasesProps) {
           <div className="case-block" data-motion-item data-spotlight>
             <div className="case-block__heading">
               <span className="case-block__icon case-block__icon--solution">04</span>
-              <h4>整改成效与量化指标</h4>
+              <h4>{currentCase.outcome.heading}</h4>
             </div>
             <p className="case-block__lead">{currentCase.outcome.metric}</p>
             <p className="case-card__outcome-desc">{currentCase.outcome.desc}</p>
@@ -156,7 +156,7 @@ export function EngineeringCases({ embedded = false }: EngineeringCasesProps) {
           <div className="case-block case-block--full" data-motion-item data-spotlight>
             <div className="case-block__heading">
               <span className="case-block__icon case-block__icon--solution">★</span>
-              <h4>工程落地措施与防呆闭环</h4>
+              <h4>处理措施</h4>
             </div>
             <p className="case-block__lead">{currentCase.solution.overview}</p>
             <div className="case-measures">
@@ -172,7 +172,7 @@ export function EngineeringCases({ embedded = false }: EngineeringCasesProps) {
 
         <footer className="case-card__footer">
           <div className="case-card__metric">
-            <span className="case-card__metric-label">现场验证指标</span>
+            <span className="case-card__metric-label">{currentCase.outcome.heading}</span>
             <span className="case-card__metric-value">{currentCase.outcome.metric}</span>
           </div>
           <span className="case-card__outcome-desc">{currentCase.outcome.desc}</span>

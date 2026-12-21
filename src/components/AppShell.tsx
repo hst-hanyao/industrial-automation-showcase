@@ -41,7 +41,16 @@ export function AppShell() {
   return (
     <div className="app-shell" data-home={location.pathname === '/' || location.pathname === '/capabilities'}>
       <AmbientLight />
-      <a className="skip-link" href="#main-content">跳到主要内容</a>
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault()
+          const main = document.getElementById('main-content')
+          main?.focus({ preventScroll: true })
+          main?.scrollIntoView({ block: 'start' })
+        }}
+      >跳到主要内容</a>
       <SiteHeader />
       <RouteTransition routeKey={location.pathname} />
       <RouteErrorBoundary key={location.pathname}>

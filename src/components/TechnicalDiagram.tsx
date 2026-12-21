@@ -64,10 +64,10 @@ function AxesDiagram() {
 
 function StopsDiagram() {
   return (
-    <div className="stops-diagram" role="img" aria-label="正常停止和急停的不同控制语义">
+    <div className="stops-diagram" role="img" aria-label="受控停止和快速停止的控制器调用">
       <article><span>受控停止</span><strong>Single_Cancel</strong><small>取消当前运动 / 受控结束</small></article>
       <div aria-hidden="true">≠</div>
-      <article><span>快速停止</span><strong>Rapidstop</strong><small>快速停止 / 锁定 / 复位</small></article>
+      <article><span>快速停止</span><strong>Rapidstop</strong><small>快速停止 / 核对停稳与复位条件</small></article>
     </div>
   )
 }
@@ -79,15 +79,15 @@ function WaferDiagram() {
   const isWide = current.media.width > current.media.height
 
   return (
-    <figure className="wafer-diagram" aria-label="晶圆外缘去边 OpenCvSharp 15 步处理过程查看器">
+    <figure className="wafer-diagram" aria-label="晶圆外缘去边 OpenCvSharp 15 张讲解图">
       <div className="wafer-diagram__bar">
-        <div className="wafer-diagram__nav" role="group" aria-label="分步浏览处理结果">
+        <div className="wafer-diagram__nav" role="group" aria-label="逐图浏览处理结果">
           <button
             type="button"
             disabled={stepIdx === 0}
             onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
           >
-            ← 上一步
+            ← 上一张
           </button>
           <span className="wafer-diagram__counter">
             {current.index} / {String(lastIdx).padStart(2, '0')}
@@ -97,7 +97,7 @@ function WaferDiagram() {
             disabled={stepIdx === lastIdx}
             onClick={() => setStepIdx((i) => Math.min(lastIdx, i + 1))}
           >
-            下一步 →
+            下一张 →
           </button>
           {stepIdx !== 0 ? (
             <button type="button" className="is-ghost" onClick={() => setStepIdx(0)}>
@@ -134,7 +134,7 @@ function WaferDiagram() {
         <p className="wafer-diagram__step-change">{current.change}</p>
       </div>
 
-      <div className="wafer-diagram__steps" role="group" aria-label="跳转至任意处理步骤">
+      <div className="wafer-diagram__steps" role="group" aria-label="选择讲解图">
         {waferProcessSteps.map((step, i) => (
           <button
             key={step.id}
@@ -149,7 +149,7 @@ function WaferDiagram() {
         ))}
       </div>
 
-      <dl className="wafer-diagram__metrics" aria-label="OpenCvSharp 实测结果">
+      <dl className="wafer-diagram__metrics" aria-label="AI 合成样本的离线计算结果">
         {waferMetrics.map((metric) => (
           <div key={metric.label}>
             <dt>{metric.label}</dt>
@@ -161,7 +161,7 @@ function WaferDiagram() {
 
       <figcaption className="wafer-diagram__foot">
         <p className="wafer-diagram__note">
-          原图为 AI 生成全明打光晶圆样本；01–14 全部过程图、双圆结果、界面截图与数值均由本工程 OpenCvSharp 工作台逐一导出。
+          AI 合成样本 · OpenCvSharp 离线计算。按显示半径相减为 31.06 px，与记录值相差 0.01 px。现有精度无法确认舍入顺序，两者均在示例公差内。
         </p>
       </figcaption>
     </figure>

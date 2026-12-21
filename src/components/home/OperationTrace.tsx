@@ -43,7 +43,7 @@ function SourcePanel({ source }: { source?: string }) {
   }, [])
   const snippet = snippets?.find(item => item.id === (source ?? 'ads-packet'))
   return <div className="trace-panel trace-source">
-    <strong>WPF · {source ? '通用数字输出与回读' : '对照写入端源码，PLC 逻辑见操作流程'}</strong>
+    <strong>WPF · {source ? '通用数字输出与回读' : '通用写入示例，阀门逻辑见扩展设计'}</strong>
     {snippet ? <>
       <span>{snippet.file} · L{snippet.startLine}</span>
       <pre tabIndex={0} key={snippet.id}><code translate="no">{snippet.lines.map(line => line.replace(/^ {8}/, '')).join('\n')}</code></pre>
@@ -132,7 +132,7 @@ export function OperationTrace({ startPlaying }: { startPlaying: boolean }) {
       </div>
     </div>
     <div className="trace-foot">
-      <p>离线教学推演 · WPF 展示通用数字输出，开阀取自 PLC 架构示例，两者未做点位对应。</p>
+      <p>离线推演 · WPF 示例使用 GVL_ADS，PlcDemo 使用 GVL_HMI。开阀是扩展示例，当前 CH1 未接入阀门命令与到位反馈。</p>
       <nav aria-label="推演参考资料">
         <IntentLink to="/hmi?chain=manual">写入链<ArrowUpRight /></IntentLink>
         <IntentLink to="/plc?view=operations">PLC 操作流程<ArrowUpRight /></IntentLink>
