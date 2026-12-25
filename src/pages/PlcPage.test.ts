@@ -13,8 +13,9 @@ describe('PlcControlWorkbench SSR rendering', () => {
     expect(html).toMatch(/<strong>声明区<\/strong>.*role="separator".*<strong>程序区<\/strong>/s)
     expect(html).toContain('aria-orientation="horizontal"')
     expect(html).toContain('复制声明区代码')
+    expect(html).not.toContain('下载')
     expect(html).toContain('复制程序区代码')
-    for (const stale of ['完整源码', '四类阀门', '下载 .xml', '尚未实现', '预留模块']) {
+    for (const stale of ['完整源码', '四类阀门', '尚未实现', '预留模块']) {
       expect(html.includes(stale), stale).toBe(false)
     }
   })
@@ -22,6 +23,7 @@ describe('PlcControlWorkbench SSR rendering', () => {
   it('gives declaration-only files the entire reader', () => {
     const html = renderToStaticMarkup(createElement(PlcControlWorkbench, { initialFileId: 'Chamber_Recipe' }))
     expect(html).toContain('复制声明区代码')
+    expect(html).not.toContain('下载')
     expect(html).not.toContain('role="separator"')
     expect(html).not.toContain('复制程序区代码')
   })

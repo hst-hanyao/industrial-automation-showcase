@@ -342,47 +342,22 @@ function SourcePanel({ fileId, label, activeSection, wrap, loading, loadError, c
     copyTimerRef.current = window.setTimeout(() => setCopyStatus('idle'), 3500)
   }
 
-  const handleDownload = () => {
-    if (!activeSection) return
-    const suffix = activeSection.id.replace(/[^a-z0-9_-]/gi, '')
-    const blob = new Blob([activeSection.lines.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = fileId + '-' + suffix + '.st'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
-  }
-
   return (
     <>
       <div className="plc-editor__toolbar">
         <strong>{label}</strong>
         {children}
-        <div className="plc-code-pane__actions">
-          <button
-            type="button"
-            className="hmi-reader-button"
-            aria-label={'复制' + label + '代码'}
-            onClick={() => { void handleCopy() }}
-            disabled={!activeSection || copyStatus === 'copying'}
-          >
-            <span role="status">
-              {copyStatus === 'copied' ? '已复制' : copyStatus === 'failed' ? '复制失败' : '复制'}
-            </span>
-          </button>
-          <button
-            type="button"
-            className="hmi-reader-button"
-            aria-label={'下载' + label + ' .st'}
-            onClick={handleDownload}
-            disabled={!activeSection}
-          >
-            下载 .st
-          </button>
-        </div>
+        <button
+          type="button"
+          className="hmi-reader-button"
+          aria-label={'复制' + label + '代码'}
+          onClick={() => { void handleCopy() }}
+          disabled={!activeSection || copyStatus === 'copying'}
+        >
+          <span role="status">
+            {copyStatus === 'copied' ? '已复制' : copyStatus === 'failed' ? '复制失败' : '复制'}
+          </span>
+        </button>
       </div>
       <div className="plc-code-pane__scroll" tabIndex={0} role="region" aria-label={fileId + ' ' + label}>
         {loading ? (

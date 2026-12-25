@@ -790,10 +790,7 @@
   overflow-wrap: anywhere;
 }
 
-.plc-code-pane__actions {
-  display: flex;
-  flex-shrink: 0;
-  gap: 6px;
+.plc-editor__toolbar .hmi-reader-button {
   margin-left: auto;
 }
 
@@ -999,9 +996,6 @@
   .plc-editor__toolbar {
     gap: 6px;
     padding-inline: 8px;
-  }
-  .plc-code-pane__actions {
-    gap: 4px;
   }
   .plc-code-pane .hmi-reader-button {
     padding-inline: 6px;
