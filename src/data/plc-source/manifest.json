@@ -2,8 +2,8 @@
   "snapshot": {
     "project": "TwinCAT 3 PLC Architecture Demo / PlcDemo",
     "revision": "sanitized-demo",
-    "capturedAt": "2026-12-20",
-    "fileCount": 61
+    "capturedAt": "2026-12-25",
+    "fileCount": 67
   },
   "groups": [
     {
@@ -16,19 +16,19 @@
       "id": "control-pump",
       "label": "泵与通信功能块",
       "shortLabel": "泵与通信",
-      "description": "磁悬浮循环泵混合控制、Modbus 网关、精密加液泵与 TCP 透传"
+      "description": "工艺泵、Modbus 网关、定量加液泵与 TCP 透传"
     },
     {
-      "id": "control-valve",
-      "label": "阀门功能块",
-      "shortLabel": "阀门",
-      "description": "单/双线圈与反馈组合的四类气动阀控制块"
+      "id": "equipment-aux",
+      "label": "辅助工位",
+      "shortLabel": "辅助工位",
+      "description": "预留模块与内部调用，尚未接入 LogicTask"
     },
     {
       "id": "equipment-chamber",
       "label": "工艺腔室模块",
       "shortLabel": "工艺腔室",
-      "description": "腔室模式、逐动作互锁、原位二次确认、手动转发与许可丢失记录"
+      "description": "命令采样、参数持久化、模式仲裁、手动控制与配方接收"
     },
     {
       "id": "tasks-unit",
@@ -53,47 +53,22 @@
       "group": "control-axis",
       "shard": "axes",
       "summary": "松下伺服轴 Control 功能块：CiA402 PDO 拼接、双 MC_MoveVelocity 乒乓变速与 6098h 内部回参",
-      "lineCount": 1007,
+      "lineCount": 925,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 208
+          "lineCount": 213
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 27
-        },
-        {
-          "id": "action-act_executemotion",
-          "label": "ACT_ExecuteMotion",
-          "lineCount": 304
+          "lineCount": 529
         },
         {
           "id": "action-act_home",
           "label": "ACT_Home",
           "lineCount": 183
-        },
-        {
-          "id": "action-act_processcommand",
-          "label": "ACT_ProcessCommand",
-          "lineCount": 143
-        },
-        {
-          "id": "action-act_updatedrivepdo",
-          "label": "ACT_UpdateDrivePdo",
-          "lineCount": 12
-        },
-        {
-          "id": "action-act_updateoutputs",
-          "label": "ACT_UpdateOutputs",
-          "lineCount": 82
-        },
-        {
-          "id": "action-act_updatestatus",
-          "label": "ACT_UpdateStatus",
-          "lineCount": 48
         }
       ]
     },
@@ -106,37 +81,17 @@
       "group": "control-axis",
       "shard": "axes",
       "summary": "安川 DD 旋转轴 Control 功能块：NC 独占 PDO、最短路径模数定位与独立 CoE 设零入口",
-      "lineCount": 702,
+      "lineCount": 634,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 159
+          "lineCount": 167
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 24
-        },
-        {
-          "id": "action-act_executemotion",
-          "label": "ACT_ExecuteMotion",
-          "lineCount": 255
-        },
-        {
-          "id": "action-act_processcommand",
-          "label": "ACT_ProcessCommand",
-          "lineCount": 142
-        },
-        {
-          "id": "action-act_updateoutputs",
-          "label": "ACT_UpdateOutputs",
-          "lineCount": 83
-        },
-        {
-          "id": "action-act_updatestatus",
-          "label": "ACT_UpdateStatus",
-          "lineCount": 39
+          "lineCount": 467
         }
       ]
     },
@@ -149,22 +104,45 @@
       "group": "control-axis",
       "shard": "axes",
       "summary": "安川 DD 单圈绝对值设零功能块：607Ch 清除/写入/回读校验、2700h 应用与 1010:01h EEPROM 保存",
-      "lineCount": 381,
+      "lineCount": 415,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 99
+          "lineCount": 106
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 197
+          "lineCount": 212
         },
         {
           "id": "action-act_transfer",
           "label": "ACT_Transfer",
-          "lineCount": 85
+          "lineCount": 97
+        }
+      ]
+    },
+    {
+      "id": "F_BuildDose",
+      "name": "F_BuildDose",
+      "path": "POUs/Control/F_BuildDose.TcPOU",
+      "ext": ".TcPOU",
+      "language": "st",
+      "group": "control-pump",
+      "shard": "dosing",
+      "summary": "按满行程和余量生成吸排组合指令字符串",
+      "lineCount": 40,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "声明区 (VAR)",
+          "lineCount": 13
+        },
+        {
+          "id": "implementation",
+          "label": "主程序 (ST)",
+          "lineCount": 27
         }
       ]
     },
@@ -176,18 +154,18 @@
       "language": "st",
       "group": "control-pump",
       "shard": "dosing",
-      "summary": "定量加液泵单路 Com 交接封装：示例量筒标定（1000 µL / 10000 步）与 Busy 生命周期同步",
-      "lineCount": 103,
+      "summary": "锁内接收命令，忙时只受理停止，持续推进通信",
+      "lineCount": 56,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 23
+          "lineCount": 18
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 80
+          "lineCount": 38
         }
       ]
     },
@@ -199,53 +177,28 @@
       "language": "st",
       "group": "control-pump",
       "shard": "dosing",
-      "summary": "精密定量加液泵 Control 功能块：示例帧协议校验、多行程拆分定量加液与许可撤销 ABORT 中止",
-      "lineCount": 1725,
+      "summary": "定量加液泵 OEM 单帧事务、应答解析与同序号重发",
+      "lineCount": 280,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 278
+          "lineCount": 78
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 114
+          "lineCount": 50
         },
         {
-          "id": "action-act_buildprotocolframe",
-          "label": "ACT_BuildProtocolFrame",
-          "lineCount": 26
+          "id": "action-act_oemtransaction",
+          "label": "ACT_OemTransaction",
+          "lineCount": 83
         },
         {
-          "id": "action-act_handlepumperror",
-          "label": "ACT_HandlePumpError",
-          "lineCount": 36
-        },
-        {
-          "id": "action-act_mainstatemachine",
-          "label": "ACT_MainStateMachine",
-          "lineCount": 930
-        },
-        {
-          "id": "action-act_protocoltransaction",
-          "label": "ACT_ProtocolTransaction",
-          "lineCount": 187
-        },
-        {
-          "id": "action-act_processcommand",
-          "label": "ACT_ProcessCommand",
-          "lineCount": 29
-        },
-        {
-          "id": "action-act_tryparseresponse",
-          "label": "ACT_TryParseResponse",
-          "lineCount": 110
-        },
-        {
-          "id": "action-act_updateoutputs",
-          "label": "ACT_UpdateOutputs",
-          "lineCount": 15
+          "id": "action-act_parseresponse",
+          "label": "ACT_ParseResponse",
+          "lineCount": 69
         }
       ]
     },
@@ -256,39 +209,19 @@
       "ext": ".TcPOU",
       "language": "st",
       "group": "control-pump",
-      "shard": "pump-valves",
-      "summary": "磁悬浮循环泵 Control 功能块：硬线启停/1s 复位脉冲与 RS485 转速/流量按需读写双路径",
-      "lineCount": 244,
+      "shard": "modbus",
+      "summary": "ComTask 工艺泵驱动，硬线启停、复位脉冲与按需写转速或流量",
+      "lineCount": 175,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 80
+          "lineCount": 58
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 44
-        },
-        {
-          "id": "action-act_driveconverter",
-          "label": "ACT_DriveConverter",
-          "lineCount": 44
-        },
-        {
-          "id": "action-act_processcommand",
-          "label": "ACT_ProcessCommand",
-          "lineCount": 51
-        },
-        {
-          "id": "action-act_publishoutputs",
-          "label": "ACT_PublishOutputs",
-          "lineCount": 8
-        },
-        {
-          "id": "action-act_setcommdata",
-          "label": "ACT_SetCommData",
-          "lineCount": 17
+          "lineCount": 117
         }
       ]
     },
@@ -299,8 +232,8 @@
       "ext": ".TcPOU",
       "language": "st",
       "group": "control-pump",
-      "shard": "pump-valves",
-      "summary": "单路物理串口 Modbus TCP 单笔队列：锁内复核 SetStart、首发 + 2 次重试与 TF6250 原始错误透传",
+      "shard": "modbus",
+      "summary": "单路 Modbus 请求受理、传输与重试",
       "lineCount": 239,
       "sections": [
         {
@@ -332,8 +265,8 @@
       "ext": ".TcPOU",
       "language": "st",
       "group": "control-pump",
-      "shard": "pump-valves",
-      "summary": "1 转 8 路 Modbus TCP 转 RTU 非存储型转换器封装：8 路串口独立收发、空闲不轮询",
+      "shard": "modbus",
+      "summary": "八路 Modbus TCP 转 RTU 通道",
       "lineCount": 25,
       "sections": [
         {
@@ -356,7 +289,7 @@
       "language": "st",
       "group": "control-pump",
       "shard": "dosing",
-      "summary": "通用非阻塞 TCP 透传客户端：长连接保活、退避重连、发送前排空残留字节与递增接收序号",
+      "summary": "TCP 连接、发前排空、发送与接收状态机",
       "lineCount": 462,
       "sections": [
         {
@@ -382,94 +315,94 @@
       ]
     },
     {
-      "id": "FB_ValveDoubleBothFeedback",
-      "name": "FB_ValveDoubleBothFeedback",
-      "path": "POUs/Control/FB_ValveDoubleBothFeedback.TcPOU",
+      "id": "FB_AuxStation",
+      "name": "FB_AuxStation",
+      "path": "POUs/Equipment/AuxStation/FB_AuxStation.TcPOU",
       "ext": ".TcPOU",
       "language": "st",
-      "group": "control-valve",
-      "shard": "pump-valves",
-      "summary": "双线圈双反馈气动阀 Control 功能块：双反馈冲突检测优先与两向执行许可独立校验",
-      "lineCount": 84,
+      "group": "equipment-aux",
+      "shard": "system",
+      "summary": "辅助工位调用骨架，尚未进入主循环",
+      "lineCount": 26,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 24
+          "lineCount": 15
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 60
+          "lineCount": 11
         }
       ]
     },
     {
-      "id": "FB_ValveDoubleOpenFeedback",
-      "name": "FB_ValveDoubleOpenFeedback",
-      "path": "POUs/Control/FB_ValveDoubleOpenFeedback.TcPOU",
+      "id": "FB_AuxStation_Alarm",
+      "name": "FB_AuxStation_Alarm",
+      "path": "POUs/Equipment/AuxStation/Internal/FB_AuxStation_Alarm.TcPOU",
       "ext": ".TcPOU",
       "language": "st",
-      "group": "control-valve",
-      "shard": "pump-valves",
-      "summary": "双线圈单开反馈气动阀 Control 功能块：互斥线圈输出与状态码发布",
-      "lineCount": 80,
+      "group": "equipment-aux",
+      "shard": "system",
+      "summary": "辅助工位报警接口预留",
+      "lineCount": 5,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 23
+          "lineCount": 4
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 57
+          "lineCount": 1
         }
       ]
     },
     {
-      "id": "FB_ValveSingleNoFeedback",
-      "name": "FB_ValveSingleNoFeedback",
-      "path": "POUs/Control/FB_ValveSingleNoFeedback.TcPOU",
+      "id": "FB_AuxStation_Auto",
+      "name": "FB_AuxStation_Auto",
+      "path": "POUs/Equipment/AuxStation/Internal/FB_AuxStation_Auto.TcPOU",
       "ext": ".TcPOU",
       "language": "st",
-      "group": "control-valve",
-      "shard": "pump-valves",
-      "summary": "单线圈无反馈气动阀 Control 功能块：命令/执行许可隔离与单线圈保持输出",
-      "lineCount": 68,
+      "group": "equipment-aux",
+      "shard": "system",
+      "summary": "辅助工位自动接口预留",
+      "lineCount": 9,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 21
+          "lineCount": 8
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 47
+          "lineCount": 1
         }
       ]
     },
     {
-      "id": "FB_ValveSingleOpenFeedback",
-      "name": "FB_ValveSingleOpenFeedback",
-      "path": "POUs/Control/FB_ValveSingleOpenFeedback.TcPOU",
+      "id": "FB_AuxStation_Manual",
+      "name": "FB_AuxStation_Manual",
+      "path": "POUs/Equipment/AuxStation/Internal/FB_AuxStation_Manual.TcPOU",
       "ext": ".TcPOU",
       "language": "st",
-      "group": "control-valve",
-      "shard": "pump-valves",
-      "summary": "单线圈单开反馈气动阀 Control 功能块：开启到位检测与许可撤销保护",
-      "lineCount": 73,
+      "group": "equipment-aux",
+      "shard": "system",
+      "summary": "辅助工位手动接口预留",
+      "lineCount": 9,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 22
+          "lineCount": 8
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 51
+          "lineCount": 1
         }
       ]
     },
@@ -481,23 +414,58 @@
       "language": "st",
       "group": "equipment-chamber",
       "shard": "system",
-      "summary": "工艺腔室模块顶层实例：仅负责 Online/Offline 模式管理（ACT_ManageMode）与按扫描顺序编排内部功能块",
-      "lineCount": 268,
+      "summary": "命令采样、参数保存、位置判断、报警、模式仲裁与两路状态发布",
+      "lineCount": 390,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 63
+          "lineCount": 57
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 162
+          "lineCount": 87
+        },
+        {
+          "id": "action-act_axisposition",
+          "label": "ACT_AxisPosition",
+          "lineCount": 45
+        },
+        {
+          "id": "action-act_hostcommand",
+          "label": "ACT_HostCommand",
+          "lineCount": 69
         },
         {
           "id": "action-act_managemode",
           "label": "ACT_ManageMode",
-          "lineCount": 43
+          "lineCount": 56
+        },
+        {
+          "id": "action-act_publishhmi",
+          "label": "ACT_PublishHMI",
+          "lineCount": 22
+        },
+        {
+          "id": "action-act_publishscheduler",
+          "label": "ACT_PublishScheduler",
+          "lineCount": 15
+        },
+        {
+          "id": "action-act_savealarmparam",
+          "label": "ACT_SaveAlarmParam",
+          "lineCount": 8
+        },
+        {
+          "id": "action-act_saveaxisparam",
+          "label": "ACT_SaveAxisParam",
+          "lineCount": 8
+        },
+        {
+          "id": "action-act_writepersistentdata",
+          "label": "ACT_WritePersistentData",
+          "lineCount": 23
         }
       ]
     },
@@ -509,23 +477,23 @@
       "language": "st",
       "group": "equipment-chamber",
       "shard": "system",
-      "summary": "四层纯报警检测与锁存（Error A/B/C/D 各 64 路实时/锁存数组）+ 单腔报警复位 + 四项执行许可丢失锁存",
-      "lineCount": 234,
+      "summary": "A 至 D 四级实时检测、锁存、单腔复位与汇总",
+      "lineCount": 111,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 70
+          "lineCount": 30
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 82
+          "lineCount": 39
         },
         {
-          "id": "action-act_checkpermitlost",
-          "label": "ACT_CheckPermitLost",
-          "lineCount": 82
+          "id": "action-act_realtimealarm",
+          "label": "ACT_RealTimeAlarm",
+          "lineCount": 42
         }
       ]
     },
@@ -537,87 +505,18 @@
       "language": "st",
       "group": "equipment-chamber",
       "shard": "system",
-      "summary": "升降轴自动定位示例 10→20→25→30，核对本次 Busy 和 Done，超时转 800，C/D 异常转 900",
-      "lineCount": 169,
+      "summary": "第 0 步接收半自动或 Online 配方，后续工艺尚未实现",
+      "lineCount": 58,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 57
+          "lineCount": 38
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 112
-        }
-      ]
-    },
-    {
-      "id": "FB_Chamber_ComponentControl",
-      "name": "FB_Chamber_ComponentControl",
-      "path": "POUs/Equipment/Chamber/Internal/FB_Chamber_ComponentControl.TcPOU",
-      "ext": ".TcPOU",
-      "language": "st",
-      "group": "equipment-chamber",
-      "shard": "system",
-      "summary": "腔室工艺循环泵组件层：连接硬线反馈、许可、本地命令与独占 Modbus 通道",
-      "lineCount": 53,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "声明区 (VAR)",
-          "lineCount": 22
-        },
-        {
-          "id": "implementation",
-          "label": "主程序 (ST)",
-          "lineCount": 31
-        }
-      ]
-    },
-    {
-      "id": "FB_Chamber_HostCommand",
-      "name": "FB_Chamber_HostCommand",
-      "path": "POUs/Equipment/Chamber/Internal/FB_Chamber_HostCommand.TcPOU",
-      "ext": ".TcPOU",
-      "language": "st",
-      "group": "equipment-chamber",
-      "shard": "system",
-      "summary": "采样 43 路命令上升沿，校验原位确认并转交 Offline 启停请求，由 Auto 回报受理",
-      "lineCount": 400,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "声明区 (VAR)",
           "lineCount": 20
-        },
-        {
-          "id": "implementation",
-          "label": "主程序 (ST)",
-          "lineCount": 380
-        }
-      ]
-    },
-    {
-      "id": "FB_Chamber_Interlock",
-      "name": "FB_Chamber_Interlock",
-      "path": "POUs/Equipment/Chamber/Internal/FB_Chamber_Interlock.TcPOU",
-      "ext": ".TcPOU",
-      "language": "st",
-      "group": "equipment-chamber",
-      "shard": "system",
-      "summary": "腔室逐动作命令许可与执行许可：40 项 BOOL 动作许可、4 项执行许可与泵复位互斥条件",
-      "lineCount": 154,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "声明区 (VAR)",
-          "lineCount": 72
-        },
-        {
-          "id": "implementation",
-          "label": "主程序 (ST)",
-          "lineCount": 82
         }
       ]
     },
@@ -629,41 +528,18 @@
       "language": "st",
       "group": "equipment-chamber",
       "shard": "system",
-      "summary": "腔室手动命令转发：逐条核对许可并遵循“停止 > 复位 > 启动”硬线互斥优先级",
-      "lineCount": 266,
+      "summary": "手动三轴预设位与运动请求，工艺泵启停、复位和给定",
+      "lineCount": 226,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 13
+          "lineCount": 23
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 253
-        }
-      ]
-    },
-    {
-      "id": "FB_Chamber_StatePublish",
-      "name": "FB_Chamber_StatePublish",
-      "path": "POUs/Equipment/Chamber/Internal/FB_Chamber_StatePublish.TcPOU",
-      "ext": ".TcPOU",
-      "language": "st",
-      "group": "equipment-chamber",
-      "shard": "system",
-      "summary": "腔室模块级状态发布功能块：汇总模式、四层报警、Auto 步号、三轴稳定快照与 44 项许可，以头尾序号配对写入 Chamber_State",
-      "lineCount": 121,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "声明区 (VAR)",
-          "lineCount": 35
-        },
-        {
-          "id": "implementation",
-          "label": "主程序 (ST)",
-          "lineCount": 86
+          "lineCount": 203
         }
       ]
     },
@@ -675,7 +551,7 @@
       "language": "xml",
       "group": "tasks-unit",
       "shard": "system",
-      "summary": "ComTask 周期任务 XML 配置（1 ms，优先级 2）",
+      "summary": "通信任务配置 · 1 ms · 优先级 2",
       "lineCount": 16,
       "sections": [
         {
@@ -693,7 +569,7 @@
       "language": "xml",
       "group": "tasks-unit",
       "shard": "system",
-      "summary": "LogicTask 周期任务 XML 配置（2 ms，优先级 10）",
+      "summary": "逻辑任务配置 · 2 ms · 优先级 10",
       "lineCount": 16,
       "sections": [
         {
@@ -711,7 +587,7 @@
       "language": "xml",
       "group": "tasks-unit",
       "shard": "system",
-      "summary": "MotionTask 周期任务 XML 配置（1 ms，优先级 20）",
+      "summary": "运动任务配置 · 1 ms · 优先级 20",
       "lineCount": 16,
       "sections": [
         {
@@ -729,18 +605,28 @@
       "language": "st",
       "group": "tasks-unit",
       "shard": "system",
-      "summary": "Com 1 ms 任务：调用 8 路 Modbus 网关与 3 路定量加液泵 TCP 透传通道",
-      "lineCount": 60,
+      "summary": "1 ms 运行工艺泵、八路 Modbus 转换器和三路定量泵通信",
+      "lineCount": 161,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 22
+          "lineCount": 38
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 38
+          "lineCount": 78
+        },
+        {
+          "id": "action-act_publishpumpstate",
+          "label": "ACT_PublishPumpState",
+          "lineCount": 10
+        },
+        {
+          "id": "action-act_unpackpumpcommand",
+          "label": "ACT_UnpackPumpCommand",
+          "lineCount": 35
         }
       ]
     },
@@ -752,28 +638,28 @@
       "language": "st",
       "group": "tasks-unit",
       "shard": "system",
-      "summary": "Motion 1 ms 任务：轴命令拆包、调用 CH1 三轴实例、TestAndSet 成组发布轴反馈快照",
-      "lineCount": 359,
+      "summary": "1 ms 拆包三轴请求、调用伺服实例并成组发布反馈",
+      "lineCount": 398,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 19
+          "lineCount": 20
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 34
+          "lineCount": 24
         },
         {
           "id": "action-act_publishaxisstate",
           "label": "ACT_PublishAxisState",
-          "lineCount": 67
+          "lineCount": 73
         },
         {
           "id": "action-act_unpackaxiscommand",
           "label": "ACT_UnpackAxisCommand",
-          "lineCount": 239
+          "lineCount": 281
         }
       ]
     },
@@ -785,41 +671,18 @@
       "language": "st",
       "group": "tasks-unit",
       "shard": "system",
-      "summary": "Logic 2 ms 先映射输入，读取三轴快照，调用 fbCH1 和各泵，最后映射输出并发布状态",
-      "lineCount": 75,
+      "summary": "2 ms 映射输入、读取两组快照、调用 fbCH1、映射输出并发布状态",
+      "lineCount": 53,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 17
+          "lineCount": 14
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 58
-        }
-      ]
-    },
-    {
-      "id": "FB_DosingManual",
-      "name": "FB_DosingManual",
-      "path": "POUs/Unit/FB_DosingManual.TcPOU",
-      "ext": ".TcPOU",
-      "language": "st",
-      "group": "tasks-unit",
-      "shard": "system",
-      "summary": "定量加液泵 Logic 层手动交接：维持长连接 bEnable、锁竞争不中断 100 ms SetStart 超时计时",
-      "lineCount": 71,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "声明区 (VAR)",
-          "lineCount": 16
-        },
-        {
-          "id": "implementation",
-          "label": "主程序 (ST)",
-          "lineCount": 55
+          "lineCount": 39
         }
       ]
     },
@@ -831,18 +694,18 @@
       "language": "st",
       "group": "tasks-unit",
       "shard": "system",
-      "summary": "整机输入映射程序：通过 0..16 数组安全映射 DI/AI（通道 0 不启用防越界，坏点可改通道号）至 stCH1Input",
-      "lineCount": 94,
+      "summary": "按通道表读取三路 DI，标定流量、压力、温度和转速",
+      "lineCount": 40,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 9
+          "lineCount": 5
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 85
+          "lineCount": 35
         }
       ]
     },
@@ -854,7 +717,7 @@
       "language": "st",
       "group": "tasks-unit",
       "shard": "system",
-      "summary": "模块调用程序预留骨架",
+      "summary": "模块调用预留，目前由 LogicTask 直接调用 fbCH1",
       "lineCount": 4,
       "sections": [
         {
@@ -877,28 +740,18 @@
       "language": "st",
       "group": "tasks-unit",
       "shard": "system",
-      "summary": "整包发布 HMI 状态，逐扫重建 DO/AO，旧通道清零并检测 DO 重复分配",
-      "lineCount": 71,
+      "summary": "清空 DO/AO 数组后映射工艺泵运行和复位输出",
+      "lineCount": 24,
       "sections": [
         {
           "id": "declaration",
           "label": "声明区 (VAR)",
-          "lineCount": 18
+          "lineCount": 6
         },
         {
           "id": "implementation",
           "label": "主程序 (ST)",
-          "lineCount": 12
-        },
-        {
-          "id": "action-act_publishpumpstate",
-          "label": "ACT_PublishPumpState",
-          "lineCount": 2
-        },
-        {
-          "id": "action-act_mapphysicaloutputs",
-          "label": "ACT_MapPhysicalOutputs",
-          "lineCount": 39
+          "lineCount": 18
         }
       ]
     },
@@ -910,7 +763,7 @@
       "language": "st",
       "group": "tasks-unit",
       "shard": "system",
-      "summary": "整机调度程序预留骨架",
+      "summary": "整机调度预留空程序",
       "lineCount": 4,
       "sections": [
         {
@@ -926,6 +779,29 @@
       ]
     },
     {
+      "id": "StatePublish",
+      "name": "StatePublish",
+      "path": "POUs/Unit/StatePublish.TcPOU",
+      "ext": ".TcPOU",
+      "language": "st",
+      "group": "tasks-unit",
+      "shard": "system",
+      "summary": "以非零递增的首尾序号包围 CH1 状态，发布到 GVL_HMI.State",
+      "lineCount": 18,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "声明区 (VAR)",
+          "lineCount": 9
+        },
+        {
+          "id": "implementation",
+          "label": "主程序 (ST)",
+          "lineCount": 9
+        }
+      ]
+    },
+    {
       "id": "AxisCommand",
       "name": "AxisCommand",
       "path": "DUTs/Axis/AxisCommand.TcDUT",
@@ -933,13 +809,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "轴控制命令契约结构（11 项一次性请求 + 定位/速度/动态参数）",
-      "lineCount": 28,
+      "summary": "运动任务消费的一次性请求与运动参数",
+      "lineCount": 33,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 28
+          "lineCount": 33
         }
       ]
     },
@@ -951,13 +827,85 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "轴实时反馈状态结构（使能/就绪/停稳/回参/错误汇总与位置速度）",
-      "lineCount": 31,
+      "summary": "轴状态、回参、位置、速度与诊断反馈",
+      "lineCount": 35,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 31
+          "lineCount": 35
+        }
+      ]
+    },
+    {
+      "id": "Chamber_ManualLiftCommand",
+      "name": "Chamber_ManualLiftCommand",
+      "path": "DUTs/Axis/Chamber_ManualLiftCommand.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "升降轴手动操作与预设位请求",
+      "lineCount": 22,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 22
+        }
+      ]
+    },
+    {
+      "id": "Chamber_ManualSpinCommand",
+      "name": "Chamber_ManualSpinCommand",
+      "path": "DUTs/Axis/Chamber_ManualSpinCommand.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "旋转轴手动操作与预设位请求",
+      "lineCount": 9,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 9
+        }
+      ]
+    },
+    {
+      "id": "Chamber_ManualTiltCommand",
+      "name": "Chamber_ManualTiltCommand",
+      "path": "DUTs/Axis/Chamber_ManualTiltCommand.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "倾斜轴手动操作与预设位请求",
+      "lineCount": 10,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 10
+        }
+      ]
+    },
+    {
+      "id": "ManualAxisCommand",
+      "name": "ManualAxisCommand",
+      "path": "DUTs/Axis/ManualAxisCommand.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "通用手动轴命令定义",
+      "lineCount": 23,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 23
         }
       ]
     },
@@ -969,13 +917,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "辅助工位命令结构预留",
-      "lineCount": 27,
+      "summary": "辅助工位命令定义",
+      "lineCount": 18,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 27
+          "lineCount": 18
         }
       ]
     },
@@ -987,13 +935,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "工艺腔室上位机命令结构（三轴、工艺循环泵、原位确认 bReset、单腔报警复位 bAlarmReset 与 Offline 自动启停）",
-      "lineCount": 17,
+      "summary": "手动三轴与泵、模式申请、半自动启停和报警复位",
+      "lineCount": 18,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 17
+          "lineCount": 18
         }
       ]
     },
@@ -1005,31 +953,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "通用通讯命令数据结构",
+      "summary": "通信命令定义",
       "lineCount": 54,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
           "lineCount": 54
-        }
-      ]
-    },
-    {
-      "id": "DosingPumpCommand",
-      "name": "DosingPumpCommand",
-      "path": "DUTs/Command/DosingPumpCommand.TcDUT",
-      "ext": ".TcDUT",
-      "language": "st",
-      "group": "duts-gvls",
-      "shard": "system",
-      "summary": "定量加液泵命令结构（持续 bEnable 与初始化/加液/速度读写脉冲）",
-      "lineCount": 21,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "数据类型定义",
-          "lineCount": 21
         }
       ]
     },
@@ -1041,13 +971,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "磁悬浮循环泵命令结构（硬线启停复位与转速/流量读写脉冲）",
-      "lineCount": 15,
+      "summary": "工艺泵启停、复位、转速与流量请求",
+      "lineCount": 14,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 15
+          "lineCount": 14
         }
       ]
     },
@@ -1059,13 +989,49 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "定量加液泵跨任务交接结构（bLock、SetStart、Busy、bEnable 与命令快照）",
+      "summary": "定量泵报文、连接使能与受理握手",
       "lineCount": 9,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
           "lineCount": 9
+        }
+      ]
+    },
+    {
+      "id": "AuxStation_Input",
+      "name": "AuxStation_Input",
+      "path": "DUTs/DeviceIO/AuxStation_Input.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "辅助工位输入定义",
+      "lineCount": 16,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 16
+        }
+      ]
+    },
+    {
+      "id": "AuxStation_Output",
+      "name": "AuxStation_Output",
+      "path": "DUTs/DeviceIO/AuxStation_Output.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "辅助工位输出定义",
+      "lineCount": 10,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 10
         }
       ]
     },
@@ -1077,13 +1043,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "工艺腔室内部逻辑输入结构（DI/AI 及对应 *Valid 有效标志，源自整机 InputMapping）",
-      "lineCount": 19,
+      "summary": "逻辑输入与标定后的模拟量",
+      "lineCount": 12,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 19
+          "lineCount": 12
         }
       ]
     },
@@ -1095,13 +1061,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "工艺腔室内部逻辑输出结构（DO/AO 工程量，交整机 OutputMapping 映射到 0..16 数组）",
-      "lineCount": 10,
+      "summary": "工艺泵运行使能和复位输出",
+      "lineCount": 7,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 10
+          "lineCount": 7
         }
       ]
     },
@@ -1113,13 +1079,49 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "整机 0..16 统一 IO 数组、通道号重映射表与模拟量斜率/偏移标定结构（通道 0 不启用）",
+      "summary": "物理 I/O 数组、通道表和模拟量标定",
       "lineCount": 21,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
           "lineCount": 21
+        }
+      ]
+    },
+    {
+      "id": "Chamber_AlarmParam",
+      "name": "Chamber_AlarmParam",
+      "path": "DUTs/DeviceState/Chamber/Chamber_AlarmParam.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "工艺阈值与固定压力硬限",
+      "lineCount": 9,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 9
+        }
+      ]
+    },
+    {
+      "id": "Chamber_AlarmSetting",
+      "name": "Chamber_AlarmSetting",
+      "path": "DUTs/DeviceState/Chamber/Chamber_AlarmSetting.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "报警参数编辑、默认值、生效值与保存结果",
+      "lineCount": 14,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 14
         }
       ]
     },
@@ -1131,7 +1133,7 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "工艺腔室 ABCD 四层 64 路实时/锁存报警数组（ARRAY[0..63] OF BOOL）与汇总结构",
+      "summary": "A 至 D 各 64 个实时位与记录位",
       "lineCount": 21,
       "sections": [
         {
@@ -1142,74 +1144,128 @@
       ]
     },
     {
-      "id": "Chamber_AxisPermitState",
-      "name": "Chamber_AxisPermitState",
-      "path": "DUTs/DeviceState/Chamber/Chamber_AxisPermitState.TcDUT",
+      "id": "Chamber_AxisParam",
+      "name": "Chamber_AxisParam",
+      "path": "DUTs/DeviceState/Chamber/Chamber_AxisParam.TcDUT",
       "ext": ".TcDUT",
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "单轴许可发布结构（1 项执行许可 + 11 项逐动作命令许可）",
-      "lineCount": 16,
+      "summary": "升降、倾斜与旋转轴参数集合",
+      "lineCount": 7,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 16
+          "lineCount": 7
         }
       ]
     },
     {
-      "id": "Chamber_PermitLostState",
-      "name": "Chamber_PermitLostState",
-      "path": "DUTs/DeviceState/Chamber/Chamber_PermitLostState.TcDUT",
+      "id": "Chamber_AxisPosition",
+      "name": "Chamber_AxisPosition",
+      "path": "DUTs/DeviceState/Chamber/Chamber_AxisPosition.TcDUT",
       "ext": ".TcDUT",
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "工艺腔室 fbError 四设备执行许可丢失锁存发布结构",
-      "lineCount": 8,
+      "summary": "三轴预设位置的停稳与到位标志",
+      "lineCount": 24,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 8
+          "lineCount": 24
         }
       ]
     },
     {
-      "id": "Chamber_PermitState",
-      "name": "Chamber_PermitState",
-      "path": "DUTs/DeviceState/Chamber/Chamber_PermitState.TcDUT",
+      "id": "Chamber_AxisSetting",
+      "name": "Chamber_AxisSetting",
+      "path": "DUTs/DeviceState/Chamber/Chamber_AxisSetting.TcDUT",
       "ext": ".TcDUT",
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "工艺腔室 44 项许可汇总发布结构（原位确认 + 三轴 + 工艺循环泵）",
+      "summary": "轴参数编辑、回读及保存结果",
+      "lineCount": 13,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 13
+        }
+      ]
+    },
+    {
+      "id": "Chamber_LiftParam",
+      "name": "Chamber_LiftParam",
+      "path": "DUTs/DeviceState/Chamber/Chamber_LiftParam.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "升降轴预设位置与手动参数",
+      "lineCount": 21,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 21
+        }
+      ]
+    },
+    {
+      "id": "Chamber_ProcessAlarmParam",
+      "name": "Chamber_ProcessAlarmParam",
+      "path": "DUTs/DeviceState/Chamber/Chamber_ProcessAlarmParam.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "流量、温度和压力的工艺报警阈值",
+      "lineCount": 13,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 13
+        }
+      ]
+    },
+    {
+      "id": "Chamber_Recipe",
+      "name": "Chamber_Recipe",
+      "path": "DUTs/DeviceState/Chamber/Chamber_Recipe.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "本次配方中的工艺报警阈值",
+      "lineCount": 5,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 5
+        }
+      ]
+    },
+    {
+      "id": "Chamber_SpinParam",
+      "name": "Chamber_SpinParam",
+      "path": "DUTs/DeviceState/Chamber/Chamber_SpinParam.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "旋转轴预设位置与手动参数",
       "lineCount": 9,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
           "lineCount": 9
-        }
-      ]
-    },
-    {
-      "id": "Chamber_PumpPermitState",
-      "name": "Chamber_PumpPermitState",
-      "path": "DUTs/DeviceState/Chamber/Chamber_PumpPermitState.TcDUT",
-      "ext": ".TcDUT",
-      "language": "st",
-      "group": "duts-gvls",
-      "shard": "system",
-      "summary": "工艺循环泵许可发布结构（1 项执行许可 + 6 项逐动作命令许可）",
-      "lineCount": 11,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "数据类型定义",
-          "lineCount": 11
         }
       ]
     },
@@ -1221,13 +1277,31 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "工艺腔室发布状态结构（前 40 B 兼容 + 三轴快照 + 44 项许可 + 四层报警 + Auto 步号 + 头尾序号）",
-      "lineCount": 28,
+      "summary": "腔室模式、三轴位置、设备反馈、报警和自动状态",
+      "lineCount": 22,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 28
+          "lineCount": 22
+        }
+      ]
+    },
+    {
+      "id": "Chamber_TiltParam",
+      "name": "Chamber_TiltParam",
+      "path": "DUTs/DeviceState/Chamber/Chamber_TiltParam.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "倾斜轴预设位置与手动参数",
+      "lineCount": 9,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 9
         }
       ]
     },
@@ -1239,7 +1313,7 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "工艺腔室模式枚举（Unknown / Manual / SingleRun / Online）",
+      "summary": "Unknown、Manual、SemiAuto、Online 四种模式值",
       "lineCount": 10,
       "sections": [
         {
@@ -1257,13 +1331,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "定量加液泵状态结构（连接/初始化/加液进度/交接超时与最近报文）",
-      "lineCount": 46,
+      "summary": "定量泵通信状态、应答和错误码",
+      "lineCount": 13,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 46
+          "lineCount": 13
         }
       ]
     },
@@ -1275,31 +1349,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "上位机读取总状态快照结构（头尾序号 + CH1_State + aDosingPumpState[1..3]）",
-      "lineCount": 8,
+      "summary": "首尾序号与 CH1 状态整包",
+      "lineCount": 7,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
-          "lineCount": 8
-        }
-      ]
-    },
-    {
-      "id": "ModbusTcpWriteState",
-      "name": "ModbusTcpWriteState",
-      "path": "DUTs/DeviceState/ModbusTcpWriteState.TcDUT",
-      "ext": ".TcDUT",
-      "language": "st",
-      "group": "duts-gvls",
-      "shard": "system",
-      "summary": "Modbus TCP 写状态辅助结构",
-      "lineCount": 11,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "数据类型定义",
-          "lineCount": 11
+          "lineCount": 7
         }
       ]
     },
@@ -1311,67 +1367,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "磁悬浮循环泵状态结构（硬线输出、实际/通信转速、交接超时与错误码）",
+      "summary": "工艺泵硬线与通信反馈",
       "lineCount": 21,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
           "lineCount": 21
-        }
-      ]
-    },
-    {
-      "id": "ModbusChannelReadResult",
-      "name": "ModbusChannelReadResult",
-      "path": "DUTs/Modbus/ModbusChannelReadResult.TcDUT",
-      "ext": ".TcDUT",
-      "language": "st",
-      "group": "duts-gvls",
-      "shard": "system",
-      "summary": "Modbus 通道读取结果结构",
-      "lineCount": 9,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "数据类型定义",
-          "lineCount": 9
-        }
-      ]
-    },
-    {
-      "id": "ModbusChannelReadTable",
-      "name": "ModbusChannelReadTable",
-      "path": "DUTs/Modbus/ModbusChannelReadTable.TcDUT",
-      "ext": ".TcDUT",
-      "language": "st",
-      "group": "duts-gvls",
-      "shard": "system",
-      "summary": "Modbus 通道读取表结构",
-      "lineCount": 10,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "数据类型定义",
-          "lineCount": 10
-        }
-      ]
-    },
-    {
-      "id": "ModbusChannelWrite",
-      "name": "ModbusChannelWrite",
-      "path": "DUTs/Modbus/ModbusChannelWrite.TcDUT",
-      "ext": ".TcDUT",
-      "language": "st",
-      "group": "duts-gvls",
-      "shard": "system",
-      "summary": "Modbus 通道写入结构",
-      "lineCount": 12,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "数据类型定义",
-          "lineCount": 12
         }
       ]
     },
@@ -1383,13 +1385,49 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "Modbus 单路串口交接结构（bLock、SetStart、Busy、Done、读写缓冲与错误码）",
+      "summary": "单路 Modbus 请求和传输结果",
       "lineCount": 19,
       "sections": [
         {
           "id": "declaration",
           "label": "数据类型定义",
           "lineCount": 19
+        }
+      ]
+    },
+    {
+      "id": "Chamber_SchedulerInput",
+      "name": "Chamber_SchedulerInput",
+      "path": "DUTs/Scheduler/Chamber_SchedulerInput.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "调度请求、进出片信号与待接收配方",
+      "lineCount": 23,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 23
+        }
+      ]
+    },
+    {
+      "id": "Chamber_SchedulerOutput",
+      "name": "Chamber_SchedulerOutput",
+      "path": "DUTs/Scheduler/Chamber_SchedulerOutput.TcDUT",
+      "ext": ".TcDUT",
+      "language": "st",
+      "group": "duts-gvls",
+      "shard": "system",
+      "summary": "模式、配方确认、故障及进出片反馈",
+      "lineCount": 21,
+      "sections": [
+        {
+          "id": "declaration",
+          "label": "数据类型定义",
+          "lineCount": 21
         }
       ]
     },
@@ -1401,13 +1439,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "上位机公开接口全局变量：stCH1Command、aDosingPumpCommand[1..3] 与 State 快照",
-      "lineCount": 10,
+      "summary": "命令、轴参数、报警参数、半自动配方与状态整包",
+      "lineCount": 14,
       "sections": [
         {
           "id": "declaration",
           "label": "全局变量定义",
-          "lineCount": 10
+          "lineCount": 14
         }
       ]
     },
@@ -1419,7 +1457,7 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "整机 IO_List（0..16）、单腔逻辑映射桥（stCH1Input/stCH1Output）与 NC 轴引用",
+      "summary": "整机 I/O、CH1 逻辑输入输出和 NC 轴引用",
       "lineCount": 21,
       "sections": [
         {
@@ -1437,13 +1475,13 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "跨任务交接全局变量：三轴执行区/许可/快照锁、8 路 Modbus 网关与 3 路定量加液泵通道",
-      "lineCount": 28,
+      "summary": "三轴和泵的跨任务执行区、反馈与快照锁",
+      "lineCount": 22,
       "sections": [
         {
           "id": "declaration",
           "label": "全局变量定义",
-          "lineCount": 28
+          "lineCount": 22
         }
       ]
     }

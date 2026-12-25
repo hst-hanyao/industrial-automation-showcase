@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_Recipe" Id="{1ab2afac-066c-552c-9f7a-a7b78346614d}">
+    <Declaration><![CDATA[TYPE Chamber_Recipe :
+STRUCT
+    stProcessAlarm : Chamber_ProcessAlarmParam; // 工艺步骤 50 至 500 使用的报警上下限
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

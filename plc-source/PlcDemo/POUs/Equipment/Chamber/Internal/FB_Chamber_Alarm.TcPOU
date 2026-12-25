@@ -1,246 +1,123 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
-  <POU Name="FB_Chamber_Alarm" Id="{4bfaa6ca-94ea-4a18-9f86-1ba6f407c9d4}" SpecialFunc="None">
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <POU Name="FB_Chamber_Alarm" Id="{4119e03d-3ebf-561e-a297-69980b7f4874}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber_Alarm
 // 纯报警检测与锁存功能块：不发设备命令、不修改许可、不写物理输出。
 // 四层报警（Error A / B / C / D）各自维护 64 路实时数组（0..63）与 64 路锁存数组（0..63）：
 //   - A：提示/软预警（如模拟量超软上下限），不触发 Auto 停机
 //   - B：一般告警（如工艺带偏离、通信异常），不触发 Auto 异常跳转
-//   - C：工艺故障（如轴错、泵硬线断线、模拟量超硬限），触发 Auto 进入 900 异常流程
-//   - D：安全/严重故障（如急停/安全门、执行许可丢失），触发 Auto 进入 900 异常流程
+//   - C：工艺故障（如轴错、泵硬线断线、模拟量超硬限），阻止进入自动模式和接收配方
+//   - D：安全/严重故障（如急停、安全门），阻止进入自动模式和接收配方
 // 报警复位由 Chamber_Command.bAlarmReset 接入，仅作用于本腔室（非全局），且仅当对应实时位无报警时清除锁存位。
 VAR_INPUT
     // ---------- 检测信号输入（由整机 InputMapping 与设备反馈传入） ----------
-    stInput         : Chamber_Input; // 腔室映射输入（含有效位 *Valid，通道 0 未启用时不误报）
+    stInput         : Chamber_Input; // 腔室映射输入
     stLiftAxisState : AxisState; // 升降轴状态
     stTiltAxisState : AxisState; // 倾斜轴状态
     stSpinAxisState : AxisState; // 旋转轴状态
-    stPumpState     : PumpState; // 工艺循环泵状态
+    stPumpState     : PumpState; // 工艺泵状态
 
     // ---------- 本腔室单个报警复位请求（源自 Chamber_Command.bAlarmReset） ----------
-    bAlarmReset : BOOL;
+    bAlarmReset : BOOL; // 本腔室报警复位脉冲，仅清除实时条件已消失的锁存报警
 
-    // ---------- 模拟量报警上下限阈值（示例默认值，实机按工艺表配置） ----------
-    lrFlowWarnLow       : LREAL := 1.0;   // Error A：流量软下限
-    lrFlowWarnHigh      : LREAL := 20.0;  // Error A：流量软上限
-    lrPressureWarnLow   : LREAL := 10.0;  // Error A：压力软下限
-    lrPressureWarnHigh  : LREAL := 100.0; // Error A：压力软上限
-    lrTempWarnLow       : LREAL := 15.0;  // Error A：温度软下限
-    lrTempWarnHigh      : LREAL := 45.0;  // Error A：温度软上限
-    lrFlowAlarmBLow     : LREAL := 0.5;   // Error B：流量工艺带下限
-    lrFlowAlarmBHigh    : LREAL := 25.0;  // Error B：流量工艺带上限
-    lrPressureFaultLow  : LREAL := 5.0;   // Error C：压力硬下限
-    lrPressureFaultHigh : LREAL := 120.0; // Error C：压力硬上限
-
-    // ---------- 四项执行许可丢失监控输入（由 ACT_CheckPermitLost 在 Interlock 之后采样） ----------
-    bLiftAxisExecutePermit : BOOL;
-    bLiftAxisReset         : BOOL;
-    bTiltAxisExecutePermit : BOOL;
-    bTiltAxisReset         : BOOL;
-    bSpinAxisExecutePermit : BOOL;
-    bSpinAxisReset         : BOOL;
-    bPumpExecutePermit     : BOOL;
-    bPumpReset             : BOOL;
+    bSaveError   : BOOL; // 本腔室参数持久化写入失败脉冲
+    stAlarmParam : Chamber_AlarmParam; // FB_Chamber 选定的本扫生效报警阈值
 END_VAR
 
 VAR_OUTPUT
-    // 四层锁存汇总位
-    bErrorA : BOOL;
-    bErrorB : BOOL;
-    bErrorC : BOOL;
-    bErrorD : BOOL;
-
-    // 四层 64 路实时/锁存报警状态包（供 StatePublish 发布）
-    stAlarmState : Chamber_AlarmState;
-
-    // 保留既有四项执行许可丢失锁存输出
-    bLiftAxisExecutePermitLost : BOOL;
-    bTiltAxisExecutePermitLost : BOOL;
-    bSpinAxisExecutePermitLost : BOOL;
-    bPumpExecutePermitLost     : BOOL;
+    stAlarmState : Chamber_AlarmState; // 本腔室四级实时、锁存及汇总报警快照
 END_VAR
 
 VAR
-    _bPrevLiftAxisPermit : BOOL;
-    _bPrevTiltAxisPermit : BOOL;
-    _bPrevSpinAxisPermit : BOOL;
-    _bPrevPumpPermit     : BOOL;
-    _nIdx                : INT;
-    _bSumA               : BOOL;
-    _bSumB               : BOOL;
-    _bSumC               : BOOL;
-    _bSumD               : BOOL;
+    _nIdx : INT; // 四级报警共用点号
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[// 1. 每扫先清空四层实时数组（保留 Error D[2..5] 许可丢失位由 ACT_CheckPermitLost 刷新，首扫不虚报）
-FOR _nIdx := 0 TO 63 DO
-    stAlarmState.aErrorARealtime[_nIdx] := FALSE;
-    stAlarmState.aErrorBRealtime[_nIdx] := FALSE;
-    stAlarmState.aErrorCRealtime[_nIdx] := FALSE;
-    IF (_nIdx < 2) OR (_nIdx > 5) THEN
-        stAlarmState.aErrorDRealtime[_nIdx] := FALSE;
-    END_IF;
-END_FOR;
+      <ST><![CDATA[// 1. 更新全部已用报警点，复位依据本扫实时状态。
+ACT_RealTimeAlarm();
 
-// 2. 纯报警条件检测示例（仅在通道有效 *Valid=TRUE 时检测，防止通道 0 未启用误报）
-// ---- Error A：软预警（例如模拟量超出软上下限，不触发 Auto 停机） ----
-IF stInput.bFlowValid THEN
-    stAlarmState.aErrorARealtime[0] := (stInput.lrFlowActual < lrFlowWarnLow) OR (stInput.lrFlowActual > lrFlowWarnHigh);
-END_IF;
-IF stInput.bPressureValid THEN
-    stAlarmState.aErrorARealtime[1] := (stInput.lrPressureActual < lrPressureWarnLow) OR (stInput.lrPressureActual > lrPressureWarnHigh);
-END_IF;
-IF stInput.bTempValid THEN
-    stAlarmState.aErrorARealtime[2] := (stInput.lrTempActual < lrTempWarnLow) OR (stInput.lrTempActual > lrTempWarnHigh);
-END_IF;
+// 2. 同一扫描内完成锁存、复位和汇总，实时报警优先。
+stAlarmState.bErrorA := FALSE;
+stAlarmState.bErrorB := FALSE;
+stAlarmState.bErrorC := FALSE;
+stAlarmState.bErrorD := FALSE;
 
-// ---- Error B：一般告警（例如流量超出工艺带或通信重试/超时，不触发 Auto 异常跳转） ----
-IF stInput.bFlowValid THEN
-    stAlarmState.aErrorBRealtime[0] := (stInput.lrFlowActual < lrFlowAlarmBLow) OR (stInput.lrFlowActual > lrFlowAlarmBHigh);
-END_IF;
-stAlarmState.aErrorBRealtime[1] := (stPumpState.uCommErrorID <> 0) OR stPumpState.bSetStartTimeout;
-
-// ---- Error C：工艺故障（触发 Auto 进入 900 异常流程） ----
-IF stInput.bPumpFaultValid THEN
-    stAlarmState.aErrorCRealtime[0] := NOT stInput.bPumpFaultInputNC;
-END_IF;
-stAlarmState.aErrorCRealtime[1] := stLiftAxisState.bError;
-stAlarmState.aErrorCRealtime[2] := stTiltAxisState.bError;
-stAlarmState.aErrorCRealtime[3] := stSpinAxisState.bError;
-IF stInput.bPressureValid THEN
-    stAlarmState.aErrorCRealtime[4] := (stInput.lrPressureActual < lrPressureFaultLow) OR (stInput.lrPressureActual > lrPressureFaultHigh);
-END_IF;
-
-// ---- Error D：安全/严重故障（触发 Auto 进入 900 异常流程；D[2..5] 在 ACT_CheckPermitLost 中映射） ----
-IF stInput.bEStopValid THEN
-    stAlarmState.aErrorDRealtime[0] := NOT stInput.bEStopOK;
-END_IF;
-IF stInput.bLidClosedValid THEN
-    stAlarmState.aErrorDRealtime[1] := NOT stInput.bLidClosed;
-END_IF;
-
-// 3. 置位优先更新锁存数组并汇总 bErrorA..D（本扫 Interlock 与 Auto 立即可见新报警）
 FOR _nIdx := 0 TO 63 DO
     IF stAlarmState.aErrorARealtime[_nIdx] THEN
         stAlarmState.aErrorARecord[_nIdx] := TRUE;
+    ELSIF bAlarmReset THEN
+        stAlarmState.aErrorARecord[_nIdx] := FALSE;
     END_IF;
+
     IF stAlarmState.aErrorBRealtime[_nIdx] THEN
         stAlarmState.aErrorBRecord[_nIdx] := TRUE;
+    ELSIF bAlarmReset THEN
+        stAlarmState.aErrorBRecord[_nIdx] := FALSE;
     END_IF;
+
     IF stAlarmState.aErrorCRealtime[_nIdx] THEN
         stAlarmState.aErrorCRecord[_nIdx] := TRUE;
+    ELSIF bAlarmReset THEN
+        stAlarmState.aErrorCRecord[_nIdx] := FALSE;
     END_IF;
+
     IF stAlarmState.aErrorDRealtime[_nIdx] THEN
         stAlarmState.aErrorDRecord[_nIdx] := TRUE;
+    ELSIF bAlarmReset THEN
+        stAlarmState.aErrorDRecord[_nIdx] := FALSE;
     END_IF;
-END_FOR;
 
-_bSumA := FALSE;
-_bSumB := FALSE;
-_bSumC := FALSE;
-_bSumD := FALSE;
-FOR _nIdx := 0 TO 63 DO
-    IF stAlarmState.aErrorARecord[_nIdx] THEN _bSumA := TRUE; END_IF;
-    IF stAlarmState.aErrorBRecord[_nIdx] THEN _bSumB := TRUE; END_IF;
-    IF stAlarmState.aErrorCRecord[_nIdx] THEN _bSumC := TRUE; END_IF;
-    IF stAlarmState.aErrorDRecord[_nIdx] THEN _bSumD := TRUE; END_IF;
+    stAlarmState.bErrorA := stAlarmState.bErrorA OR stAlarmState.aErrorARecord[_nIdx];
+    stAlarmState.bErrorB := stAlarmState.bErrorB OR stAlarmState.aErrorBRecord[_nIdx];
+    stAlarmState.bErrorC := stAlarmState.bErrorC OR stAlarmState.aErrorCRecord[_nIdx];
+    stAlarmState.bErrorD := stAlarmState.bErrorD OR stAlarmState.aErrorDRecord[_nIdx];
 END_FOR;
-
-bErrorA := _bSumA;
-bErrorB := _bSumB;
-bErrorC := _bSumC;
-bErrorD := _bSumD;
-stAlarmState.bErrorA := _bSumA;
-stAlarmState.bErrorB := _bSumB;
-stAlarmState.bErrorC := _bSumC;
-stAlarmState.bErrorD := _bSumD;
 ]]></ST>
     </Implementation>
-    <Action Name="ACT_CheckPermitLost" Id="{126adf9d-8906-425b-9867-1c7f0f0f54fc}">
+    <Action Name="ACT_RealTimeAlarm" Id="{4d46a6bb-0861-54ff-977b-09386de83deb}">
       <Implementation>
-        <ST><![CDATA[// 在 fbInterlock 与 fbHostCommand 执行后调用：
-//   1. 锁存四项执行许可 TRUE→FALSE 下降沿（首扫 _bPrev*Permit 初值为 FALSE，不虚报）
-//   2. 同步映射至 Error D[2..5]
-//   3. 执行本腔室单个报警复位：判断对应实时数组位无报警，才复位锁存数组位（置位优先）
+        <ST><![CDATA[// ---------- A 级提示及软预警，A04..A63 预留 ----------
+// A00 流量超出预警范围
+stAlarmState.aErrorARealtime[0] := (stInput.lrFlowActual < stAlarmParam.stProcessAlarm.lrFlowWarnLow) OR (stInput.lrFlowActual > stAlarmParam.stProcessAlarm.lrFlowWarnHigh);
 
-IF _bPrevLiftAxisPermit AND NOT bLiftAxisExecutePermit THEN
-    bLiftAxisExecutePermitLost := TRUE;
-ELSIF (bLiftAxisReset OR bAlarmReset) AND bLiftAxisExecutePermit THEN
-    bLiftAxisExecutePermitLost := FALSE;
-END_IF;
-_bPrevLiftAxisPermit := bLiftAxisExecutePermit;
+// A01 压力超出预警范围
+stAlarmState.aErrorARealtime[1] := (stInput.lrPressureActual < stAlarmParam.stProcessAlarm.lrPressureWarnLow) OR (stInput.lrPressureActual > stAlarmParam.stProcessAlarm.lrPressureWarnHigh);
 
-IF _bPrevTiltAxisPermit AND NOT bTiltAxisExecutePermit THEN
-    bTiltAxisExecutePermitLost := TRUE;
-ELSIF (bTiltAxisReset OR bAlarmReset) AND bTiltAxisExecutePermit THEN
-    bTiltAxisExecutePermitLost := FALSE;
-END_IF;
-_bPrevTiltAxisPermit := bTiltAxisExecutePermit;
+// A02 温度超出预警范围
+stAlarmState.aErrorARealtime[2] := (stInput.lrTempActual < stAlarmParam.stProcessAlarm.lrTempWarnLow) OR (stInput.lrTempActual > stAlarmParam.stProcessAlarm.lrTempWarnHigh);
 
-IF _bPrevSpinAxisPermit AND NOT bSpinAxisExecutePermit THEN
-    bSpinAxisExecutePermitLost := TRUE;
-ELSIF (bSpinAxisReset OR bAlarmReset) AND bSpinAxisExecutePermit THEN
-    bSpinAxisExecutePermitLost := FALSE;
-END_IF;
-_bPrevSpinAxisPermit := bSpinAxisExecutePermit;
+// A03 报警参数或三轴参数持久化写入失败
+stAlarmState.aErrorARealtime[3] := bSaveError;
 
-IF _bPrevPumpPermit AND NOT bPumpExecutePermit THEN
-    bPumpExecutePermitLost := TRUE;
-ELSIF (bPumpReset OR bAlarmReset) AND bPumpExecutePermit THEN
-    bPumpExecutePermitLost := FALSE;
-END_IF;
-_bPrevPumpPermit := bPumpExecutePermit;
+// ---------- B 级一般报警，B02..B63 预留 ----------
+// B00 流量超出工艺带
+stAlarmState.aErrorBRealtime[0] := (stInput.lrFlowActual < stAlarmParam.stProcessAlarm.lrFlowAlarmBLow) OR (stInput.lrFlowActual > stAlarmParam.stProcessAlarm.lrFlowAlarmBHigh);
 
-// 映射至 Error D[2..5]（仅在已发生下降沿且许可未恢复时保持实时位 TRUE，避免首扫误报）
-stAlarmState.aErrorDRealtime[2] := bLiftAxisExecutePermitLost AND NOT bLiftAxisExecutePermit;
-stAlarmState.aErrorDRealtime[3] := bTiltAxisExecutePermitLost AND NOT bTiltAxisExecutePermit;
-stAlarmState.aErrorDRealtime[4] := bSpinAxisExecutePermitLost AND NOT bSpinAxisExecutePermit;
-stAlarmState.aErrorDRealtime[5] := bPumpExecutePermitLost AND NOT bPumpExecutePermit;
+// B01 工艺泵通信错误或指令交接超时
+stAlarmState.aErrorBRealtime[1] := stPumpState.uCommErrorID <> 0;
 
-IF bLiftAxisExecutePermitLost THEN stAlarmState.aErrorDRecord[2] := TRUE; END_IF;
-IF bTiltAxisExecutePermitLost THEN stAlarmState.aErrorDRecord[3] := TRUE; END_IF;
-IF bSpinAxisExecutePermitLost THEN stAlarmState.aErrorDRecord[4] := TRUE; END_IF;
-IF bPumpExecutePermitLost     THEN stAlarmState.aErrorDRecord[5] := TRUE; END_IF;
+// ---------- C 级工艺故障，C05..C63 预留 ----------
+// C00 工艺泵常闭故障输入断开
+stAlarmState.aErrorCRealtime[0] := NOT stInput.bPumpFaultInputNC;
 
-// 本腔室单个报警复位（非全局）：仅当实时数组对应位无报警时，清除锁存数组对应位
-IF bAlarmReset THEN
-    FOR _nIdx := 0 TO 63 DO
-        IF NOT stAlarmState.aErrorARealtime[_nIdx] THEN
-            stAlarmState.aErrorARecord[_nIdx] := FALSE;
-        END_IF;
-        IF NOT stAlarmState.aErrorBRealtime[_nIdx] THEN
-            stAlarmState.aErrorBRecord[_nIdx] := FALSE;
-        END_IF;
-        IF NOT stAlarmState.aErrorCRealtime[_nIdx] THEN
-            stAlarmState.aErrorCRecord[_nIdx] := FALSE;
-        END_IF;
-        IF NOT stAlarmState.aErrorDRealtime[_nIdx] THEN
-            stAlarmState.aErrorDRecord[_nIdx] := FALSE;
-        END_IF;
-    END_FOR;
-END_IF;
+// C01 升降轴故障
+stAlarmState.aErrorCRealtime[1] := stLiftAxisState.bError;
 
-// 刷新最终汇总位
-_bSumA := FALSE;
-_bSumB := FALSE;
-_bSumC := FALSE;
-_bSumD := FALSE;
-FOR _nIdx := 0 TO 63 DO
-    IF stAlarmState.aErrorARecord[_nIdx] THEN _bSumA := TRUE; END_IF;
-    IF stAlarmState.aErrorBRecord[_nIdx] THEN _bSumB := TRUE; END_IF;
-    IF stAlarmState.aErrorCRecord[_nIdx] THEN _bSumC := TRUE; END_IF;
-    IF stAlarmState.aErrorDRecord[_nIdx] THEN _bSumD := TRUE; END_IF;
-END_FOR;
+// C02 倾斜轴故障
+stAlarmState.aErrorCRealtime[2] := stTiltAxisState.bError;
 
-bErrorA := _bSumA;
-bErrorB := _bSumB;
-bErrorC := _bSumC;
-bErrorD := _bSumD;
-stAlarmState.bErrorA := _bSumA;
-stAlarmState.bErrorB := _bSumB;
-stAlarmState.bErrorC := _bSumC;
-stAlarmState.bErrorD := _bSumD;
+// C03 旋转轴故障
+stAlarmState.aErrorCRealtime[3] := stSpinAxisState.bError;
+
+// C04 压力超出硬报警范围
+stAlarmState.aErrorCRealtime[4] := (stInput.lrPressureActual < stAlarmParam.lrPressureFaultLow) OR (stInput.lrPressureActual > stAlarmParam.lrPressureFaultHigh);
+
+// ---------- D 级严重故障，D02..D63 预留 ----------
+// D00 急停回路异常
+stAlarmState.aErrorDRealtime[0] := NOT stInput.bEStopOK;
+
+// D01 腔室盖板未关闭
+stAlarmState.aErrorDRealtime[1] := NOT stInput.bLidClosed;
 ]]></ST>
       </Implementation>
     </Action>

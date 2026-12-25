@@ -154,7 +154,7 @@ export function PlcSourceBrowser({
     <div className="plc-source-browser">
       <div className="plc-source-browser__header">
         <div>
-          <p className="plc-wb__eyebrow">完整工程源码 · IEC 61131-3 ST</p>
+          <p className="plc-wb__eyebrow">脱敏源码与任务配置 · IEC 61131-3 ST</p>
           <h3 id="plc-source-browser-title">TwinCAT PLC 工程源码浏览器</h3>
         </div>
         <p className="plc-source-browser__meta" translate="no">
@@ -314,7 +314,7 @@ export function PlcSourceBrowser({
           {copyStatus !== 'idle' ? (
             <p className="plc-code-pane__feedback" role="status" aria-live="polite">
               {copyStatus === 'copied'
-                ? '已复制当前段落原始代码'
+                ? '已复制当前段落的示例代码'
                 : copyStatus === 'failed'
                   ? '复制失败，请手动选中或点击下载'
                   : '正在复制…'}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <POU Name="FB_AuxStation_Alarm" Id="{fea325a3-5fd3-5698-a9ab-c4f56d933379}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_AuxStation_Alarm
+VAR_INPUT
+    stInput : AuxStation_Input; // 用于报警判断的腔室反馈和模拟量
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

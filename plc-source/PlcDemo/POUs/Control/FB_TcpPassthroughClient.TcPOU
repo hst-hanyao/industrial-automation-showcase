@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
-  <POU Name="FB_TcpPassthroughClient" Id="{2128b344-0ab5-43c1-92b4-978a5c91b8f9}" SpecialFunc="None">
+  <POU Name="FB_TcpPassthroughClient" Id="{776eab4b-4287-511e-bf4f-9d906db2879f}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_TcpPassthroughClient
 // 通用 TCP 透传客户端通信功能块（Control 层，基于 Tc2_TcpIp / TF6310，与具体设备协议完全解耦）。
 // 职责约定：
@@ -13,7 +13,7 @@ VAR_INPUT
     // ---------- 链路与定时参数配置 ----------
     bEnable            : BOOL;                        // 连接总使能（TRUE 自动建连保活，FALSE 优雅断开）
     sSrvNetId          : T_AmsNetId := '';            // 本地 TwinCAT TCP/IP Server NetID（留空为本机）
-    sIPAddr            : T_IPv4Addr := '192.0.2.12'; // 远端网口转串口网关 IPv4 地址
+    sIPAddr            : T_IPv4Addr := '192.0.2.20'; // 远端网口转串口网关 IPv4 地址
     nPort              : UDINT := 15001;               // 远端网关 TCP 透传端口号（1..65535）
     tConnectTimeout    : TIME := T#5S;                // TCP 建连超时时间
     tSocketTimeout     : TIME := T#2S;                // 单次发送/接收/关闭底层超时时间
@@ -191,7 +191,7 @@ bBusy := (_nStep <> cStepIdle) AND (_nStep <> cStepReady) AND (_nStep <> cStepRe
 nActiveStep := _nStep;
 ]]></ST>
     </Implementation>
-    <Action Name="ACT_CallSockets" Id="{e31d7f3c-81db-42ef-a852-f19f9e60bac4}">
+    <Action Name="ACT_CallSockets" Id="{92fd0a50-e7ac-58c5-8e28-a1b7784eeab7}">
       <Implementation>
         <ST><![CDATA[// 所有底层 Tc2_TcpIp 功能块与定时器均无条件每扫调用，严格保证上升沿/下降沿完整。
 _fbConnect(
@@ -245,7 +245,7 @@ _tonRxPoll(
 ]]></ST>
       </Implementation>
     </Action>
-    <Action Name="ACT_StateMachine" Id="{677d8b72-04e4-47bc-b697-96a2a7c65f81}">
+    <Action Name="ACT_StateMachine" Id="{b15fd361-3df7-5b6c-b677-1ffa30629000}">
       <Implementation>
         <ST><![CDATA[CASE _nStep OF
     cStepIdle:

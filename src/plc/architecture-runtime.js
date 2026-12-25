@@ -31,7 +31,7 @@ export function mountArchitecture(root, { maintenance = false } = {}) {
   const oldStorageKey = 'wafer-plc-architecture-v1-f86e3114';
   const storageKey = 'wafer-plc-architecture-doc-v2-f86e3114';
   const drafts = createDraftStorage(() => localStorage, maintenance);
-  let data=clone(initial), selected='state-publish', view='architecture', editing=false, dirty=false, migratedDraft=false, activeStep=-1, zoom=1, autoFit=true, toastTimer, documentEditor=null;
+  let data=clone(initial), selected='logic-task', view='architecture', editing=false, dirty=false, migratedDraft=false, activeStep=-1, zoom=1, autoFit=true, toastTimer, documentEditor=null;
   const undoByNode = (maintenance && pendingDraft?.undo) || new Map();
   let activeExchangeId='unit-task',activeOperationId='manual-single',activeOperationBranch='normal',activeOperationStep=-1, activeFrameworkTopic='module';
   function isLegacy(candidate){const old=initial.legacy?.defaults;if(!old || !candidate || candidate.version!==1 || !Array.isArray(candidate.nodes) || candidate.nodes.length!==old.nodes.length)return false;const expected=new Set(old.nodes.map(n=>n.id));return candidate.nodes.every(n=>n && expected.delete(n.id)) && expected.size===0;}
@@ -43,7 +43,7 @@ export function mountArchitecture(root, { maintenance = false } = {}) {
       if(target){for(const [field] of fields)if(edited[field]!==baseline[field])target[field]=edited[field];}
       else{if(initial.legacy?.topologyUpgrade?.removedNodeIds?.includes(edited.id))continue;const destination=next.nodes.find(n=>n.id===initial.legacy.remap[edited.id]);if(!destination)throw new Error('旧版节点没有迁移目标：'+edited.id);for(const [field,label] of fields){if(edited[field]===baseline[field])continue;const key=['title','subtitle','status'].includes(field)?'example':field;destination[key]+=`\n\n[原「${baseline.title}」的${label}]\n${edited[field] || '（旧版此项已留空）'}`;}}
     }
-    if(candidate.walkthrough!==undefined){if(!Array.isArray(candidate.walkthrough) || candidate.walkthrough.length!==old.walkthrough.length)throw new Error('旧版单片流程步骤数量不正确。');candidate.walkthrough.forEach((step,i)=>{if(!step || !oldIds.has(step.node) || typeof step.title!=='string' || !step.title.trim() || typeof step.text!=='string' || step.title.length>24000 || step.text.length>24000)throw new Error('旧版单片流程格式不正确。');const baseline=old.walkthrough[i];for(const field of ['title','text'])if(step[field]!==baseline[field])next.walkthrough[i][field]=step[field];if(step.node!==baseline.node)next.walkthrough[i].node=initial.legacy.remap[step.node] || step.node;});}
+    if(candidate.walkthrough!==undefined){if(!Array.isArray(candidate.walkthrough) || candidate.walkthrough.length!==old.walkthrough.length)throw new Error('旧版扫描流程步骤数量不正确。');candidate.walkthrough.forEach((step,i)=>{if(!step || !oldIds.has(step.node) || typeof step.title!=='string' || !step.title.trim() || typeof step.text!=='string' || step.title.length>24000 || step.text.length>24000)throw new Error('旧版扫描流程格式不正确。');const baseline=old.walkthrough[i];for(const field of ['title','text'])if(step[field]!==baseline[field])next.walkthrough[i][field]=step[field];if(step.node!==baseline.node)next.walkthrough[i].node=initial.legacy.remap[step.node] || step.node;});}
     return next;
   }
   function migrateTopology(candidate){
@@ -123,8 +123,8 @@ export function mountArchitecture(root, { maintenance = false } = {}) {
       }
     }
     if(candidate.walkthrough!==undefined) {
-      if(!Array.isArray(candidate.walkthrough) || candidate.walkthrough.length!==initial.walkthrough.length) throw new Error('单片流程步骤数量与本版不一致。');
-      candidate.walkthrough.forEach((s,i)=>{if(!s || !expected.has(s.node) || typeof s.title!=='string' || !s.title.trim() || typeof s.text!=='string' || s.title.length>24000 || s.text.length>24000) throw new Error('单片流程格式不正确。'); merged.walkthrough[i]={node:s.node,title:s.title,text:s.text};});
+      if(!Array.isArray(candidate.walkthrough) || candidate.walkthrough.length!==initial.walkthrough.length) throw new Error('扫描流程步骤数量与本版不一致。');
+      candidate.walkthrough.forEach((s,i)=>{if(!s || !expected.has(s.node) || typeof s.title!=='string' || !s.title.trim() || typeof s.text!=='string' || s.title.length>24000 || s.text.length>24000) throw new Error('扫描流程格式不正确。'); merged.walkthrough[i]={node:s.node,title:s.title,text:s.text};});
     }
     if(candidate.operationFlows!==undefined)merged.operationFlows=validateOperationFlows(candidate.operationFlows);
     if(needsTeachingUpgrade)merged.walkthrough=upgradeWalkthrough(merged.walkthrough);
@@ -156,7 +156,7 @@ export function mountArchitecture(root, { maintenance = false } = {}) {
       for(const {key,updatedNodeIds,updatedSectionIdsByNode} of keys){
         const saved=drafts.read(key);if(!saved)continue;
         data=validate(JSON.parse(saved));
-        // 迁入已有草稿时仅更新本次确认的节点，保留其他节点和单片流程的改文。
+        // 迁入已有草稿时仅更新本次确认的节点，保留其他节点和扫描流程的改文。
         for(const id of updatedNodeIds || []){
           const index=data.nodes.findIndex(n=>n.id===id),replacement=initial.nodes.find(n=>n.id===id);
           if(index>=0 && replacement)data.nodes[index]=clone(replacement);
@@ -177,13 +177,13 @@ export function mountArchitecture(root, { maintenance = false } = {}) {
   $('restoreNode').hidden = !maintenance;
   const node=id=>data.nodes.find(n=>n.id===id);
   function button(id,index='',extra='') {const n=node(id); if(!n)return '';return `<button class="node ${extra}" data-node="${escape(id)}" aria-pressed="${id===selected}" aria-label="查看说明：${escape(n.title)}">${index?`<span class="node-index">${index}</span>`:''}<span class="node-title">${escape(n.title)}</span><span class="node-subtitle">${escape(n.subtitle)}</span></button>`;}
-  const interfaces=[['unit-task','→','任务与身份','Unit → Module','携带 JobId、WaferId、工序与动作请求。'],['unit-recipe','→','配方与确认','Unit → Module','按晶圆及工序绑定配方版本，确认后锁定执行。'],['unit-permits','←','能力与占用','Module → Unit','发布装片、开工、卸片能力及片位占用。'],['unit-io','↔','输入与输出','Unit ↔ Module','输入先映射；组件逻辑输出由 Unit 落到通道。'],['unit-result','←','任务与结果','Module → Unit','受理、执行、完成或失败都对应当前任务身份。'],['unit-handoff','↔','预约与交接','Unit ↔ Module','预约资源、确认交接、更新晶圆位置并释放。']];
+  const interfaces = ['unit-task', 'unit-recipe', 'unit-permits', 'unit-io', 'unit-result', 'unit-handoff'];
   function buildLayout(){
     $('board').innerHTML=`<div class="graph-title">点击节点查看说明 · 当前实现单腔控制，整机调度尚未实现</div><div class="hmi-row">${button('hmi')}<span class="hmi-note">配方下发 / 参数设置 / 按钮操作<br>经接口变量与 PLC 交互</span><span class="flow-line"></span></div>
       <section class="layer task-layer"><div class="layer-head"><span class="layer-label">Task <span>周期执行安排</span></span><span class="layer-hint">Logic 直接调用 CH1，Motion 和 Com 分别处理运动与通信</span></div><div class="node-row three">${button('motion-task')}${button('logic-task')}${button('com-task')}</div><span class="flow-line"></span></section>
-      <section class="layer unit-layer"><div class="layer-head"><button class="layer-label" data-node="unit-overview" aria-pressed="false"><span class="node-title">${escape(node('unit-overview').title)}</span><span>公共处理与任务调配 ↗</span></button><span class="layer-hint">整机调度尚未实现</span></div><div class="node-row" id="unitCore">${button('hmi-comm','01')}${button('input-mapping','02')}${button('module-invocation','03')}${button('machine-dispatch','04')}${button('output-mapping','05')}<svg id="unitWires" class="wires" aria-hidden="true"></svg></div><p class="unit-coordination-note">当前由 POU2ms_Logic 直接调用 fbCH1，模式由 FB_Chamber 管理。ModuleInvocation 与 Scheduler 尚未实现。多腔调度、配方交接与机器人搬运为扩展设计，当前 ComTask 处理两类泵的通信。</p><span class="flow-line"></span></section>
-      <section class="layer module-layer"><div class="layer-head"><button class="layer-label" data-node="module-overview" aria-pressed="false"><span class="node-title">${escape(node('module-overview').title)}</span><span>单腔室逻辑 ↗</span></button><span class="layer-hint">规划规模 · CH × 3 / AUX × 3</span></div><div class="module-graph" id="moduleGraph">${button('command')}${button('alarm')}${button('interlock')}${button('manual')}${button('auto')}${button('controls')}${button('state-publish')}<svg id="moduleWires" class="wires" aria-hidden="true"></svg></div><p class="state-publish-note">Control → StatePublish 汇总腔室状态 → OutputMapping 发布 GVL_HMI.State 并映射输出。</p></section>
-      <div class="execution-targets"><span>任务执行落点</span><span>组件直控轴 → <button data-node="motion-task" aria-pressed="false"><span class="node-title">Motion_Task</span></button></span><span>当前泵通信 → <button data-node="com-task" aria-pressed="false"><span class="node-title">Com_Task</span></button></span></div><div class="diagram-footer"><div class="legend"><span><i></i>调用 / 交接</span><span><i class="permission"></i>许可约束</span></div><span>任务周期见上方，整机交接部分为设计说明。</span></div>`;
+      <section class="layer unit-layer"><div class="layer-head"><button class="layer-label" data-node="unit-overview" aria-pressed="false"><span class="node-title">${escape(node('unit-overview').title)}</span><span>2 ms 扫描顺序 ↗</span></button><button class="btn small" data-node="machine-dispatch">Scheduler · 预留</button></div><div class="node-row" id="unitCore">${button('input-mapping','01')}${button('hmi-comm','02')}${button('module-invocation','03')}${button('output-mapping','04')}${button('state-publish','05')}<svg id="unitWires" class="wires" aria-hidden="true"></svg></div><p class="unit-coordination-note">POU2ms_Logic 直接调用 fbCH1。三轴和泵各自使用一把快照锁，未取到锁时沿用对应的上一帧。</p><span class="flow-line"></span></section>
+      <section class="layer module-layer"><div class="layer-head"><button class="layer-label" data-node="module-overview" aria-pressed="false"><span class="node-title">${escape(node('module-overview').title)}</span><span>单腔室逻辑 ↗</span></button><span class="layer-hint">当前调用 CH1 · 辅助工位预留</span></div><div class="module-graph" id="moduleGraph">${button('command')}${button('alarm')}${button('interlock')}${button('manual')}${button('auto')}${button('controls')}<svg id="moduleWires" class="wires" aria-hidden="true"></svg></div><p class="state-publish-note">手动与自动块依次调用，按模式处理各自请求。腔室返回后，再映射物理输出并发布状态。</p></section>
+      <div class="execution-targets"><span>任务执行落点</span><span>三轴命令 → <button data-node="motion-task" aria-pressed="false"><span class="node-title">MotionTask</span></button></span><span>当前泵通信 → <button data-node="com-task" aria-pressed="false"><span class="node-title">ComTask</span></button></span></div><div class="diagram-footer"><div class="legend"><span><i></i>调用 / 交接</span><span><i class="permission"></i>模式选择</span></div><span>任务周期见上方，整机交接部分为设计说明。</span></div>`;
     renderWalkthrough();renderExchanges();renderOperations();syncSelected();requestAnimationFrame(resizeGraph);
   }
   function wire(svg,container,links){
@@ -198,7 +198,15 @@ export function mountArchitecture(root, { maintenance = false } = {}) {
     }
     svg.innerHTML=`<defs><marker id="${marker}" markerWidth="6" markerHeight="6" refX="4" refY="3" orient="auto"><path d="M 0 0 L 5 3 L 0 6" style="fill:#8294af;stroke:none"/></marker></defs>${paths}`;
   }
-  function drawWires(){if(signal.aborted || root.hidden || view!=='architecture')return;wire($('unitWires'),$('unitCore'),[['hmi-comm','input-mapping'],['input-mapping','module-invocation'],['module-invocation','machine-dispatch'],['machine-dispatch','output-mapping']]);wire($('moduleWires'),$('moduleGraph'),[['command','interlock'],['alarm','interlock'],['interlock','manual','permit'],['interlock','auto','permit'],['manual','controls'],['auto','controls'],['controls','state-publish'],['interlock','controls','permit',true]]);}
+  function drawWires(){
+    if(signal.aborted || root.hidden || view!=='architecture')return;
+    for(const [svgId, containerId] of [['unitWires','unitCore'],['moduleWires','moduleGraph']]){
+      const container = $(containerId);
+      const links = initial.edges.filter(edge => container.querySelector('[data-node="'+edge.from+'"]'))
+        .map(({from,to})=>[from,to,from==='interlock'?'permit':'call']);
+      wire($(svgId),container,links);
+    }
+  }
   function setZoom(value,fit=false){autoFit=fit;zoom=Math.max(.28,Math.min(1.5,value));$('board').style.transform=`scale(${zoom})`;$('boardHolder').style.width=980*zoom+'px';$('boardHolder').style.height=$('board').offsetHeight*zoom+'px';$('zoomValue').textContent=Math.round(zoom*100)+'%';requestAnimationFrame(drawWires);}
   function resizeGraph(){if(!signal.aborted && !root.hidden && view==='architecture'){if(autoFit)setZoom(innerWidth<=820?.95:Math.min(1,($('canvasScroll').clientWidth-24)/980),true);else setZoom(zoom);}}
   function syncSelected(){root.querySelectorAll('[data-node]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.node===selected)));root.querySelectorAll('[data-step]').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.step)===activeStep)));const index=data.nodes.findIndex(n=>n.id===selected);$('selectionCount').textContent=`${String(index+1).padStart(2,'0')} / ${data.nodes.length}`;$('detailId').textContent=selected;}
@@ -210,6 +218,14 @@ export function mountArchitecture(root, { maintenance = false } = {}) {
     const n=node(selected);if(!n)return;let html=`<div class="detail-kicker">${escape(groupNames[n.group]||n.group)}</div><h2 class="detail-title">${escape(n.title)}</h2>`;
     if(!editing && n.subtitle)html+=`<div class="detail-subtitle">${escape(n.subtitle)}</div>`;
     html+='<div class="document-actions"><button class="btn small" id="referenceButton" data-document-command="reference">查看默认说明</button>'+(editing?'<button class="btn small" id="blankDocument" data-document-command="blank">从空白开始</button><button class="btn small" id="undoDocument" data-document-command="undo">撤销操作</button>':'')+'</div>';
+    if (!editing) {
+      const [file, action] = n.source.split('.');
+      const query = new URLSearchParams({section:'plc-source-browser', file});
+      if (action) query.set('part', 'action-'+action.toLowerCase());
+      if (view !== 'architecture') query.set('view', view);
+      if (maintenance) query.set('edit','1');
+      html += `<a class="node-source-link" href="#/plc?${escape(query.toString())}">查看源码 · ${escape(action || file)} ↗</a>`;
+    }
     if(editing){html+='<p class="edit-hint">章节名称、正文和顺序都由你决定。按 Ctrl+S 将修改保存到当前浏览器。</p><details class="node-meta-fields"><summary>节点名称、图中简述与标注</summary>'+[['title','节点名称'],['subtitle','图中简述'],['status','设计标注（可留空）']].map(([f,label])=>fieldHTML(n,f,label)).join('')+'</details>';if(activeStep>=0){const step=data.walkthrough[activeStep];html+=`<div class="section-rule">当前流程步骤</div><div class="edit-field"><label for="step-title">步骤标题</label><input id="step-title" data-step-field="title" value="${escape(step.title)}"></div><div class="edit-field"><label for="step-text">步骤说明</label><textarea id="step-text" data-step-field="text">${escape(step.text)}</textarea></div>`;}if(view==='operations'&&currentOperationStep()){const step=currentOperationStep();html+=`<div class="section-rule">当前操作流程环节</div><div class="edit-field"><label for="operation-step-title">环节标题</label><input id="operation-step-title" data-operation-field="title" value="${escape(step.title)}"></div><div class="edit-field"><label for="operation-step-text">环节说明</label><textarea id="operation-step-text" data-operation-field="text">${escape(step.text)}</textarea></div>`;}html+='<div id="documentEditor"></div>';}
     else{if(activeStep>=0){const step=data.walkthrough[activeStep];html+=`<div class="step-note"><b>第 ${activeStep+1} 步 · ${escape(step.title)}</b>${escape(step.text)}</div>`;}if(view==='operations'&&currentOperationStep()){const step=currentOperationStep();html+=`<div class="step-note"><b>${escape(step.title)}</b>${escape(step.text)}</div>`;}html+=Documents.render(n.document);}
     $('inspectorContent').innerHTML=html;$('editToggle').textContent=editing?'预览说明':'编辑本项说明';$('editToggle').setAttribute('aria-pressed',String(editing));root.classList.toggle('edit-mode',editing);syncSelected();syncUndo();
@@ -218,26 +234,22 @@ export function mountArchitecture(root, { maintenance = false } = {}) {
   function commitEditor(){if(!documentEditor || documentEditor.flush())return true;toast('请按编辑区提示调整后再保存。',true);return false;}
   function selectNode(id,step=-1,scroll=true){if(!node(id) || !commitEditor())return;selected=id;activeStep=step;renderInspector();$('inspectorContent').scrollTop=0;if(scroll&&matchMedia('(max-width:820px)').matches)$('inspector').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});}
   function renderWalkthrough(){
-    $('walkthroughContent').innerHTML=`<div class="view-intro"><div class="kicker">单片完整周期</div><h2>一片晶圆，只看这一条闭环</h2><p>整机调度尚未实现。这里用 W01 推演原盒原槽回片，省略预湿环节，以 CH2 电镀、AUX3 清洗干燥为例。3D 教学另行演示跨盒收片。</p></div>
-      <div class="core-route" role="img" aria-label="W01从晶圆盒经CH电镀、AUX清洗干燥，返回原盒原槽"><div><small>搬运前</small><b>晶圆盒原槽</b><span>Unit保留W01的身份、原槽和配方。</span></div><div><small>第一次搬运后</small><b>CH电镀</b><span>示例CH2；放片确认、机器人退出后开工。</span></div><div><small>第二次搬运后</small><b>AUX清洗干燥</b><span>示例AUX3；使用W01的AUX配方。</span></div><div><small>第三次搬运后</small><b>回到原盒原槽</b><span>返还与退出确认后，W01流程结束。</span></div></div>
-      <div class="single-principles"><section><small>01 / 选择目标</small><h3>谁决定放到哪？</h3><p>Unit同时比较<b>CH1、CH2、CH3</b>，或<b>AUX1、AUX2、AUX3</b>，选出Online、反馈有效、空腔、无Busy或预约占用且CanLoad成立的目标。</p><p>没有可接收AUX时，W01留在CH等待，不能先取到机器人上。</p></section><section><small>02 / 配方交接</small><h3>什么时候给配方？</h3><p>整批计划先交Unit锁定；选定CH后，只交W01的CH配方；选定AUX后，只交W01的AUX配方。</p><p><b>目标配方先确认，再允许取片；目标启动Auto时锁定运行快照。</b></p></section><section><small>03 / 搬运确认</small><h3>凭什么认定搬完？</h3><p>取片：源端无片与机器人持片相互确认。放片：目标有片与机器人无片相互确认。</p><p><b>机器人退出、双方完成同身份、同阶段交接后，才释放搬运预约并允许后续动作。</b></p></section></div>
-      <div class="single-completion"><div><b>工艺完成 ≠ 腔室已空</b><p>CH或AUX的ProcessDone只表示这一工序完成。晶圆仍占用腔室，实际卸片确认后才释放。</p></div><div><b>回到原槽，才结束这片</b><p>W01的CH、AUX均正常完成，且确认返回原盒原槽，才记本片结束。其他片重复相同规则。</p></div></div>
-      <aside class="single-exception"><b>报警或结果不明时</b><p>自动加工报警：按Stopping执行wafer purge，完成后Stopped，不当作正常工艺通过。搬运结果不明：保留任务、预约和最后确认片位，查询核对后处理，不自动重发。</p></aside>
-      <details class="single-step-details" ${activeStep>=0?'open':''}><summary>按需展开：W01经过的程序和逐步交接说明</summary><p class="scenario-muted">点击环节可在右侧查看对应程序；原有步骤文字和编辑能力保留。</p><ol class="walk-steps">${data.walkthrough.map((s,i)=>`<li><button class="walk-button" data-step="${i}" aria-pressed="${i===activeStep}"><span class="step-number">${String(i+1).padStart(2,'0')}</span><span class="walk-copy"><b>${escape(s.title)}</b><p>${escape(s.text)}</p></span></button></li>`).join('')}</ol></details>`;
+    $('walkthroughContent').innerHTML=`<div class="view-intro"><div class="kicker">LogicTask · 2 ms</div><h2>一次扫描，命令如何变成反馈</h2><p>从输入映射到状态发布，按 POU2ms_Logic 和 fbCH1 的实际调用顺序阅读。MotionTask 与 ComTask 独立运行，设备执行结果可能在后续扫描才可见。</p></div>
+      <ol class="walk-steps">${data.walkthrough.map((s,i)=>`<li><button class="walk-button" data-step="${i}" aria-pressed="${i===activeStep}"><span class="step-number">${String(i+1).padStart(2,'0')}</span><span class="walk-copy"><b>${escape(s.title)}</b><p>${escape(s.text)}</p></span></button></li>`).join('')}</ol>`;
   }
 
   function renderExchanges(){
-    if(!interfaces.some(x=>x[0]===activeExchangeId))activeExchangeId='unit-task';const n=node(activeExchangeId);
-    const intro=n.document.sections.find(s=>s.id===n.id+'-introduction')||n.document.sections.find(s=>s.title==='介绍');
+    if(!interfaces.includes(activeExchangeId))activeExchangeId='unit-task';const n=node(activeExchangeId);
+    const intro=n.document.sections.find(s=>s.id===n.id+'-introduction')||n.document.sections.find(s=>s.title==='介绍'||s.id==='legacy-summary');
     const details=n.document.sections.filter(s=>s!==intro);
-    $('exchangeContent').innerHTML=`<div class="view-intro"><div class="kicker">单元与模块设计</div><h2>先看核心思路，再按需查看变量</h2><p>Unit负责“哪片、去哪、何时做”；Module负责“本腔能否做、如何执行、结果是什么”。双方按任务身份和阶段确认，确认后再推进下一步。</p></div><div class="contract-nav" role="group" aria-label="接口分组">${interfaces.map(([id])=>`<button class="btn ${id===activeExchangeId?'is-active':''}" data-node="${id}" aria-pressed="${id===activeExchangeId}">${escape(node(id).title)}</button>`).join('')}</div><article class="contract-reading rich-content"><h2>${escape(n.title)}</h2>${intro?Documents.render({sections:[intro]}):'<p>本项核心说明请查看右侧文档。</p>'}</article><details class="core-contract-details"><summary>按需展开：双向变量与结构示例</summary><div class="contract-direction">Unit → Module：Unit写、Module读 ｜ Module → Unit：Module写、Unit读</div><div class="contract-reading rich-content">${Documents.render({sections:details})}</div></details><p class="scenario-muted">以下变量与结构为 Unit 与 Module 的接口设计。命令接收计数属于独立的诊断接口。</p>`;
+    $('exchangeContent').innerHTML=`<div class="view-intro"><div class="kicker">单元与模块接口</div><h2>调度请求如何交给腔室</h2><p>腔室已实现模式仲裁和配方确认。整机调度尚未接入，进出片信号目前只有接口定义。</p></div><div class="contract-nav" role="group" aria-label="接口分组">${interfaces.map(id=>`<button class="btn ${id===activeExchangeId?'is-active':''}" data-node="${id}" aria-pressed="${id===activeExchangeId}">${escape(node(id).title)}</button>`).join('')}</div><article class="contract-reading rich-content"><h2>${escape(n.title)}</h2>${intro?Documents.render({sections:[intro]}):'<p>本项核心说明请查看右侧文档。</p>'}</article><details class="core-contract-details"><summary>查看信号与实现范围</summary><div class="contract-direction">Unit → Module：Unit写、Module读 ｜ Module → Unit：Module写、Unit读</div><div class="contract-reading rich-content">${Documents.render({sections:details})}</div></details><p class="scenario-muted">对照 Chamber_SchedulerInput、Chamber_SchedulerOutput 与 FB_Chamber 的实际赋值查看。</p>`;
   }
 
   function currentOperation(){return data.operationFlows.find(f=>f.id===activeOperationId)||data.operationFlows[0];}
   function currentOperationStep(){const f=currentOperation();return activeOperationStep>=0?f[activeOperationBranch][activeOperationStep]||null:null;}
   function renderOperations(){
     const f=currentOperation(),steps=f[activeOperationBranch];if(activeOperationStep>=steps.length)activeOperationStep=-1;
-    $('operationContent').innerHTML=`<div class="view-intro"><div class="kicker">从上位机到设备</div><h2>从上位机请求到设备反馈</h2><p>分别查看单点手动、手动短流程和自动工艺经过的程序，以及报警如何改变许可、动作和后续恢复。这里只展示处理流程，不向设备发送请求。</p></div><div class="operation-cases" role="group" aria-label="操作类型">${data.operationFlows.map(item=>`<button class="operation-case ${item.id===f.id?'is-active':''}" data-operation="${escape(item.id)}" aria-pressed="${item.id===f.id}"><b>${escape(item.title)}</b><span>${escape(item.subtitle)}</span></button>`).join('')}</div><div class="operation-intro"><h3>${escape(f.title)}</h3><p>${escape(f.intro)}</p></div><div class="operation-switch" role="group" aria-label="流程分支"><button class="btn ${activeOperationBranch==='normal'?'is-active':''}" data-operation-branch="normal" aria-pressed="${activeOperationBranch==='normal'}">正常执行</button><button class="btn ${activeOperationBranch==='alarm'?'is-active':''}" data-operation-branch="alarm" aria-pressed="${activeOperationBranch==='alarm'}">报警处理</button><button class="btn" data-operation-move="-1" ${activeOperationStep<=0?'disabled':''}>上一环节</button><button class="btn" data-operation-move="1" ${activeOperationStep>=steps.length-1?'disabled':''}>下一环节</button></div><ol class="operation-steps">${steps.map((s,i)=>`<li><button class="operation-step ${activeOperationBranch==='alarm'?'alarm-path':''}" data-operation-step="${i}" aria-pressed="${i===activeOperationStep}"><span class="operation-number">${String(i+1).padStart(2,'0')}</span><span><small>${escape(node(s.node).title)}</small><b>${escape(s.title)}</b><p>${escape(s.text)}</p></span></button></li>`).join('')}</ol><p class="scenario-muted">点击环节在右侧查看对应程序说明。普通按钮请求复位不表示设备已执行，当前版仍以输出、反馈与Interlock状态排查。</p>`;
+    $('operationContent').innerHTML=`<div class="view-intro"><div class="kicker">从上位机到设备</div><h2>从上位机请求到设备反馈</h2><p>选择旋转轴、工艺泵或配方接收，对照正常路径和报警分支。这里仅演示代码流程。</p></div><div class="operation-cases" role="group" aria-label="操作类型">${data.operationFlows.map(item=>`<button class="operation-case ${item.id===f.id?'is-active':''}" data-operation="${escape(item.id)}" aria-pressed="${item.id===f.id}"><b>${escape(item.title)}</b><span>${escape(item.subtitle)}</span></button>`).join('')}</div><div class="operation-intro"><h3>${escape(f.title)}</h3><p>${escape(f.intro)}</p></div><div class="operation-switch" role="group" aria-label="流程分支"><button class="btn ${activeOperationBranch==='normal'?'is-active':''}" data-operation-branch="normal" aria-pressed="${activeOperationBranch==='normal'}">正常执行</button><button class="btn ${activeOperationBranch==='alarm'?'is-active':''}" data-operation-branch="alarm" aria-pressed="${activeOperationBranch==='alarm'}">报警处理</button><button class="btn" data-operation-move="-1" ${activeOperationStep<=0?'disabled':''}>上一环节</button><button class="btn" data-operation-move="1" ${activeOperationStep>=steps.length-1?'disabled':''}>下一环节</button></div><ol class="operation-steps">${steps.map((s,i)=>`<li><button class="operation-step ${activeOperationBranch==='alarm'?'alarm-path':''}" data-operation-step="${i}" aria-pressed="${i===activeOperationStep}"><span class="operation-number">${String(i+1).padStart(2,'0')}</span><span><small>${escape(node(s.node).title)}</small><b>${escape(s.title)}</b><p>${escape(s.text)}</p></span></button></li>`).join('')}</ol><p class="scenario-muted">点击环节在右侧查看对应程序说明。请求位清零只表示已采样，执行结果要看设备反馈。</p>`;
   }
   function chooseOperationStep(index){
     const steps=currentOperation()[activeOperationBranch];if(!Number.isInteger(index)||index<0||index>=steps.length)return;
@@ -248,20 +260,65 @@ export function mountArchitecture(root, { maintenance = false } = {}) {
     {id:'module',title:'Module 总入口',node:'module-overview'},
     {id:'scan',title:'Unit 扫描时序',node:'module-invocation'},
     {id:'owners',title:'数据归属',node:'unit-overview'},
-    {id:'lifecycle',title:'任务与搬运状态',node:'unit-task'},
+    {id:'lifecycle',title:'配方握手',node:'unit-task'},
     {id:'tasks',title:'跨任务交接',node:'logic-task'}
   ];
-  const frameworkPanels={
-    module:`<div class="framework-heading"><h3>一腔的周期调用主线</h3><small>模块入口</small></div><p>以 CH1 为阅读起点，先看职责之间如何衔接。点击下方程序，可在右侧查看节点说明。</p><div class="framework-flow"><button data-node="interlock"><b>Interlock</b><span>计算命令许可与运行约束</span></button><button data-node="command"><b>报警与命令</b><span>检测报警、处理模式与请求</span></button><button data-node="manual"><b>手动与自动</b><span>共享所有权，提出动作请求</span></button><button data-node="controls"><b>Control</b><span>设备唯一执行入口，周期处理</span></button><button data-node="state-publish"><b>StatePublish</b><span>复制模块状态供上位机读取</span></button></div><div class="framework-note">CH1 先计算互锁并检查报警，再处理模式与命令。模式变化时会刷新手动许可。</div><h4>总入口的职责顺序</h4><p>总入口管理实例、输入与输出及周期调用，Manual 与 Auto 按所有权交接。模块状态在 Control 后发布；随后 OutputMapping 先发布 HMI 整包，再重建通道输出。</p>`,
-    scan:`<div class="framework-heading"><h3>请求跨扫描如何流动</h3><small>单元扫描</small></div><p>整机调度尚未实现。规划调用链为 HMI_Communication → InputMapping → ModuleInvocation → 整机调配 → OutputMapping。</p><div class="framework-scan"><section><small>扫描周期 N</small><b>先读模块，再提出请求</b><p>ModuleInvocation 调用模块并汇总状态；随后整机调配根据状态产生本次任务或启动请求。</p></section><section><small>扫描周期 N + 1</small><b>模块消费并回答</b><p>ModuleInvocation 将保持的请求交给模块；模块检查后发布匹配的受理或拒绝。调配随后读取回答并推进。</p></section></div><div class="framework-note">请求在交接期间保持，受理或拒绝通过独立状态反馈，收到确认后按接口规则清除。</div><h4>请求与状态的写入归属</h4><p>明确 ModuleInvocation 与 Module 的模式请求和确认状态归属；HMI_Communication 与单腔 Command 分别处理哪些请求、参数快照与接口复位。</p>`,
-    owners:`<div class="framework-heading"><h3>数据从哪里来，由谁发布</h3><small>数据归属</small></div><p>以下职责表按数据来源和发布方向划分写入归属。</p><div class="framework-table-wrap"><table class="framework-table"><thead><tr><th>数据 / 事实</th><th>职责归属</th></tr></thead><tbody><tr><td>批次、晶圆位置账本、调度与预约</td><td>Unit 整机调配管理；片位依据已确认交接更新。</td></tr><tr><td>本腔任务、能力、Busy、HasWafer 与结果</td><td>对应 Module 形成并发布；空闲、工艺完成和有片分别表达。</td></tr><tr><td>模块调用、模式请求及反馈交接</td><td>ModuleInvocation 组织；确认状态的来源需与 Module 明确约定。</td></tr><tr><td>机器人报文与连接反馈</td><td>Com_Task 负责通信；Unit 持有搬运业务任务及上下文。</td></tr><tr><td>设备逻辑输出 / 最终通道输出</td><td>Control 统一形成设备逻辑输出；OutputMapping 负责物理通道映射。</td></tr></tbody></table></div><div class="framework-note">同一变量只安排一个写入者；其他程序通过自己的接口提出请求或确认。信号无效和“真实无片”应分别表达。</div>`,
-    lifecycle:`<div class="framework-heading"><h3>任务与搬运的生命周期</h3><small>状态交接</small></div><p>状态模型按任务身份、晶圆身份和交接阶段匹配请求与结果。</p><h4>腔室任务</h4><div class="framework-flow"><div class="framework-stage"><b>待下发</b><span>准备任务与配方</span></div><div class="framework-stage"><b>等待受理</b><span>保持请求及身份</span></div><div class="framework-stage"><b>执行中</b><span>受理后维持占用</span></div><div class="framework-stage"><b>结果待确认</b><span>结果按身份保持</span></div><div class="framework-stage"><b>结果已确认</b><span>按约定结束交接</span></div></div><p>任务受理不等于工艺已经开始；目标配方确认、放片交接完成、机器人退出且 CanStartProcess 成立后，才能启动对应工艺。拒绝、异常或结果未确认时进入对应处理，不把 Stopped、正常完成、清理完成和有片混作一个状态。</p><h4>一次搬运</h4><div class="framework-flow"><div class="framework-stage"><b>准备 / 预约</b><span>源、目标及机器人</span></div><div class="framework-stage"><b>取片确认</b><span>机器人与源端核对</span></div><div class="framework-stage"><b>放片确认</b><span>机器人与目标核对</span></div><div class="framework-stage"><b>机器人退出</b><span>退出后才能结束交接</span></div><div class="framework-stage"><b>两端释放</b><span>匹配身份后释放预约</span></div></div><div class="framework-note amber">结果不明、反馈无效或互相矛盾时，保留任务身份、位置上下文及相关预约，先确认状态再决定恢复；不盲目重发。</div>`,
-    tasks:`<div class="framework-heading"><h3>Logic / Motion / Com 如何交接</h3><small>任务握手</small></div><p>任务按动作请求、通信报文和状态反馈分工。</p><div class="framework-table-wrap"><table class="framework-table"><thead><tr><th>方向</th><th>接口与职责</th></tr></thead><tbody><tr><td>Logic → Motion</td><td>Logic 发布动作请求、参数快照与持续运行许可，Motion 周期执行并发布轴状态。</td></tr><tr><td>Logic → Com</td><td>Unit 提出机器人业务任务，Com 负责报文收发、解析及连接有效性。</td></tr><tr><td>Motion / Com → Logic</td><td>反馈的来源、有效期和对应请求身份；未知或失效状态不能伪装成正常完成。</td></tr></tbody></table></div><div class="framework-note">跨任务请求应持续到接收方确认，或使用等效的可靠交接机制；不要依赖短脉冲恰好被另一任务采到。结构体按一致快照交接。</div><p>工程配置的任务周期为 Logic 2 ms、Motion 1 ms、Com 1 ms。</p>`
+  const frameworkTopicsData = {
+    module: ['腔室如何分配控制权', '先采样命令并更新参数和位置，再计算本扫报警。模式仲裁后依次调用手动和自动块，最后整理输出。', ['command','alarm','interlock','manual','auto','controls']],
+    scan: ['逻辑任务的一次扫描', '只有 fbCH1 进入主循环。Scheduler 与 ModuleInvocation 仍为空程序，辅助工位尚未接入。', ['input-mapping','hmi-comm','module-invocation','output-mapping','state-publish']],
+    owners: ['数据从哪里来', '上位机写命令和参数，逻辑任务组织本扫，运动与通信任务各自发布设备反馈。', ['hmi','logic-task','motion-task','com-task','state-publish']],
+    lifecycle: ['从申请模式到确认配方', 'SemiAuto 使用上位机配方，Online 从调度接口读取。当前只实现第 0 步配方接收。', ['unit-task','unit-recipe','unit-result','unit-handoff']],
+    tasks: ['执行请求与设备反馈', '执行区的请求由对应任务取走。反馈使用分组快照锁，取锁失败的一组沿用之前的值。', ['logic-task','motion-task','com-task','hmi-comm']],
   };
-  const frameworkLinks={module:[['module-overview','Module 总览'],['alarm','Alarm'],['manual','Manual'],['auto','Auto'],['controls','Control']],scan:[['logic-task','Logic_Task'],['module-invocation','ModuleInvocation'],['machine-dispatch','整机调配'],['output-mapping','OutputMapping']],owners:[['unit-overview','Unit 总览'],['unit-io','输入输出'],['unit-permits','能力与占用'],['com-task','Com_Task']],lifecycle:[['unit-task','任务与控制'],['unit-recipe','配方'],['unit-result','任务结果'],['unit-handoff','搬运交接']],tasks:[['logic-task','Logic_Task'],['motion-task','Motion_Task'],['com-task','Com_Task'],['machine-dispatch','整机调配']]};
-  function renderFramework(){const topic=frameworkTopics.find(item=>item.id===activeFrameworkTopic)||frameworkTopics[0];$('frameworkContent').innerHTML=`<div class="framework-hero"><div><div class="kicker">框架实现说明</div><h2>从职责划分到程序入口</h2><p>以一个腔室为例，查看调用顺序、数据归属和交接时序。点击关联程序，在右侧查看节点说明。</p></div></div><div class="framework-nav" role="group" aria-label="框架细化主题">${frameworkTopics.map((item,i)=>`<button data-framework-topic="${item.id}" aria-pressed="${item.id===topic.id}"><small>${String(i+1).padStart(2,'0')}</small>${item.title}</button>`).join('')}</div><article class="framework-panel">${frameworkPanels[topic.id]}<div class="framework-links" aria-label="相关程序">${frameworkLinks[topic.id].map(([id,label])=>`<button data-node="${id}" aria-pressed="${id===selected}">${label} ↗</button>`).join('')}</div><p class="framework-edit-hint">点击关联程序，在右侧查看具体节点说明。</p></article>`;syncSelected();}
+  function frameworkPanel(id) {
+    const [title, intro, ids] = frameworkTopicsData[id];
+    return `<div class="framework-heading"><h3>${title}</h3></div><p>${intro}</p>
+      <div class="framework-table-wrap"><table class="framework-table"><thead><tr><th>相关程序</th><th>数据流向与职责</th></tr></thead>
+      <tbody>${ids.map(key => {
+        const item = node(key);
+        return `<tr><td><button class="btn small" data-node="${key}">${escape(item.title)} ↗</button></td><td>${escape(item.summary)}</td></tr>`;
+      }).join('')}</tbody></table></div>`;
+  }
+  function renderFramework(){const topic=frameworkTopics.find(item=>item.id===activeFrameworkTopic)||frameworkTopics[0];$('frameworkContent').innerHTML=`<div class="framework-hero"><div><div class="kicker">框架实现说明</div><h2>从职责划分到程序入口</h2><p>以一个腔室为例，查看调用顺序、数据归属和交接时序。点击关联程序，在右侧查看节点说明。</p></div></div><div class="framework-nav" role="group" aria-label="框架细化主题">${frameworkTopics.map((item,i)=>`<button data-framework-topic="${item.id}" aria-pressed="${item.id===topic.id}"><small>${String(i+1).padStart(2,'0')}</small>${item.title}</button>`).join('')}</div><article class="framework-panel">${frameworkPanel(topic.id)}<p class="framework-edit-hint">点击关联程序，在右侧查看具体节点说明。</p></article>`;syncSelected();}
 
-  function setView(next){view=next;for(const id of ['architecture','walkthrough','exchanges','operations','framework'])$('view-'+id).hidden=id!==view;const captions={architecture:['01','程序架构与职责'],walkthrough:['02','单片任务的完整交接'],exchanges:['03','Unit 与 Module 的接口语义'],operations:['04','上位机到设备的操作与报警流程'],framework:['05','框架入口、时序与交接']};$('viewNumber').textContent=captions[view][0];$('viewCaption').textContent=captions[view][1];$('zoomTools').hidden=view!=='architecture';if(view==='architecture')requestAnimationFrame(resizeGraph);if(view==='framework'){const topic=frameworkTopics.find(item=>item.id===activeFrameworkTopic);if(topic)selectNode(topic.node,-1,false);renderFramework();}if(view==='exchanges'){selectNode(activeExchangeId,-1,false);renderExchanges();}if(view==='operations'){if(activeOperationStep<0)activeOperationStep=0;const step=currentOperationStep();if(step)selectNode(step.node,-1,false);renderOperations();}}
+  function setView(next) {
+    view = next;
+    const captions = {
+      architecture: ['01', '程序架构与职责'],
+      walkthrough: ['02', '单次逻辑扫描'],
+      exchanges: ['03', 'Unit 与 Module 的接口语义'],
+      operations: ['04', '上位机到设备的操作与报警流程'],
+      framework: ['05', '框架入口、时序与交接'],
+    };
+    for (const id of Object.keys(captions)) $('view-' + id).hidden = id !== view;
+    $('viewNumber').textContent = captions[view][0];
+    $('viewCaption').textContent = captions[view][1];
+    $('zoomTools').hidden = view !== 'architecture';
+    if (view === 'architecture') {
+      if (activeStep >= 0 || !$('board').querySelector('[data-node="' + selected + '"]')) {
+        selectNode('logic-task', -1, false);
+      } else {
+        renderInspector();
+      }
+      requestAnimationFrame(resizeGraph);
+    }
+    if (view === 'walkthrough' && activeStep < 0) selectNode(data.walkthrough[0].node, 0, false);
+    if (view === 'framework') {
+      const topic = frameworkTopics.find(item => item.id === activeFrameworkTopic);
+      if (topic) selectNode(topic.node, -1, false);
+      renderFramework();
+    }
+    if (view === 'exchanges') {
+      selectNode(activeExchangeId, -1, false);
+      renderExchanges();
+    }
+    if (view === 'operations') {
+      if (activeOperationStep < 0) activeOperationStep = 0;
+      const step = currentOperationStep();
+      if (step) selectNode(step.node, -1, false);
+      renderOperations();
+    }
+  }
   function updateNodeLabels(){root.querySelectorAll('[data-node]').forEach(el=>{const n=node(el.dataset.node);if(!n)return;const title=el.querySelector('.node-title,.interface-title,.capability-title');if(title)title.textContent=n.title;const subtitle=el.querySelector('.node-subtitle');if(subtitle)subtitle.textContent=n.subtitle;if(el.classList.contains('node'))el.setAttribute('aria-label','查看说明：'+n.title);});renderExchanges();renderOperations();requestAnimationFrame(resizeGraph);}
   function markDirty(){dirty=true;}
   function toast(message,error=false){clearTimeout(toastTimer);$('toast').textContent=message;$('toast').classList.toggle('error',error);$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,4800);}
@@ -285,7 +342,7 @@ export function mountArchitecture(root, { maintenance = false } = {}) {
   });
   $('restoreNode').addEventListener('click',()=>{if(!confirm('用默认说明替换当前节点的说明正文？节点名称和其他节点不受影响，此操作可以撤销。'))return;pushUndo();node(selected).document=clone(node(selected).referenceDocument);renderInspector();markDirty();refreshSearch();toast('已恢复本节点的默认说明。可以撤销，也可继续修改。');});
   function saveDraft(){if(!commitEditor())return;try{const safe=validate(data);drafts.write(storageKey,JSON.stringify(safe));data=safe;dirty=false;toast('说明已保存到当前浏览器。');}catch(error){toast('保存说明失败：'+error.message,true);}}
-  function refreshSearch(){const q=$('searchInput').value.trim().toLocaleLowerCase();const results=$('searchResults');results.hidden=!q;if(!q){results.replaceChildren();return;}const matches=data.nodes.filter(n=>[n.title,n.subtitle,n.status,Documents.text(n.document)].some(text=>(text||'').toLocaleLowerCase().includes(q)));results.innerHTML=matches.length?matches.map(n=>`<button class="search-result" data-node="${escape(n.id)}">${escape(n.title)}</button>`).join(''):'<span class="muted">没有找到相关流程，请尝试“配方”“机器人”或“装片”。</span>';}
+  function refreshSearch(){const q=$('searchInput').value.trim().toLocaleLowerCase();const results=$('searchResults');results.hidden=!q;if(!q){results.replaceChildren();return;}const matches=data.nodes.filter(n=>[n.title,n.subtitle,n.source,n.status,Documents.text(n.document)].some(text=>(text||'').toLocaleLowerCase().includes(q)));results.innerHTML=matches.length?matches.map(n=>`<button class="search-result" data-node="${escape(n.id)}">${escape(n.title)}</button>`).join(''):'<span class="muted">没有找到相关流程，请尝试“配方”“停稳”或“快照”。</span>';}
   $('searchInput').addEventListener('input',refreshSearch);$('closeReference').addEventListener('click',()=>$('referenceDialog').close());
   $('searchResults').addEventListener('click',event=>{const b=event.target.closest('[data-node]');if(b)selectNode(b.dataset.node);});
   $('zoomIn').addEventListener('click',()=>setZoom(zoom+.1));$('zoomOut').addEventListener('click',()=>setZoom(zoom-.1));$('fitWidth').addEventListener('click',()=>setZoom(Math.min(1,($('canvasScroll').clientWidth-24)/980),innerWidth>820));

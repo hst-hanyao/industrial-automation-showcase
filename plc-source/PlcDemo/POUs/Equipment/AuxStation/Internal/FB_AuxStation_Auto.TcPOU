@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <POU Name="FB_AuxStation_Auto" Id="{385c54b1-42f3-5b66-99d7-3585f054778d}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_AuxStation_Auto
+VAR_INPUT
+    stInput  : AuxStation_Input;  // 本扫腔室开关量反馈及模拟量工程值
+END_VAR
+
+VAR_IN_OUT
+    stOutput : AuxStation_Output; // 腔室共享逻辑输出，仅在自动或半自动模式下写入
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

@@ -1,13 +1,13 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
-  <DUT Name="E_ChamberMode" Id="{8069ecd5-4079-4e83-8dae-f76b95b6ed70}">
+  <DUT Name="E_ChamberMode" Id="{1101e300-33da-5214-9764-67a2b0c49815}">
     <Declaration><![CDATA[{attribute 'qualified_only'}
 {attribute 'strict'}
 TYPE E_ChamberMode :
 (
     Unknown   := 0, // 腔室状态尚未确认，不接受本地手动命令
-    Manual    := 1, // Offline 空闲，允许手动操作和原位确认
-    SingleRun := 2, // Offline 单次工艺已受理，直至本次流程退出
+    Manual    := 1, // Offline 空闲，允许手动操作或申请半自动
+    SemiAuto  := 2, // Offline 半自动，单次完成后仍处于半自动待机
     Online    := 3  // 由整机调度接管，含等待派发期间
 );
 END_TYPE

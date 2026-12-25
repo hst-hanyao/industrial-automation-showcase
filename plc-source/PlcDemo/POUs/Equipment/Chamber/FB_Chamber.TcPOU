@@ -1,176 +1,113 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
-  <POU Name="FB_Chamber" Id="{779025f1-2ee9-46f1-95f6-c4c4e7704018}" SpecialFunc="None">
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <POU Name="FB_Chamber" Id="{cbb335d6-78c2-5cd8-9f9c-6a21a4b92751}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber
-// 腔室顶层功能块仅做两件事：
-//   1. 模式管理（Online / Offline 切换与退出 Manual 时撤回未消费普通手动轴请求）
-//   2. 按扫描顺序调用内部功能块（Interlock → Alarm → 模式管理 → HostCommand → 报警复位 → Manual → Auto → ComponentControl → StatePublish）
+// Chamber 腔室顶层调度，负责命令采样、模式管理、设备控制与状态发布。
 VAR_INPUT
-    // ---------- 腔室内部逻辑输入（来自整机 InputMapping 映射到 0..16 数组后的结果） ----------
-    stInput : Chamber_Input;
+    // ---------- 腔室外部输入与整机调度 ----------
+    stInput       : Chamber_Input;          // 腔室映射后的物理输入快照（来自 InputMapping）
+    stHostRecipe  : Chamber_Recipe;         // 上位机下发的半自动单次配方
+    stSchedulerIn : Chamber_SchedulerInput; // 整机调度输入（模式、SingleRun、进出片与配方握手）
 
-    // ---------- 模式切换与整机调配自动启停引脚（默认值兼容既有调用，无需改 POU2ms_Logic） ----------
-    bReqOffline    : BOOL; // 请求切入 Offline（Manual），自动运行中拒绝切换
-    bReqOnline     : BOOL; // 请求切入 Online（整机接管），自动运行中或存在 Error C/D 时拒绝切换
-    bUnitAutoStart : BOOL; // 整机调配自动启动引脚：仅 腔室 处于 Online 时生效
-    bUnitAutoStop  : BOOL; // 整机调配自动停止引脚：仅 腔室 处于 Online 时生效
-
-    // ---------- 跨任务反馈状态（由上层从 GVL_Task 传入，本块不直接引用全局变量） ----------
-    stLiftAxisState    : AxisState;       // 升降轴稳定反馈快照
-    stTiltAxisState    : AxisState;       // 倾斜轴稳定反馈快照
-    stSpinAxisState    : AxisState;       // 旋转轴稳定反馈快照
-    bAxisSnapshotFresh : BOOL := TRUE;    // TRUE=本扫取得新三轴快照；FALSE=锁竞争沿用上帧，仅对互锁降级 ready
-
-    // ---------- 工艺循环泵硬线反馈和许可（未启用 stInput.bPumpFaultValid 时沿用此输入） ----------
-    bPumpFaultInputNC  : BOOL;            // 工艺循环泵常闭故障输入，正常为 TRUE，未接线时禁止启动
-    udiPumpActualRpmIn : UDINT;           // 工艺循环泵转速反馈工程量（RPM）
-    lrPumpActualFlowIn : LREAL;           // 工艺循环泵实际流量工程量
-    bPumpCommandPermit : BOOL := TRUE;    // 工艺循环泵新启动与参数写入许可
-    bPumpExecutePermit : BOOL := TRUE;    // 工艺循环泵持续运行许可，撤销时立即停机
+    // ---------- 跨任务设备反馈快照（来自 Motion / Com） ----------
+    stLiftAxisState : AxisState; // 升降轴稳定反馈快照
+    stTiltAxisState : AxisState; // 倾斜轴稳定反馈快照
+    stSpinAxisState : AxisState; // 旋转轴稳定反馈快照
+    stPumpState     : PumpState; // 工艺泵硬线输出与通信反馈快照（ComTask 发布）
 END_VAR
 
 VAR_IN_OUT
-    stHostCommand     : Chamber_Command;      // 上位机原始命令区（GVL_HMI.stCH*Command）
-    stLiftAxisExecute : AxisCommand;      // 升降轴跨任务执行请求区
-    stTiltAxisExecute : AxisCommand;      // 倾斜轴跨任务执行请求区
-    stSpinAxisExecute : AxisCommand;      // 旋转轴跨任务执行请求区
-    stPumpChannel     : ST_ModbusChannel; // 本腔室工艺循环泵与 Com 交接的独立串口
+    stAxisSetting     : Chamber_AxisSetting;  // 本腔室三轴参数编辑及保存交接区
+    stAlarmSetting    : Chamber_AlarmSetting; // 本腔室报警参数编辑及保存交接区
+    stHostCommand     : Chamber_Command; // 上位机原始命令区（GVL_HMI.stCH*Command）
+    stLiftAxisExecute : AxisCommand; // 升降轴跨任务执行请求区
+    stTiltAxisExecute : AxisCommand; // 倾斜轴跨任务执行请求区
+    stSpinAxisExecute : AxisCommand; // 旋转轴跨任务执行请求区
+    stPumpExecute     : PumpCommand; // 工艺泵跨任务执行请求区（物理串口通道由 ComTask 统一管理）
 END_VAR
 
 VAR_OUTPUT
-    bLiftAxisExecutePermit : BOOL;                                      // 持续传给 Motion
-    bTiltAxisExecutePermit : BOOL;                                      // 持续传给 Motion
-    bSpinAxisExecutePermit : BOOL;                                      // 持续传给 Motion
-    stState                : Chamber_State := (eMode := E_ChamberMode.Manual);  // 本腔室独立维护的状态，调试阶段初始为离线手动
-    stPumpState            : PumpState;                                 // 本腔室工艺循环泵状态，含运行与复位硬线输出
-    stOutput               : Chamber_Output;                                // 腔室内部逻辑输出（供整机 OutputMapping 映射到 0..16 输出数组）
+    stSchedulerOut : Chamber_SchedulerOutput;                              // 反馈给整机调度的腔室模式、状态与进出片握手
+    stState        : Chamber_State := (eMode := E_ChamberMode.Manual);         // 本腔室完整状态（交由整机 StatePublish 发布到 HMI）
+    stOutput       : Chamber_Output;                                       // 腔室物理输出（交由整机 OutputMapping 映射到物理 DO/AO）
+END_VAR
+
+VAR PERSISTENT
+    _stAxisParam        : Chamber_AxisParam;  // 本腔室三轴预设位置及手动参数
+    _stManualAlarmParam : Chamber_AlarmParam; // 本腔室工艺默认阈值和固定压力硬限，仅由手动保存更新
 END_VAR
 
 VAR
-    _bAtHomeEffective       : BOOL;        // 本扫有效原位条件（stInput.bAtHomeValid AND stInput.bAtHomeSensor）
-    _bPumpFaultEffective    : BOOL;        // 本扫有效泵故障常闭反馈
-    _bSingleRunRequest      : BOOL;        // 手动模式下已通过原位检查的单次启动请求
-    stPlcCommand            : Chamber_Command; // 本腔室内部脉冲命令区
-    _stLiftAxisForInterlock : AxisState;   // 锁竞争时仅向 Interlock 置低 ready，不污染对外发布的稳定快照
-    _stTiltAxisForInterlock : AxisState;
-    _stSpinAxisForInterlock : AxisState;
+    // ---------- 持久化写入 ----------
+    _bWritePersistent   : BOOL; // 本腔室各参数页面共用的单扫写入请求
+    _bSaveError         : BOOL; // 本次报警参数或三轴参数写盘失败，供 A03 锁存
+    _fbWritePersistent  : Tc2_Utilities.WritePersistentData; // 本腔室持久化写入实例
 
-    fbError            : FB_Chamber_Alarm;            // 四层 64 路报警检测与执行许可丢失锁存
-    fbInterlock        : FB_Chamber_Interlock;        // 逐动作命令许可、逐设备执行许可
-    fbHostCommand      : FB_Chamber_HostCommand;      // 上位机命令上升沿接收、原位确认与启停/复位采样
-    fbManual           : FB_Chamber_Manual;           // 当前 腔室 三轴与工艺循环泵手动控制实例
-    fbAuto             : FB_Chamber_Auto;             // 自动流程示例状态机（Start/Stop/800/Error C&D 900）
-    stPumpExecute      : PumpCommand;             // 本腔室交给泵驱动的本地命令
-    fbComponentControl : FB_Chamber_ComponentControl; // 本腔室组件驱动与硬线 IO 对接实例
-    fbStatePublish     : FB_Chamber_StatePublish;     // 本腔室模块级完整状态发布实例（含头尾序号）
+    // ---------- 内部模式与功能块间数据中转 ----------
+    _eMode            : E_ChamberMode := E_ChamberMode.Manual; // 本腔室当前运行模式（调试阶段初始为离线手动）
+    _eModeAtScanStart : E_ChamberMode;                     // 本扫模式仲裁前的控制权
+    _bOffline         : BOOL;                          // 当前处于 Offline（Manual / SemiAuto）
+    _bOnline          : BOOL;                          // 当前处于 Online
+    _lrSpinLoadDiff   : LREAL; // 旋转轴单圈实际角度与装卸片位的绝对差值（°）
+    _bAutoPermit      : BOOL;                          // 进入 Online 或 SemiAuto 的公共许可
+    _stActiveRecipe   : Chamber_Recipe;                    // Auto 锁存的本次执行配方，供工艺和报警共用
+    _stPlcCommand     : Chamber_Command;                   // 上位机采样后的本腔室内部脉冲命令区
+
+    // ---------- Internal 功能块实例 ----------
+    fbError  : FB_Chamber_Alarm;  // 四级报警检测与锁存
+    fbManual : FB_Chamber_Manual; // 三轴与工艺泵手动控制
+    fbAuto   : FB_Chamber_Auto;   // Online / SingleRun 自动控制
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[// 1. 采样本扫输入和反馈。
-_bAtHomeEffective := stInput.bAtHomeValid AND stInput.bAtHomeSensor;
-_bPumpFaultEffective := SEL(stInput.bPumpFaultValid, bPumpFaultInputNC, stInput.bPumpFaultInputNC);
-stState.bAtHome := _bAtHomeEffective;
+      <ST><![CDATA[// 1. 采样上位机命令，处理手动参数保存
+ACT_HostCommand();
 
-// 锁竞争时保留对外发布快照不变，仅对本扫 Interlock 降级 bCommandReceiverReady 关闭普通手动入口。
-_stLiftAxisForInterlock := stLiftAxisState;
-_stTiltAxisForInterlock := stTiltAxisState;
-_stSpinAxisForInterlock := stSpinAxisState;
-IF NOT bAxisSnapshotFresh THEN
-    _stLiftAxisForInterlock.bCommandReceiverReady := FALSE;
-    _stTiltAxisForInterlock.bCommandReceiverReady := FALSE;
-    _stSpinAxisForInterlock.bCommandReceiverReady := FALSE;
+// 只允许手动保存，同扫请求先保存报警参数，再保存轴参数。
+IF _eMode <> E_ChamberMode.Manual THEN
+    stAlarmSetting.bSave := FALSE;
+    stAxisSetting.bSave := FALSE;
+ELSIF NOT _fbWritePersistent.START AND NOT _fbWritePersistent.BUSY THEN
+    IF stAlarmSetting.bSave THEN
+        ACT_SaveAlarmParam();
+    ELSIF stAxisSetting.bSave THEN
+        ACT_SaveAxisParam();
+    END_IF;
+END_IF;
+ACT_WritePersistentData();
+
+//手动轴参数赋值与判断
+stAxisSetting.stActive := _stAxisParam;
+ACT_AxisPosition();
+
+// 2. 仅工艺步骤 50 至 500 使用配方阈值，压力硬限始终取默认参数。
+stAlarmSetting.stManual := _stManualAlarmParam;//传递不需要在自动模式更新的参数
+stAlarmSetting.stActive := _stManualAlarmParam;
+IF (fbAuto.nStep >= 50) AND (fbAuto.nStep <= 500) THEN
+    stAlarmSetting.stActive.stProcessAlarm := _stActiveRecipe.stProcessAlarm;
 END_IF;
 
-// 2.1 先取得本扫持续执行许可，模式变化时再刷新手动入口。
-fbInterlock(
-    bManualLicensing    := (stState.eMode = E_ChamberMode.Manual),
-    bAtHome             := stState.bAtHome,
-    stLiftAxisState     := _stLiftAxisForInterlock,
-    stTiltAxisState     := _stTiltAxisForInterlock,
-    stSpinAxisState     := _stSpinAxisForInterlock,
-    stPumpState         := stPumpState,
-    bPumpFaultInputNC   := _bPumpFaultEffective,
-    bPumpCommandPermit  := bPumpCommandPermit,
-    bPumpExternalPermit := bPumpExecutePermit,
-    bLiftAxisExecutePermit => bLiftAxisExecutePermit,
-    bTiltAxisExecutePermit => bTiltAxisExecutePermit,
-    bSpinAxisExecutePermit => bSpinAxisExecutePermit
-);
-
-// 2.2 先检测本扫报警及执行许可下降沿，再判断能否切入 Online。
-// 复位脉冲由后面的 HostCommand 采样，不能沿用上扫输入。
 fbError(
-    stInput                := stInput,
-    stLiftAxisState        := stLiftAxisState,
-    stTiltAxisState        := stTiltAxisState,
-    stSpinAxisState        := stSpinAxisState,
-    stPumpState            := stPumpState,
-    bLiftAxisExecutePermit := bLiftAxisExecutePermit,
-    bTiltAxisExecutePermit := bTiltAxisExecutePermit,
-    bSpinAxisExecutePermit := bSpinAxisExecutePermit,
-    bPumpExecutePermit     := fbInterlock.bPumpExecutePermit,
-    bAlarmReset            := FALSE,
-    bLiftAxisReset         := FALSE,
-    bTiltAxisReset         := FALSE,
-    bSpinAxisReset         := FALSE,
-    bPumpReset             := FALSE
+    stAlarmParam    := stAlarmSetting.stActive,
+    stInput         := stInput,
+    stLiftAxisState := stLiftAxisState,
+    stTiltAxisState := stTiltAxisState,
+    stSpinAxisState := stSpinAxisState,
+    stPumpState     := stPumpState,
+    bSaveError      := _bSaveError,
+    bAlarmReset     := _stPlcCommand.bAlarmReset
 );
-fbError.ACT_CheckPermitLost();
+
+// 3. 模式管理（Offline / Online 切换及退出 Manual 时清理未消费手动请求）
 ACT_ManageMode();
-IF fbInterlock.bManualLicensing <> stState.bManualLicensing THEN
-    // 其余输入仍是本扫快照，执行许可与模式无关。
-    fbInterlock(bManualLicensing := stState.bManualLicensing);
-END_IF;
 
-// 2.3 HostCommand 采样上位机 43 路上升沿（含原位二次确认、单腔报警复位、Offline 自动启停）
-fbHostCommand(
-    bManualLicensing   := stState.bManualLicensing,
-    bOffline           := stState.bOffline,
-    bHomeConfirmPermit := fbInterlock.bManualHomeConfirmPermit,
-    bAtHome            := stState.bAtHome,
-    stHostCommand      := stHostCommand,
-    stPlcCommand       := stPlcCommand,
-    bHomeConfirmed     := stState.bHomeConfirmed
-);
-
-// 2.4 仅收到复位请求时处理复位，使用本扫模式与逐动作许可。
-IF stPlcCommand.bAlarmReset OR stPlcCommand.stLiftAxis.bReset OR stPlcCommand.stTiltAxis.bReset
-    OR stPlcCommand.stSpinAxis.bReset OR stPlcCommand.stPump.bReset THEN
-    fbError.bAlarmReset := stPlcCommand.bAlarmReset;
-    fbError.bLiftAxisReset := stPlcCommand.stLiftAxis.bReset AND fbInterlock.bManualLiftAxisResetPermit
-        AND NOT stPlcCommand.stLiftAxis.bStop AND NOT stPlcCommand.stLiftAxis.bDisable;
-    fbError.bTiltAxisReset := stPlcCommand.stTiltAxis.bReset AND fbInterlock.bManualTiltAxisResetPermit
-        AND NOT stPlcCommand.stTiltAxis.bStop AND NOT stPlcCommand.stTiltAxis.bDisable;
-    fbError.bSpinAxisReset := stPlcCommand.stSpinAxis.bReset AND fbInterlock.bManualSpinAxisResetPermit
-        AND NOT stPlcCommand.stSpinAxis.bStop AND NOT stPlcCommand.stSpinAxis.bDisable;
-    fbError.bPumpReset := stPlcCommand.stPump.bReset AND fbInterlock.bManualPumpResetPermit
-        AND NOT stPlcCommand.stPump.bStop;
-    fbError.ACT_CheckPermitLost();
-END_IF;
-
-// 2.5 先让 Auto 判断是否受理，启动被拒绝时保留原位确认和手动模式。
-_bSingleRunRequest := (stState.eMode = E_ChamberMode.Manual) AND stPlcCommand.bAutoStart;
-
-// 2.6 Manual 手动命令转发（始终执行以消费清空未被接受的脉冲）
+// 4. 手动控制（仅 Manual 模式生效）
 fbManual(
-    fbPermit          := fbInterlock,
-    stPlcCommand      := stPlcCommand,
-    stLiftAxisExecute := stLiftAxisExecute,
-    stTiltAxisExecute := stTiltAxisExecute,
-    stSpinAxisExecute := stSpinAxisExecute,
-    stPumpExecute     := stPumpExecute
-);
-
-// 2.7 Auto 自动流程状态机（Online 走输入引脚；Offline 走 Chamber_Command）
-fbAuto(
-    bAutoActive       := _bSingleRunRequest OR (stState.eMode = E_ChamberMode.SingleRun) OR stState.bOnline,
-    bStart            := SEL(stState.bOnline, stPlcCommand.bAutoStart, bUnitAutoStart),
-    bStop             := SEL(stState.bOnline, stPlcCommand.bAutoStop, bUnitAutoStop),
-    bErrorA           := fbError.bErrorA,
-    bErrorB           := fbError.bErrorB,
-    bErrorC           := fbError.bErrorC,
-    bErrorD           := fbError.bErrorD,
-    bAxisSnapshotFresh := bAxisSnapshotFresh,
+    stAxisParam       := _stAxisParam,
+    stInput           := stInput,
+    stOutput          := stOutput,
+    stPlcCommand      := _stPlcCommand,
+    eChamberMode          := _eMode,
     stLiftAxisState   := stLiftAxisState,
     stTiltAxisState   := stTiltAxisState,
     stSpinAxisState   := stSpinAxisState,
@@ -181,102 +118,395 @@ fbAuto(
     stPumpExecute     := stPumpExecute
 );
 
-IF _bSingleRunRequest AND fbAuto.bStartAccepted THEN
-    stState.bHomeConfirmed := FALSE;
-    stState.eMode := E_ChamberMode.SingleRun;
-    ACT_ManageMode();
-END_IF;
-
-// 2.8 ComponentControl 组件驱动调用并汇总腔室逻辑输出 stOutput
-fbComponentControl(
-    bPumpFaultInputNC    := _bPumpFaultEffective,
-    udiPumpActualRpmIn   := udiPumpActualRpmIn,
-    lrPumpActualFlowIn   := SEL(stInput.bFlowValid, lrPumpActualFlowIn, stInput.lrFlowActual),
-    bPumpCommandPermit   := bPumpCommandPermit,
-    bPumpExecutePermit   := fbInterlock.bPumpExecutePermit,
-    tPumpSetStartTimeout := fbManual.tPumpSetStartTimeout,
-    stPumpExecute        := stPumpExecute,
-    stPumpChannel        := stPumpChannel,
-    stPumpState          => stPumpState
+// 5. 自动控制与单次配方接收
+fbAuto(
+    stAxisParam       := _stAxisParam,
+    stInput           := stInput,
+    stOutput          := stOutput,
+    eMode             := _eMode,
+    stSchedulerIn     := stSchedulerIn,
+    stHostRecipe      := stHostRecipe,
+    stActiveRecipe    := _stActiveRecipe,
+    stPlcCommand      := _stPlcCommand,
+    stAlarmState      := fbError.stAlarmState,
+    stLiftAxisState   := stLiftAxisState,
+    stTiltAxisState   := stTiltAxisState,
+    stSpinAxisState   := stSpinAxisState,
+    stLiftAxisExecute := stLiftAxisExecute,
+    stTiltAxisExecute := stTiltAxisExecute,
+    stSpinAxisExecute := stSpinAxisExecute,
+    stPumpExecute     := stPumpExecute
 );
+
+// 6. 工艺泵硬线输出
 stOutput.bPumpRunEnable := stPumpState.bRunEnableOut;
 stOutput.bPumpReset     := stPumpState.bResetOut;
 
-// 2.9 StatePublish 模块完整状态发布（含四层报警、Auto 步号、三轴稳定快照、44 项许可与头尾序号）
-fbStatePublish(
-    eMode                      := stState.eMode,
-    bOffline                   := stState.bOffline,
-    bOnline                    := stState.bOnline,
-    bManualLicensing           := stState.bManualLicensing,
-    bAtHome                    := stState.bAtHome,
-    bHomeConfirmed             := stState.bHomeConfirmed,
-    bAxisSnapshotFresh         := bAxisSnapshotFresh,
-    stLiftAxisState            := stLiftAxisState,
-    stTiltAxisState            := stTiltAxisState,
-    stSpinAxisState            := stSpinAxisState,
-    stPumpState                := stPumpState,
-    bLiftAxisExecutePermitLost := fbError.bLiftAxisExecutePermitLost,
-    bTiltAxisExecutePermitLost := fbError.bTiltAxisExecutePermitLost,
-    bSpinAxisExecutePermitLost := fbError.bSpinAxisExecutePermitLost,
-    bPumpExecutePermitLost     := fbError.bPumpExecutePermitLost,
-    stAlarmState               := fbError.stAlarmState,
-    nAutoStep                  := fbAuto.nStep,
-    bAutoBusy                  := fbAuto.bBusy,
-    bAutoDone                  := fbAuto.bDone,
-    bAutoStopped               := fbAuto.bStopped,
-    bAutoError                 := fbAuto.bError,
-    fbPermit                   := fbInterlock,
-    stPublishedState           := stState
-);
+// 7. 汇总反馈给整机调度的输出
+ACT_PublishScheduler();
+
+// 8. 汇总模块完整状态（HMI 整包头尾序号统一由外层 StatePublish 维护）
+ACT_PublishHMI();
 ]]></ST>
     </Implementation>
-    <Action Name="ACT_ManageMode" Id="{5613568a-f7ca-4cee-a63d-46b9a495ccac}">
+    <Action Name="ACT_AxisPosition" Id="{6f81bae1-5711-58f6-b737-3ee5a7ef9965}">
       <Implementation>
-        <ST><![CDATA[// 管理腔室 Online / Offline（Unknown / Manual / SingleRun / Online）：
-//   - Online 切换须非自动忙且无 Error C / D
-//   - Offline 切换须非自动忙
-//   - SingleRun 自动流程回到 0 步且空闲后自动归还 Manual
-IF bReqOnline AND (NOT fbAuto.bBusy) AND (NOT fbError.bErrorC) AND (NOT fbError.bErrorD) THEN
-    stState.eMode := E_ChamberMode.Online;
-ELSIF bReqOffline AND (NOT fbAuto.bBusy) THEN
-    stState.eMode := E_ChamberMode.Manual;
-ELSIF (stState.eMode = E_ChamberMode.SingleRun) AND (fbAuto.nStep = 0) AND (NOT fbAuto.bBusy) THEN
-    stState.eMode := E_ChamberMode.Manual;
-END_IF;
+        <ST><![CDATA[// 升降轴停稳且实际位置偏差小于 0.1
+stState.stAxisPosition.bLiftAtOrigin := stLiftAxisState.bStandstill
+    AND (ABS(stLiftAxisState.lrActualPosition - _stAxisParam.stLift.lrOriginPosition) < 0.1);
+stState.stAxisPosition.bLiftAtClean := stLiftAxisState.bStandstill
+    AND (ABS(stLiftAxisState.lrActualPosition - _stAxisParam.stLift.lrCleanPosition) < 0.1);
+stState.stAxisPosition.bLiftAtPlate := stLiftAxisState.bStandstill
+    AND (ABS(stLiftAxisState.lrActualPosition - _stAxisParam.stLift.lrPlatePosition) < 0.1);
+stState.stAxisPosition.bLiftAtReclaim := stLiftAxisState.bStandstill
+    AND (ABS(stLiftAxisState.lrActualPosition - _stAxisParam.stLift.lrReclaimPosition) < 0.1);
+stState.stAxisPosition.bLiftAtACE := stLiftAxisState.bStandstill
+    AND (ABS(stLiftAxisState.lrActualPosition - _stAxisParam.stLift.lrACEPosition) < 0.1);
+stState.stAxisPosition.bLiftAtCCR := stLiftAxisState.bStandstill
+    AND (ABS(stLiftAxisState.lrActualPosition - _stAxisParam.stLift.lrCCRPosition) < 0.1);
+stState.stAxisPosition.bLiftAtCCRC := stLiftAxisState.bStandstill
+    AND (ABS(stLiftAxisState.lrActualPosition - _stAxisParam.stLift.lrCCRCPosition) < 0.1);
+stState.stAxisPosition.bLiftAtCCRD := stLiftAxisState.bStandstill
+    AND (ABS(stLiftAxisState.lrActualPosition - _stAxisParam.stLift.lrCCRDPosition) < 0.1);
+stState.stAxisPosition.bLiftAtCOR := stLiftAxisState.bStandstill
+    AND (ABS(stLiftAxisState.lrActualPosition - _stAxisParam.stLift.lrCORPosition) < 0.1);
+stState.stAxisPosition.bLiftAtCSR := stLiftAxisState.bStandstill
+    AND (ABS(stLiftAxisState.lrActualPosition - _stAxisParam.stLift.lrCSRPosition) < 0.1);
+stState.stAxisPosition.bLiftAtEntry := stLiftAxisState.bStandstill
+    AND (ABS(stLiftAxisState.lrActualPosition - _stAxisParam.stLift.lrEntryPosition) < 0.1);
+stState.stAxisPosition.bLiftAtLoad := stLiftAxisState.bStandstill
+    AND (ABS(stLiftAxisState.lrActualPosition - _stAxisParam.stLift.lrLoadPosition) < 0.1);
+stState.stAxisPosition.bLiftAtMaint := stLiftAxisState.bStandstill
+    AND (ABS(stLiftAxisState.lrActualPosition - _stAxisParam.stLift.lrMaintPosition) < 0.1);
+stState.stAxisPosition.bLiftAtPrePlate := stLiftAxisState.bStandstill
+    AND (ABS(stLiftAxisState.lrActualPosition - _stAxisParam.stLift.lrPrePlatePosition) < 0.1);
 
-// 退出 Manual 前撤回 Motion 尚未取走的普通手动动作；保留停机请求，不覆写轴参数。
-IF stState.bManualLicensing AND (stState.eMode <> E_ChamberMode.Manual) THEN
-    stLiftAxisExecute.bEnable := FALSE;
-    stLiftAxisExecute.bReset := FALSE;
-    stLiftAxisExecute.bHome := FALSE;
-    stLiftAxisExecute.bSetPosition := FALSE;
-    stLiftAxisExecute.bMoveAbsolute := FALSE;
-    stLiftAxisExecute.bMoveRelative := FALSE;
-    stLiftAxisExecute.bMoveModulo := FALSE;
-    stLiftAxisExecute.bMoveVelocity := FALSE;
-    stTiltAxisExecute.bEnable := FALSE;
-    stTiltAxisExecute.bReset := FALSE;
-    stTiltAxisExecute.bHome := FALSE;
-    stTiltAxisExecute.bSetPosition := FALSE;
-    stTiltAxisExecute.bMoveAbsolute := FALSE;
-    stTiltAxisExecute.bMoveRelative := FALSE;
-    stTiltAxisExecute.bMoveModulo := FALSE;
-    stTiltAxisExecute.bMoveVelocity := FALSE;
-    stSpinAxisExecute.bEnable := FALSE;
-    stSpinAxisExecute.bReset := FALSE;
-    stSpinAxisExecute.bHome := FALSE;
-    stSpinAxisExecute.bSetPosition := FALSE;
-    stSpinAxisExecute.bMoveAbsolute := FALSE;
-    stSpinAxisExecute.bMoveRelative := FALSE;
-    stSpinAxisExecute.bMoveModulo := FALSE;
-    stSpinAxisExecute.bMoveVelocity := FALSE;
-END_IF;
+// 倾斜轴停稳且实际位置偏差小于 0.1
+stState.stAxisPosition.bTiltAtTarget := stTiltAxisState.bStandstill
+    AND (ABS(stTiltAxisState.lrActualPosition - _stAxisParam.stTilt.lrTargetPosition) < 0.1);
+stState.stAxisPosition.bTiltAtOrigin := stTiltAxisState.bStandstill
+    AND (ABS(stTiltAxisState.lrActualPosition - _stAxisParam.stTilt.lrOriginPosition) < 0.1);
 
-stState.bOffline         := (stState.eMode = E_ChamberMode.Manual) OR (stState.eMode = E_ChamberMode.SingleRun);
-stState.bOnline          := (stState.eMode = E_ChamberMode.Online);
-stState.bManualLicensing := (stState.eMode = E_ChamberMode.Manual);
+// 单圈角度取跨越 0° 的较小偏差。
+_lrSpinLoadDiff := ABS(stSpinAxisState.lrActualModuloPosition - _stAxisParam.stSpin.lrLoadPosition);
+stState.stAxisPosition.bSpinAtLoad := stSpinAxisState.bStandstill
+    AND (_stAxisParam.stSpin.lrLoadPosition >= 0.0) AND (_stAxisParam.stSpin.lrLoadPosition <= 360.0)
+    AND (MIN(_lrSpinLoadDiff, 360.0 - _lrSpinLoadDiff) < 0.1);
+
+stState.bAtHome := stState.stAxisPosition.bLiftAtLoad
+    AND stState.stAxisPosition.bTiltAtOrigin
+    AND stState.stAxisPosition.bSpinAtLoad;
 ]]></ST>
       </Implementation>
     </Action>
+    <Action Name="ACT_HostCommand" Id="{21fd2e1b-200d-5ad0-bff4-f43107c0e8e1}">
+      <Implementation>
+        <ST><![CDATA[// 采样本扫命令和参数，只清除已采到的请求位
+_stPlcCommand := stHostCommand;
+
+// 升降轴命令复位
+IF _stPlcCommand.stManualLiftAxis.bEnable THEN stHostCommand.stManualLiftAxis.bEnable := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bDisable THEN stHostCommand.stManualLiftAxis.bDisable := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bReset THEN stHostCommand.stManualLiftAxis.bReset := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bHome THEN stHostCommand.stManualLiftAxis.bHome := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bMoveAbsolute THEN stHostCommand.stManualLiftAxis.bMoveAbsolute := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bMoveRelative THEN stHostCommand.stManualLiftAxis.bMoveRelative := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bMoveVelocity1 THEN stHostCommand.stManualLiftAxis.bMoveVelocity1 := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bStop THEN stHostCommand.stManualLiftAxis.bStop := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bOriginMode THEN stHostCommand.stManualLiftAxis.bOriginMode := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bCleanMode THEN stHostCommand.stManualLiftAxis.bCleanMode := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bPlateMode THEN stHostCommand.stManualLiftAxis.bPlateMode := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bReclaimMode THEN stHostCommand.stManualLiftAxis.bReclaimMode := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bACEMode THEN stHostCommand.stManualLiftAxis.bACEMode := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bCCRMode THEN stHostCommand.stManualLiftAxis.bCCRMode := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bCCRCMode THEN stHostCommand.stManualLiftAxis.bCCRCMode := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bCCRDMode THEN stHostCommand.stManualLiftAxis.bCCRDMode := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bCORMode THEN stHostCommand.stManualLiftAxis.bCORMode := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bCSRMode THEN stHostCommand.stManualLiftAxis.bCSRMode := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bEntryMode THEN stHostCommand.stManualLiftAxis.bEntryMode := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bLoadMode THEN stHostCommand.stManualLiftAxis.bLoadMode := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bMaintMode THEN stHostCommand.stManualLiftAxis.bMaintMode := FALSE; END_IF;
+IF _stPlcCommand.stManualLiftAxis.bPrePlateMode THEN stHostCommand.stManualLiftAxis.bPrePlateMode := FALSE; END_IF;
+
+// 倾斜轴命令复位
+IF _stPlcCommand.stManualTiltAxis.bEnable THEN stHostCommand.stManualTiltAxis.bEnable := FALSE; END_IF;
+IF _stPlcCommand.stManualTiltAxis.bDisable THEN stHostCommand.stManualTiltAxis.bDisable := FALSE; END_IF;
+IF _stPlcCommand.stManualTiltAxis.bReset THEN stHostCommand.stManualTiltAxis.bReset := FALSE; END_IF;
+IF _stPlcCommand.stManualTiltAxis.bHome THEN stHostCommand.stManualTiltAxis.bHome := FALSE; END_IF;
+IF _stPlcCommand.stManualTiltAxis.bMoveAbsolute THEN stHostCommand.stManualTiltAxis.bMoveAbsolute := FALSE; END_IF;
+IF _stPlcCommand.stManualTiltAxis.bMoveRelative THEN stHostCommand.stManualTiltAxis.bMoveRelative := FALSE; END_IF;
+IF _stPlcCommand.stManualTiltAxis.bMoveVelocity1 THEN stHostCommand.stManualTiltAxis.bMoveVelocity1 := FALSE; END_IF;
+IF _stPlcCommand.stManualTiltAxis.bStop THEN stHostCommand.stManualTiltAxis.bStop := FALSE; END_IF;
+IF _stPlcCommand.stManualTiltAxis.bTargetMode THEN stHostCommand.stManualTiltAxis.bTargetMode := FALSE; END_IF;
+IF _stPlcCommand.stManualTiltAxis.bOriginMode THEN stHostCommand.stManualTiltAxis.bOriginMode := FALSE; END_IF;
+
+// 旋转轴命令复位
+IF _stPlcCommand.stManualSpinAxis.bEnable THEN stHostCommand.stManualSpinAxis.bEnable := FALSE; END_IF;
+IF _stPlcCommand.stManualSpinAxis.bDisable THEN stHostCommand.stManualSpinAxis.bDisable := FALSE; END_IF;
+IF _stPlcCommand.stManualSpinAxis.bReset THEN stHostCommand.stManualSpinAxis.bReset := FALSE; END_IF;
+IF _stPlcCommand.stManualSpinAxis.bHome THEN stHostCommand.stManualSpinAxis.bHome := FALSE; END_IF;
+IF _stPlcCommand.stManualSpinAxis.bMoveModulo THEN stHostCommand.stManualSpinAxis.bMoveModulo := FALSE; END_IF;
+IF _stPlcCommand.stManualSpinAxis.bMoveRelative THEN stHostCommand.stManualSpinAxis.bMoveRelative := FALSE; END_IF;
+IF _stPlcCommand.stManualSpinAxis.bMoveVelocity1 THEN stHostCommand.stManualSpinAxis.bMoveVelocity1 := FALSE; END_IF;
+IF _stPlcCommand.stManualSpinAxis.bStop THEN stHostCommand.stManualSpinAxis.bStop := FALSE; END_IF;
+IF _stPlcCommand.stManualSpinAxis.bLoadMode THEN stHostCommand.stManualSpinAxis.bLoadMode := FALSE; END_IF;
+
+// 工艺泵命令复位
+IF _stPlcCommand.stPump.bStart THEN stHostCommand.stPump.bStart := FALSE; END_IF;
+IF _stPlcCommand.stPump.bStop THEN stHostCommand.stPump.bStop := FALSE; END_IF;
+IF _stPlcCommand.stPump.bReset THEN stHostCommand.stPump.bReset := FALSE; END_IF;
+IF _stPlcCommand.stPump.bSetSpeed THEN stHostCommand.stPump.bSetSpeed := FALSE; END_IF;
+IF _stPlcCommand.stPump.bSetFlow THEN stHostCommand.stPump.bSetFlow := FALSE; END_IF;
+
+// 模式切换、半自动启停和报警命令复位
+IF _stPlcCommand.bReqSemiAuto THEN stHostCommand.bReqSemiAuto := FALSE; END_IF;
+IF _stPlcCommand.bReqManual THEN stHostCommand.bReqManual := FALSE; END_IF;
+IF _stPlcCommand.bAutoStart THEN stHostCommand.bAutoStart := FALSE; END_IF;
+IF _stPlcCommand.bAutoStop THEN stHostCommand.bAutoStop := FALSE; END_IF;
+IF _stPlcCommand.bAlarmReset THEN stHostCommand.bAlarmReset := FALSE; END_IF;
+
+// 同扫申请手动和半自动时，两个请求均不执行
+IF _stPlcCommand.bReqSemiAuto AND _stPlcCommand.bReqManual THEN
+    _stPlcCommand.bReqSemiAuto := FALSE;
+    _stPlcCommand.bReqManual   := FALSE;
+END_IF;
+]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="ACT_ManageMode" Id="{d4993c76-e83e-515f-a422-1a9220c83c8a}">
+      <Implementation>
+        <ST><![CDATA[_eModeAtScanStart := _eMode;
+
+// 进入自动许可：无 C/D 级锁存报警且三轴空闲、静止
+_bAutoPermit := NOT fbError.stAlarmState.bErrorC AND NOT fbError.stAlarmState.bErrorD
+    AND NOT stLiftAxisState.bBusy AND stLiftAxisState.bStandstill
+    AND NOT stTiltAxisState.bBusy AND stTiltAxisState.bStandstill
+    AND NOT stSpinAxisState.bBusy AND stSpinAxisState.bStandstill;
+
+// 自动流程运行中禁止切换模式；整机请求冲突时保持当前模式
+IF NOT fbAuto.bBusy THEN
+    IF stSchedulerIn.bReqOnline AND NOT stSchedulerIn.bReqOffline THEN
+        IF _bAutoPermit THEN
+            _eMode := E_ChamberMode.Online;
+        END_IF;
+    ELSIF stSchedulerIn.bReqOffline AND NOT stSchedulerIn.bReqOnline THEN
+        _eMode := E_ChamberMode.Manual;
+    ELSIF NOT stSchedulerIn.bReqOnline AND NOT stSchedulerIn.bReqOffline THEN
+        IF (_eMode = E_ChamberMode.Manual) AND _stPlcCommand.bReqSemiAuto AND _bAutoPermit THEN
+            _eMode := E_ChamberMode.SemiAuto;
+        ELSIF (_eMode = E_ChamberMode.SemiAuto) AND _stPlcCommand.bReqManual THEN
+            _eMode := E_ChamberMode.Manual;
+        END_IF;
+    END_IF;
+END_IF;
+
+// 退出 Manual 前撤回 Motion/Com 尚未取走的普通手动请求；保留停机请求，不覆写参数
+IF (_eModeAtScanStart = E_ChamberMode.Manual) AND (_eMode <> E_ChamberMode.Manual) THEN
+    stLiftAxisExecute.bEnable        := FALSE;
+    stLiftAxisExecute.bReset         := FALSE;
+    stLiftAxisExecute.bHome          := FALSE;
+    stLiftAxisExecute.bMoveAbsolute  := FALSE;
+    stLiftAxisExecute.bMoveRelative  := FALSE;
+    stLiftAxisExecute.bMoveVelocity1 := FALSE;
+
+    stTiltAxisExecute.bEnable        := FALSE;
+    stTiltAxisExecute.bReset         := FALSE;
+    stTiltAxisExecute.bHome          := FALSE;
+    stTiltAxisExecute.bMoveAbsolute  := FALSE;
+    stTiltAxisExecute.bMoveRelative  := FALSE;
+    stTiltAxisExecute.bMoveVelocity1 := FALSE;
+
+    stSpinAxisExecute.bEnable        := FALSE;
+    stSpinAxisExecute.bReset         := FALSE;
+    stSpinAxisExecute.bHome          := FALSE;
+    stSpinAxisExecute.bMoveModulo    := FALSE;
+    stSpinAxisExecute.bMoveRelative  := FALSE;
+    stSpinAxisExecute.bMoveVelocity1 := FALSE;
+
+    stPumpExecute.bStart             := FALSE;
+    stPumpExecute.bReset             := FALSE;
+    stPumpExecute.bSetSpeed          := FALSE;
+    stPumpExecute.bSetFlow           := FALSE;
+END_IF;
+
+_bOffline := (_eMode = E_ChamberMode.Manual) OR (_eMode = E_ChamberMode.SemiAuto);
+_bOnline  := (_eMode = E_ChamberMode.Online);
+]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="ACT_PublishHMI" Id="{b0484d95-5f28-5e22-9b76-1f9ddf10cc8e}">
+      <Implementation>
+        <ST><![CDATA[// 腔室模式，原位及预设到位反馈由 ACT_AxisPosition 更新
+stState.eMode          := _eMode;
+stState.bOffline       := _bOffline;
+stState.bOnline        := _bOnline;
+
+// 三轴反馈
+stState.stLiftAxis := stLiftAxisState;
+stState.stTiltAxis := stTiltAxisState;
+stState.stSpinAxis := stSpinAxisState;
+
+// 工艺泵状态，实际转速和流量取自本扫模拟量
+stState.stPump              := stPumpState;
+stState.stPump.udiActualRpm := stInput.udiPumpActualRpm;
+stState.stPump.lrActualFlow := stInput.lrFlowActual;
+
+// 报警与自动流程状态
+stState.stAlarm       := fbError.stAlarmState;
+stState.nAutoStep     := fbAuto.nStep;
+stState.bAutoBusy     := fbAuto.bBusy;
+stState.bAutoDone     := fbAuto.bDone;
+stState.bAutoStopped  := fbAuto.bStopped;
+stState.bAutoError    := fbAuto.bError;
+]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="ACT_PublishScheduler" Id="{187f631f-c137-50f5-a9f4-cf541e11ddeb}">
+      <Implementation>
+        <ST><![CDATA[// 汇总本腔室反馈给整机调度的运行模式、故障及进出片握手信号
+stSchedulerOut.eMode          := _eMode;
+stSchedulerOut.bOnline        := _bOnline;
+stSchedulerOut.bOffline       := _bOffline;
+stSchedulerOut.bRecipeAccepted := fbAuto.bRecipeAccepted;
+stSchedulerOut.bReady         := fbAuto.bReady;
+stSchedulerOut.bIdle          := fbAuto.bIdle;
+stSchedulerOut.bBusy          := fbAuto.bBusy;
+stSchedulerOut.bSingleRunDone := fbAuto.bDone;
+stSchedulerOut.bErrorC        := fbError.stAlarmState.bErrorC;
+stSchedulerOut.bErrorD        := fbError.stAlarmState.bErrorD;
+stSchedulerOut.bReqWafer      := fbAuto.bReqWafer;
+stSchedulerOut.bAllowLoad     := fbAuto.bAllowLoad;
+stSchedulerOut.bReqUnload     := fbAuto.bReqUnload;
+stSchedulerOut.bAllowUnload   := fbAuto.bAllowUnload;
+]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="ACT_SaveAlarmParam" Id="{30a646a5-11ef-5aed-bbeb-e1718b059276}">
+      <Implementation>
+        <ST><![CDATA[// 保存报警默认参数
+_stManualAlarmParam := stAlarmSetting.stEdit;
+
+stAlarmSetting.bSave      := FALSE;
+stAlarmSetting.bBusy      := TRUE;
+stAlarmSetting.bSaved     := FALSE;
+stAlarmSetting.udiErrorID := 0;
+_bWritePersistent := TRUE;
+]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="ACT_SaveAxisParam" Id="{0a4f368f-6f1e-5aae-8c68-60cc91a092b6}">
+      <Implementation>
+        <ST><![CDATA[// 保存三轴参数
+_stAxisParam := stAxisSetting.stEdit;
+
+stAxisSetting.bSave      := FALSE;
+stAxisSetting.bBusy      := TRUE;
+stAxisSetting.bSaved     := FALSE;
+stAxisSetting.udiErrorID := 0;
+_bWritePersistent := TRUE;
+]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="ACT_WritePersistentData" Id="{ac91c56d-84d7-59ee-b707-fa190d574e82}">
+      <Implementation>
+        <ST><![CDATA[// 每扫调用，写入完成后只向本次保存的页面反馈结果。
+_fbWritePersistent(NETID := '', PORT := 851, START := _bWritePersistent);
+_bWritePersistent := FALSE; // 写入请求已交给功能块
+
+// 仅在本次写入结束时上报失败，避免旧错误码阻止报警复位。
+_bSaveError := NOT _fbWritePersistent.BUSY AND _fbWritePersistent.ERR
+    AND (stAlarmSetting.bBusy OR stAxisSetting.bBusy);
+
+IF NOT _fbWritePersistent.BUSY THEN
+    IF stAlarmSetting.bBusy THEN
+        stAlarmSetting.bSaved := NOT _fbWritePersistent.ERR;
+        IF _fbWritePersistent.ERR THEN
+            stAlarmSetting.udiErrorID := _fbWritePersistent.ERRID;
+        END_IF;
+        stAlarmSetting.bBusy := FALSE;
+    ELSIF stAxisSetting.bBusy THEN
+        stAxisSetting.bSaved := NOT _fbWritePersistent.ERR;
+        IF _fbWritePersistent.ERR THEN
+            stAxisSetting.udiErrorID := _fbWritePersistent.ERRID;
+        END_IF;
+        stAxisSetting.bBusy := FALSE;
+    END_IF;
+END_IF;
+]]></ST>
+      </Implementation>
+    </Action>
+    <LineIds Name="FB_Chamber">
+      <LineId Id="129" Count="0" />
+      <LineId Id="4" Count="0" />
+      <LineId Id="135" Count="4" />
+      <LineId Id="152" Count="0" />
+      <LineId Id="145" Count="5" />
+      <LineId Id="130" Count="0" />
+      <LineId Id="209" Count="0" />
+      <LineId Id="151" Count="0" />
+      <LineId Id="131" Count="1" />
+      <LineId Id="6" Count="2" />
+      <LineId Id="125" Count="3" />
+      <LineId Id="122" Count="0" />
+      <LineId Id="9" Count="0" />
+      <LineId Id="11" Count="0" />
+      <LineId Id="13" Count="4" />
+      <LineId Id="210" Count="0" />
+      <LineId Id="18" Count="0" />
+      <LineId Id="20" Count="6" />
+      <LineId Id="133" Count="0" />
+      <LineId Id="27" Count="15" />
+      <LineId Id="134" Count="0" />
+      <LineId Id="43" Count="25" />
+      <LineId Id="2" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Chamber.ACT_AxisPosition">
+      <LineId Id="2" Count="45" />
+    </LineIds>
+    <LineIds Name="FB_Chamber.ACT_HostCommand">
+      <LineId Id="2" Count="11" />
+      <LineId Id="54" Count="13" />
+      <LineId Id="14" Count="9" />
+      <LineId Id="68" Count="1" />
+      <LineId Id="24" Count="9" />
+      <LineId Id="70" Count="0" />
+      <LineId Id="34" Count="19" />
+      <LineId Id="1" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Chamber.ACT_ManageMode">
+      <LineId Id="2" Count="17" />
+      <LineId Id="21" Count="37" />
+      <LineId Id="1" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Chamber.ACT_PublishHMI">
+      <LineId Id="26" Count="0" />
+      <LineId Id="3" Count="2" />
+      <LineId Id="8" Count="17" />
+      <LineId Id="1" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Chamber.ACT_PublishScheduler">
+      <LineId Id="2" Count="14" />
+      <LineId Id="1" Count="0" />
+    </LineIds>
+    <LineIds Name="FB_Chamber.ACT_SaveAlarmParam">
+      <LineId Id="29" Count="1" />
+      <LineId Id="15" Count="0" />
+      <LineId Id="31" Count="5" />
+    </LineIds>
+    <LineIds Name="FB_Chamber.ACT_SaveAxisParam">
+      <LineId Id="14" Count="1" />
+      <LineId Id="13" Count="0" />
+      <LineId Id="16" Count="5" />
+    </LineIds>
+    <LineIds Name="FB_Chamber.ACT_WritePersistentData">
+      <LineId Id="32" Count="0" />
+      <LineId Id="14" Count="0" />
+      <LineId Id="34" Count="0" />
+      <LineId Id="36" Count="3" />
+      <LineId Id="35" Count="0" />
+      <LineId Id="15" Count="6" />
+      <LineId Id="33" Count="0" />
+      <LineId Id="24" Count="7" />
+    </LineIds>
   </POU>
 </TcPlcObject>

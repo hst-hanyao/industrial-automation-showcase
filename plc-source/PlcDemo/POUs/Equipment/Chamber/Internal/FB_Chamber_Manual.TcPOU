@@ -1,276 +1,235 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
-  <POU Name="FB_Chamber_Manual" Id="{61ff0b08-0926-4d0c-b71f-0f5d063f796f}" SpecialFunc="None">
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <POU Name="FB_Chamber_Manual" Id="{869820da-321f-5a82-8375-57e9726c3f1c}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber_Manual
+VAR_INPUT
+    stAxisParam        : Chamber_AxisParam; // 预设定位使用已保存的位置和手动速度
+    stInput            : Chamber_Input;   // 本扫腔室开关量反馈及模拟量工程值
+	stPlcCommand       : Chamber_Command; // PLC 内部脉冲命令区，本程序不处理自动程序的命令
+	eChamberMode		   : E_ChamberMode; //Chamber当前模式
+    stLiftAxisState    : AxisState; // 升降轴反馈
+    stTiltAxisState    : AxisState; // 倾斜轴反馈
+    stSpinAxisState    : AxisState; // 旋转轴反馈
+    stPumpState        : PumpState; // 工艺泵硬线和通信反馈，实际转速与流量取自 stInput
+END_VAR
+
 VAR_IN_OUT
-    fbPermit : FB_Chamber_Interlock; // 同一腔室本扫许可，只读各动作输出
-    stPlcCommand      : Chamber_Command; // PLC 内部脉冲命令区（三轴 + 工艺循环泵），由 FB_Chamber_HostCommand 沿采样输出，消费后自动清零
+    stOutput          : Chamber_Output;  // 腔室共享逻辑输出，仅在手动控制时写入对应点位
     stLiftAxisExecute : AxisCommand; // 升降轴跨任务执行请求区
     stTiltAxisExecute : AxisCommand; // 倾斜轴跨任务执行请求区
     stSpinAxisExecute : AxisCommand; // 旋转轴跨任务执行请求区
-    stPumpExecute     : PumpCommand; // 当前 腔室 工艺循环泵本地请求区，由组件控制当扫消费
+    stPumpExecute     : PumpCommand; // 工艺泵跨任务执行请求区，由 ComTask 拆包消费后复位
 END_VAR
-
-VAR_OUTPUT
-    tPumpSetStartTimeout : TIME; // 本扫手动串口请求的交接时限，由泵 FB 提交时锁存
+VAR_TEMP
+    bPreset      : BOOL;  // 当前轴收到预设位置按钮
+    lrTarget     : LREAL; // 当前轴预设目标或旋转轴本次单圈目标
 END_VAR
 
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[// 每个请求只读对应的手动许可。先给执行区写参数，再置位脉冲。
-// 未消费的运动参数不能被下一笔覆盖。被拒绝的输入也在本扫消费。
+      <ST><![CDATA[IF eChamberMode = E_ChamberMode.Manual THEN
+	// 手动排障不统一拦截，部分指令需单独判断 bErrorD。
+	// 三轴只转交回参请求，启动条件由对应轴功能块判断。
+	// 升降轴手动控制：按 停机 > 复位 > 使能/回零/运动 优先级互斥，避免同扫多命令冲突
+	IF stPlcCommand.stManualLiftAxis.bDisable THEN
+		stLiftAxisExecute.bDisable := TRUE;
+	ELSIF stPlcCommand.stManualLiftAxis.bStop THEN
+		stLiftAxisExecute.bStop := TRUE;
+	ELSIF stPlcCommand.stManualLiftAxis.bReset
+		AND (NOT stLiftAxisState.bBusy OR stLiftAxisState.bHomeBusy) THEN
+		stLiftAxisExecute.bReset := TRUE;
+	ELSIF stPlcCommand.stManualLiftAxis.bEnable
+		AND NOT (stLiftAxisState.bError OR stLiftAxisState.bEnabled OR stLiftAxisState.bBusy OR stLiftAxisState.bHomeBusy) THEN
+		stLiftAxisExecute.bEnable := TRUE;
+	ELSIF stPlcCommand.stManualLiftAxis.bHome THEN
+		stLiftAxisExecute.bHome := TRUE;
+	ELSIF stLiftAxisState.bEnabled
+		AND NOT (stLiftAxisState.bError OR stLiftAxisState.bBusy OR stLiftAxisState.bInMoving) THEN
+		bPreset := TRUE;
+		lrTarget := 0.0;
+		IF stPlcCommand.stManualLiftAxis.bOriginMode THEN
+			lrTarget := stAxisParam.stLift.lrOriginPosition;
+		ELSIF stPlcCommand.stManualLiftAxis.bCleanMode THEN
+			lrTarget := stAxisParam.stLift.lrCleanPosition;
+		ELSIF stPlcCommand.stManualLiftAxis.bPlateMode THEN
+			lrTarget := stAxisParam.stLift.lrPlatePosition;
+		ELSIF stPlcCommand.stManualLiftAxis.bReclaimMode THEN
+			lrTarget := stAxisParam.stLift.lrReclaimPosition;
+		ELSIF stPlcCommand.stManualLiftAxis.bACEMode THEN
+			lrTarget := stAxisParam.stLift.lrACEPosition;
+		ELSIF stPlcCommand.stManualLiftAxis.bCCRMode THEN
+			lrTarget := stAxisParam.stLift.lrCCRPosition;
+		ELSIF stPlcCommand.stManualLiftAxis.bCCRCMode THEN
+			lrTarget := stAxisParam.stLift.lrCCRCPosition;
+		ELSIF stPlcCommand.stManualLiftAxis.bCCRDMode THEN
+			lrTarget := stAxisParam.stLift.lrCCRDPosition;
+		ELSIF stPlcCommand.stManualLiftAxis.bCORMode THEN
+			lrTarget := stAxisParam.stLift.lrCORPosition;
+		ELSIF stPlcCommand.stManualLiftAxis.bCSRMode THEN
+			lrTarget := stAxisParam.stLift.lrCSRPosition;
+		ELSIF stPlcCommand.stManualLiftAxis.bEntryMode THEN
+			lrTarget := stAxisParam.stLift.lrEntryPosition;
+		ELSIF stPlcCommand.stManualLiftAxis.bLoadMode THEN
+			lrTarget := stAxisParam.stLift.lrLoadPosition;
+		ELSIF stPlcCommand.stManualLiftAxis.bMaintMode THEN
+			lrTarget := stAxisParam.stLift.lrMaintPosition;
+		ELSIF stPlcCommand.stManualLiftAxis.bPrePlateMode THEN
+			lrTarget := stAxisParam.stLift.lrPrePlatePosition;
+		ELSE
+			bPreset := FALSE;
+		END_IF;
 
-// 升降轴
-IF stPlcCommand.stLiftAxis.bDisable AND fbPermit.bManualLiftAxisDisablePermit THEN
-    stLiftAxisExecute.bDisable := TRUE;
-ELSIF stPlcCommand.stLiftAxis.bStop AND fbPermit.bManualLiftAxisStopPermit THEN
-    stLiftAxisExecute.bStop := TRUE;
-ELSE
-    IF stPlcCommand.stLiftAxis.bHalt AND fbPermit.bManualLiftAxisHaltPermit THEN
-        stLiftAxisExecute.bHalt := TRUE;
-    END_IF;
-    IF stPlcCommand.stLiftAxis.bReset AND fbPermit.bManualLiftAxisResetPermit THEN
-        stLiftAxisExecute.bReset := TRUE;
-    END_IF;
-    IF stPlcCommand.stLiftAxis.bEnable AND fbPermit.bManualLiftAxisEnablePermit THEN
-        stLiftAxisExecute.bEnable := TRUE;
-    END_IF;
-    IF stPlcCommand.stLiftAxis.bHome AND fbPermit.bManualLiftAxisHomePermit THEN
-        stLiftAxisExecute.bHome := TRUE;
-    END_IF;
-    IF stPlcCommand.stLiftAxis.bSetPosition AND fbPermit.bManualLiftAxisSetPositionPermit
-        AND NOT stLiftAxisExecute.bSetPosition THEN
-        stLiftAxisExecute.lrSetPosition := stPlcCommand.stLiftAxis.lrSetPosition;
-        stLiftAxisExecute.bSetPosition := TRUE;
-    END_IF;
+		IF bPreset OR stPlcCommand.stManualLiftAxis.bMoveAbsolute
+			OR stPlcCommand.stManualLiftAxis.bMoveRelative OR stPlcCommand.stManualLiftAxis.bMoveVelocity1 THEN
+			// 手动运动的加速度、减速度和加加速度目前使用 NC 默认参数。
+			stLiftAxisExecute.lrAcceleration := 0;
+			stLiftAxisExecute.lrDeceleration := 0;
+			stLiftAxisExecute.lrJerk         := 0;
 
-    IF NOT (stLiftAxisExecute.bMoveAbsolute OR stLiftAxisExecute.bMoveRelative
-        OR stLiftAxisExecute.bMoveModulo OR stLiftAxisExecute.bMoveVelocity) THEN
-        IF stPlcCommand.stLiftAxis.bMoveAbsolute AND fbPermit.bManualLiftAxisMoveAbsolutePermit THEN
-            stLiftAxisExecute.lrAbsPosition := stPlcCommand.stLiftAxis.lrAbsPosition;
-            stLiftAxisExecute.lrVelocity := stPlcCommand.stLiftAxis.lrVelocity;
-            stLiftAxisExecute.lrAcceleration := stPlcCommand.stLiftAxis.lrAcceleration;
-            stLiftAxisExecute.lrDeceleration := stPlcCommand.stLiftAxis.lrDeceleration;
-            stLiftAxisExecute.lrJerk := stPlcCommand.stLiftAxis.lrJerk;
-            stLiftAxisExecute.bMoveAbsolute := TRUE;
-        END_IF;
-        IF stPlcCommand.stLiftAxis.bMoveRelative AND fbPermit.bManualLiftAxisMoveRelativePermit THEN
-            stLiftAxisExecute.lrRelaPosition := stPlcCommand.stLiftAxis.lrRelaPosition;
-            stLiftAxisExecute.lrVelocity := stPlcCommand.stLiftAxis.lrVelocity;
-            stLiftAxisExecute.lrAcceleration := stPlcCommand.stLiftAxis.lrAcceleration;
-            stLiftAxisExecute.lrDeceleration := stPlcCommand.stLiftAxis.lrDeceleration;
-            stLiftAxisExecute.lrJerk := stPlcCommand.stLiftAxis.lrJerk;
-            stLiftAxisExecute.bMoveRelative := TRUE;
-        END_IF;
-        IF stPlcCommand.stLiftAxis.bMoveModulo AND fbPermit.bManualLiftAxisMoveModuloPermit THEN
-            stLiftAxisExecute.lrModuloPosition := stPlcCommand.stLiftAxis.lrModuloPosition;
-            stLiftAxisExecute.nModuloDirection := stPlcCommand.stLiftAxis.nModuloDirection;
-            stLiftAxisExecute.lrVelocity := stPlcCommand.stLiftAxis.lrVelocity;
-            stLiftAxisExecute.lrAcceleration := stPlcCommand.stLiftAxis.lrAcceleration;
-            stLiftAxisExecute.lrDeceleration := stPlcCommand.stLiftAxis.lrDeceleration;
-            stLiftAxisExecute.lrJerk := stPlcCommand.stLiftAxis.lrJerk;
-            stLiftAxisExecute.bMoveModulo := TRUE;
-        END_IF;
-        IF stPlcCommand.stLiftAxis.bMoveVelocity AND fbPermit.bManualLiftAxisMoveVelocityPermit THEN
-            stLiftAxisExecute.lrVelocity := stPlcCommand.stLiftAxis.lrVelocity;
-            stLiftAxisExecute.lrAcceleration := stPlcCommand.stLiftAxis.lrAcceleration;
-            stLiftAxisExecute.lrDeceleration := stPlcCommand.stLiftAxis.lrDeceleration;
-            stLiftAxisExecute.lrJerk := stPlcCommand.stLiftAxis.lrJerk;
-            stLiftAxisExecute.bMoveVelocity := TRUE;
-        END_IF;
-    END_IF;
-END_IF;
+			IF bPreset THEN
+				stLiftAxisExecute.lrAbsPosition := lrTarget;
+				stLiftAxisExecute.lrVelocity := stAxisParam.stLift.lrManualSpeed;
+				stLiftAxisExecute.bMoveAbsolute := TRUE;
+			ELSIF stPlcCommand.stManualLiftAxis.bMoveAbsolute THEN
+				stLiftAxisExecute.lrAbsPosition := stPlcCommand.stManualLiftAxis.lrAbsPosition;
+				stLiftAxisExecute.lrVelocity := stPlcCommand.stManualLiftAxis.lrVelocity;
+				stLiftAxisExecute.bMoveAbsolute := TRUE;
+			ELSIF stPlcCommand.stManualLiftAxis.bMoveRelative THEN
+				stLiftAxisExecute.lrRelaPosition := stPlcCommand.stManualLiftAxis.lrRelaPosition;
+				stLiftAxisExecute.lrVelocity := stPlcCommand.stManualLiftAxis.lrVelocity;
+				stLiftAxisExecute.bMoveRelative := TRUE;
+			ELSIF stPlcCommand.stManualLiftAxis.bMoveVelocity1 THEN
+				stLiftAxisExecute.lrVelocity1 := stPlcCommand.stManualLiftAxis.lrVelocity1;
+				stLiftAxisExecute.bMoveVelocity1 := TRUE;
+			END_IF;
+		END_IF;
+	END_IF;
 
-stPlcCommand.stLiftAxis.bEnable := FALSE;
-stPlcCommand.stLiftAxis.bDisable := FALSE;
-stPlcCommand.stLiftAxis.bReset := FALSE;
-stPlcCommand.stLiftAxis.bHome := FALSE;
-stPlcCommand.stLiftAxis.bSetPosition := FALSE;
-stPlcCommand.stLiftAxis.bMoveAbsolute := FALSE;
-stPlcCommand.stLiftAxis.bMoveRelative := FALSE;
-stPlcCommand.stLiftAxis.bMoveModulo := FALSE;
-stPlcCommand.stLiftAxis.bMoveVelocity := FALSE;
-stPlcCommand.stLiftAxis.bHalt := FALSE;
-stPlcCommand.stLiftAxis.bStop := FALSE;
+	// 倾斜轴手动控制：按 停机 > 复位 > 使能/回零/运动 优先级互斥，避免同扫多命令冲突
+	IF stPlcCommand.stManualTiltAxis.bDisable THEN
+		stTiltAxisExecute.bDisable := TRUE;
+	ELSIF stPlcCommand.stManualTiltAxis.bStop THEN
+		stTiltAxisExecute.bStop := TRUE;
+	ELSIF stPlcCommand.stManualTiltAxis.bReset
+		AND (NOT stTiltAxisState.bBusy OR stTiltAxisState.bHomeBusy) THEN
+		stTiltAxisExecute.bReset := TRUE;
+	ELSIF stPlcCommand.stManualTiltAxis.bEnable
+		AND NOT (stTiltAxisState.bError OR stTiltAxisState.bEnabled OR stTiltAxisState.bBusy OR stTiltAxisState.bHomeBusy) THEN
+		stTiltAxisExecute.bEnable := TRUE;
+	ELSIF stPlcCommand.stManualTiltAxis.bHome THEN
+		stTiltAxisExecute.bHome := TRUE;
+	ELSIF stTiltAxisState.bEnabled
+		AND NOT (stTiltAxisState.bError OR stTiltAxisState.bBusy OR stTiltAxisState.bInMoving) THEN
+		bPreset := TRUE;
+		lrTarget := 0.0;
+		IF stPlcCommand.stManualTiltAxis.bTargetMode THEN
+			lrTarget := stAxisParam.stTilt.lrTargetPosition;
+		ELSIF stPlcCommand.stManualTiltAxis.bOriginMode THEN
+			lrTarget := stAxisParam.stTilt.lrOriginPosition;
+		ELSE
+			bPreset := FALSE;
+		END_IF;
 
-// 倾斜轴
-IF stPlcCommand.stTiltAxis.bDisable AND fbPermit.bManualTiltAxisDisablePermit THEN
-    stTiltAxisExecute.bDisable := TRUE;
-ELSIF stPlcCommand.stTiltAxis.bStop AND fbPermit.bManualTiltAxisStopPermit THEN
-    stTiltAxisExecute.bStop := TRUE;
-ELSE
-    IF stPlcCommand.stTiltAxis.bHalt AND fbPermit.bManualTiltAxisHaltPermit THEN
-        stTiltAxisExecute.bHalt := TRUE;
-    END_IF;
-    IF stPlcCommand.stTiltAxis.bReset AND fbPermit.bManualTiltAxisResetPermit THEN
-        stTiltAxisExecute.bReset := TRUE;
-    END_IF;
-    IF stPlcCommand.stTiltAxis.bEnable AND fbPermit.bManualTiltAxisEnablePermit THEN
-        stTiltAxisExecute.bEnable := TRUE;
-    END_IF;
-    IF stPlcCommand.stTiltAxis.bHome AND fbPermit.bManualTiltAxisHomePermit THEN
-        stTiltAxisExecute.bHome := TRUE;
-    END_IF;
-    IF stPlcCommand.stTiltAxis.bSetPosition AND fbPermit.bManualTiltAxisSetPositionPermit
-        AND NOT stTiltAxisExecute.bSetPosition THEN
-        stTiltAxisExecute.lrSetPosition := stPlcCommand.stTiltAxis.lrSetPosition;
-        stTiltAxisExecute.bSetPosition := TRUE;
-    END_IF;
+		IF bPreset OR stPlcCommand.stManualTiltAxis.bMoveAbsolute
+			OR stPlcCommand.stManualTiltAxis.bMoveRelative OR stPlcCommand.stManualTiltAxis.bMoveVelocity1 THEN
+			// 手动运动的加速度、减速度和加加速度目前使用 NC 默认参数。
+			stTiltAxisExecute.lrAcceleration := 0;
+			stTiltAxisExecute.lrDeceleration := 0;
+			stTiltAxisExecute.lrJerk         := 0;
 
-    IF NOT (stTiltAxisExecute.bMoveAbsolute OR stTiltAxisExecute.bMoveRelative
-        OR stTiltAxisExecute.bMoveModulo OR stTiltAxisExecute.bMoveVelocity) THEN
-        IF stPlcCommand.stTiltAxis.bMoveAbsolute AND fbPermit.bManualTiltAxisMoveAbsolutePermit THEN
-            stTiltAxisExecute.lrAbsPosition := stPlcCommand.stTiltAxis.lrAbsPosition;
-            stTiltAxisExecute.lrVelocity := stPlcCommand.stTiltAxis.lrVelocity;
-            stTiltAxisExecute.lrAcceleration := stPlcCommand.stTiltAxis.lrAcceleration;
-            stTiltAxisExecute.lrDeceleration := stPlcCommand.stTiltAxis.lrDeceleration;
-            stTiltAxisExecute.lrJerk := stPlcCommand.stTiltAxis.lrJerk;
-            stTiltAxisExecute.bMoveAbsolute := TRUE;
-        END_IF;
-        IF stPlcCommand.stTiltAxis.bMoveRelative AND fbPermit.bManualTiltAxisMoveRelativePermit THEN
-            stTiltAxisExecute.lrRelaPosition := stPlcCommand.stTiltAxis.lrRelaPosition;
-            stTiltAxisExecute.lrVelocity := stPlcCommand.stTiltAxis.lrVelocity;
-            stTiltAxisExecute.lrAcceleration := stPlcCommand.stTiltAxis.lrAcceleration;
-            stTiltAxisExecute.lrDeceleration := stPlcCommand.stTiltAxis.lrDeceleration;
-            stTiltAxisExecute.lrJerk := stPlcCommand.stTiltAxis.lrJerk;
-            stTiltAxisExecute.bMoveRelative := TRUE;
-        END_IF;
-        IF stPlcCommand.stTiltAxis.bMoveModulo AND fbPermit.bManualTiltAxisMoveModuloPermit THEN
-            stTiltAxisExecute.lrModuloPosition := stPlcCommand.stTiltAxis.lrModuloPosition;
-            stTiltAxisExecute.nModuloDirection := stPlcCommand.stTiltAxis.nModuloDirection;
-            stTiltAxisExecute.lrVelocity := stPlcCommand.stTiltAxis.lrVelocity;
-            stTiltAxisExecute.lrAcceleration := stPlcCommand.stTiltAxis.lrAcceleration;
-            stTiltAxisExecute.lrDeceleration := stPlcCommand.stTiltAxis.lrDeceleration;
-            stTiltAxisExecute.lrJerk := stPlcCommand.stTiltAxis.lrJerk;
-            stTiltAxisExecute.bMoveModulo := TRUE;
-        END_IF;
-        IF stPlcCommand.stTiltAxis.bMoveVelocity AND fbPermit.bManualTiltAxisMoveVelocityPermit THEN
-            stTiltAxisExecute.lrVelocity := stPlcCommand.stTiltAxis.lrVelocity;
-            stTiltAxisExecute.lrAcceleration := stPlcCommand.stTiltAxis.lrAcceleration;
-            stTiltAxisExecute.lrDeceleration := stPlcCommand.stTiltAxis.lrDeceleration;
-            stTiltAxisExecute.lrJerk := stPlcCommand.stTiltAxis.lrJerk;
-            stTiltAxisExecute.bMoveVelocity := TRUE;
-        END_IF;
-    END_IF;
-END_IF;
+			IF bPreset THEN
+				stTiltAxisExecute.lrAbsPosition := lrTarget;
+				stTiltAxisExecute.lrVelocity := stAxisParam.stTilt.lrManualSpeed;
+				stTiltAxisExecute.bMoveAbsolute := TRUE;
+			ELSIF stPlcCommand.stManualTiltAxis.bMoveAbsolute THEN
+				stTiltAxisExecute.lrAbsPosition := stPlcCommand.stManualTiltAxis.lrAbsPosition;
+				stTiltAxisExecute.lrVelocity := stPlcCommand.stManualTiltAxis.lrVelocity;
+				stTiltAxisExecute.bMoveAbsolute := TRUE;
+			ELSIF stPlcCommand.stManualTiltAxis.bMoveRelative THEN
+				stTiltAxisExecute.lrRelaPosition := stPlcCommand.stManualTiltAxis.lrRelaPosition;
+				stTiltAxisExecute.lrVelocity := stPlcCommand.stManualTiltAxis.lrVelocity;
+				stTiltAxisExecute.bMoveRelative := TRUE;
+			ELSIF stPlcCommand.stManualTiltAxis.bMoveVelocity1 THEN
+				stTiltAxisExecute.lrVelocity1 := stPlcCommand.stManualTiltAxis.lrVelocity1;
+				stTiltAxisExecute.bMoveVelocity1 := TRUE;
+			END_IF;
+		END_IF;
+	END_IF;
 
-stPlcCommand.stTiltAxis.bEnable := FALSE;
-stPlcCommand.stTiltAxis.bDisable := FALSE;
-stPlcCommand.stTiltAxis.bReset := FALSE;
-stPlcCommand.stTiltAxis.bHome := FALSE;
-stPlcCommand.stTiltAxis.bSetPosition := FALSE;
-stPlcCommand.stTiltAxis.bMoveAbsolute := FALSE;
-stPlcCommand.stTiltAxis.bMoveRelative := FALSE;
-stPlcCommand.stTiltAxis.bMoveModulo := FALSE;
-stPlcCommand.stTiltAxis.bMoveVelocity := FALSE;
-stPlcCommand.stTiltAxis.bHalt := FALSE;
-stPlcCommand.stTiltAxis.bStop := FALSE;
+	// 旋转轴手动控制：按 停机 > 复位 > 使能/回零/运动 优先级互斥，定位采用单圈模定位
+	IF stPlcCommand.stManualSpinAxis.bDisable THEN
+		stSpinAxisExecute.bDisable := TRUE;
+	ELSIF stPlcCommand.stManualSpinAxis.bStop THEN
+		stSpinAxisExecute.bStop := TRUE;
+	ELSIF stPlcCommand.stManualSpinAxis.bReset
+		AND (NOT stSpinAxisState.bBusy OR stSpinAxisState.bHomeBusy) THEN
+		stSpinAxisExecute.bReset := TRUE;
+	ELSIF stPlcCommand.stManualSpinAxis.bEnable
+		AND NOT (stSpinAxisState.bError OR stSpinAxisState.bEnabled OR stSpinAxisState.bBusy OR stSpinAxisState.bHomeBusy) THEN
+		stSpinAxisExecute.bEnable := TRUE;
+	ELSIF stPlcCommand.stManualSpinAxis.bHome THEN
+		stSpinAxisExecute.bHome := TRUE;
+	ELSIF stSpinAxisState.bEnabled
+		AND NOT (stSpinAxisState.bError OR stSpinAxisState.bBusy OR stSpinAxisState.bInMoving) THEN
+		bPreset := stPlcCommand.stManualSpinAxis.bLoadMode;
 
-// 旋转轴
-IF stPlcCommand.stSpinAxis.bDisable AND fbPermit.bManualSpinAxisDisablePermit THEN
-    stSpinAxisExecute.bDisable := TRUE;
-ELSIF stPlcCommand.stSpinAxis.bStop AND fbPermit.bManualSpinAxisStopPermit THEN
-    stSpinAxisExecute.bStop := TRUE;
-ELSE
-    IF stPlcCommand.stSpinAxis.bHalt AND fbPermit.bManualSpinAxisHaltPermit THEN
-        stSpinAxisExecute.bHalt := TRUE;
-    END_IF;
-    IF stPlcCommand.stSpinAxis.bReset AND fbPermit.bManualSpinAxisResetPermit THEN
-        stSpinAxisExecute.bReset := TRUE;
-    END_IF;
-    IF stPlcCommand.stSpinAxis.bEnable AND fbPermit.bManualSpinAxisEnablePermit THEN
-        stSpinAxisExecute.bEnable := TRUE;
-    END_IF;
-    IF stPlcCommand.stSpinAxis.bHome AND fbPermit.bManualSpinAxisHomePermit THEN
-        stSpinAxisExecute.bHome := TRUE;
-    END_IF;
-    IF stPlcCommand.stSpinAxis.bSetPosition AND fbPermit.bManualSpinAxisSetPositionPermit
-        AND NOT stSpinAxisExecute.bSetPosition THEN
-        stSpinAxisExecute.lrSetPosition := stPlcCommand.stSpinAxis.lrSetPosition;
-        stSpinAxisExecute.bSetPosition := TRUE;
-    END_IF;
+		IF bPreset OR stPlcCommand.stManualSpinAxis.bMoveModulo
+			OR stPlcCommand.stManualSpinAxis.bMoveRelative OR stPlcCommand.stManualSpinAxis.bMoveVelocity1 THEN
+			// 手动运动的加速度、减速度和加加速度目前使用 NC 默认参数。
+			stSpinAxisExecute.lrAcceleration := 0;
+			stSpinAxisExecute.lrDeceleration := 0;
+			stSpinAxisExecute.lrJerk         := 0;
 
-    IF NOT (stSpinAxisExecute.bMoveAbsolute OR stSpinAxisExecute.bMoveRelative
-        OR stSpinAxisExecute.bMoveModulo OR stSpinAxisExecute.bMoveVelocity) THEN
-        IF stPlcCommand.stSpinAxis.bMoveAbsolute AND fbPermit.bManualSpinAxisMoveAbsolutePermit THEN
-            stSpinAxisExecute.lrAbsPosition := stPlcCommand.stSpinAxis.lrAbsPosition;
-            stSpinAxisExecute.lrVelocity := stPlcCommand.stSpinAxis.lrVelocity;
-            stSpinAxisExecute.lrAcceleration := stPlcCommand.stSpinAxis.lrAcceleration;
-            stSpinAxisExecute.lrDeceleration := stPlcCommand.stSpinAxis.lrDeceleration;
-            stSpinAxisExecute.lrJerk := stPlcCommand.stSpinAxis.lrJerk;
-            stSpinAxisExecute.bMoveAbsolute := TRUE;
-        END_IF;
-        IF stPlcCommand.stSpinAxis.bMoveRelative AND fbPermit.bManualSpinAxisMoveRelativePermit THEN
-            stSpinAxisExecute.lrRelaPosition := stPlcCommand.stSpinAxis.lrRelaPosition;
-            stSpinAxisExecute.lrVelocity := stPlcCommand.stSpinAxis.lrVelocity;
-            stSpinAxisExecute.lrAcceleration := stPlcCommand.stSpinAxis.lrAcceleration;
-            stSpinAxisExecute.lrDeceleration := stPlcCommand.stSpinAxis.lrDeceleration;
-            stSpinAxisExecute.lrJerk := stPlcCommand.stSpinAxis.lrJerk;
-            stSpinAxisExecute.bMoveRelative := TRUE;
-        END_IF;
-        IF stPlcCommand.stSpinAxis.bMoveModulo AND fbPermit.bManualSpinAxisMoveModuloPermit THEN
-            stSpinAxisExecute.lrModuloPosition := stPlcCommand.stSpinAxis.lrModuloPosition;
-            stSpinAxisExecute.nModuloDirection := stPlcCommand.stSpinAxis.nModuloDirection;
-            stSpinAxisExecute.lrVelocity := stPlcCommand.stSpinAxis.lrVelocity;
-            stSpinAxisExecute.lrAcceleration := stPlcCommand.stSpinAxis.lrAcceleration;
-            stSpinAxisExecute.lrDeceleration := stPlcCommand.stSpinAxis.lrDeceleration;
-            stSpinAxisExecute.lrJerk := stPlcCommand.stSpinAxis.lrJerk;
-            stSpinAxisExecute.bMoveModulo := TRUE;
-        END_IF;
-        IF stPlcCommand.stSpinAxis.bMoveVelocity AND fbPermit.bManualSpinAxisMoveVelocityPermit THEN
-            stSpinAxisExecute.lrVelocity := stPlcCommand.stSpinAxis.lrVelocity;
-            stSpinAxisExecute.lrAcceleration := stPlcCommand.stSpinAxis.lrAcceleration;
-            stSpinAxisExecute.lrDeceleration := stPlcCommand.stSpinAxis.lrDeceleration;
-            stSpinAxisExecute.lrJerk := stPlcCommand.stSpinAxis.lrJerk;
-            stSpinAxisExecute.bMoveVelocity := TRUE;
-        END_IF;
-    END_IF;
-END_IF;
+			IF bPreset OR stPlcCommand.stManualSpinAxis.bMoveModulo THEN
+				IF bPreset THEN
+					lrTarget := stAxisParam.stSpin.lrLoadPosition;
+					stSpinAxisExecute.lrVelocity := stAxisParam.stSpin.lrManualSpeed;
+				ELSE
+					lrTarget := stPlcCommand.stManualSpinAxis.lrModuloPosition;
+					stSpinAxisExecute.lrVelocity := stPlcCommand.stManualSpinAxis.lrVelocity;
+				END_IF;
 
-stPlcCommand.stSpinAxis.bEnable := FALSE;
-stPlcCommand.stSpinAxis.bDisable := FALSE;
-stPlcCommand.stSpinAxis.bReset := FALSE;
-stPlcCommand.stSpinAxis.bHome := FALSE;
-stPlcCommand.stSpinAxis.bSetPosition := FALSE;
-stPlcCommand.stSpinAxis.bMoveAbsolute := FALSE;
-stPlcCommand.stSpinAxis.bMoveRelative := FALSE;
-stPlcCommand.stSpinAxis.bMoveModulo := FALSE;
-stPlcCommand.stSpinAxis.bMoveVelocity := FALSE;
-stPlcCommand.stSpinAxis.bHalt := FALSE;
-stPlcCommand.stSpinAxis.bStop := FALSE;
+				// 360° 与 0° 为同一位置，避免附加整圈。
+				IF lrTarget = 360.0 THEN
+					lrTarget := 0.0;
+				END_IF;
+				IF (lrTarget >= 0.0) AND (lrTarget < 360.0) THEN
+					stSpinAxisExecute.lrModuloPosition := lrTarget;
+					stSpinAxisExecute.nModuloDirection := 2; // 最短路径
+					stSpinAxisExecute.bMoveModulo := TRUE;
+				END_IF;
+			ELSIF stPlcCommand.stManualSpinAxis.bMoveRelative THEN
+				stSpinAxisExecute.lrRelaPosition := stPlcCommand.stManualSpinAxis.lrRelaPosition;
+				stSpinAxisExecute.lrVelocity := stPlcCommand.stManualSpinAxis.lrVelocity;
+				stSpinAxisExecute.bMoveRelative := TRUE;
+			ELSIF stPlcCommand.stManualSpinAxis.bMoveVelocity1 THEN
+				stSpinAxisExecute.lrVelocity1 := stPlcCommand.stManualSpinAxis.lrVelocity1;
+				stSpinAxisExecute.bMoveVelocity1 := TRUE;
+			END_IF;
+		END_IF;
+	END_IF;
 
-// 工艺循环泵。硬线命令按停止、复位、启动的顺序受理，只有实际下发串口请求时才给交接超时。
-tPumpSetStartTimeout := T#0MS;
-IF stPlcCommand.stPump.bStop AND fbPermit.bManualPumpStopPermit THEN
-    stPumpExecute.bStop := TRUE;
-ELSE
-    IF stPlcCommand.stPump.bReset AND fbPermit.bManualPumpResetPermit THEN
-        stPumpExecute.bReset := TRUE;
-    ELSIF stPlcCommand.stPump.bStart AND fbPermit.bManualPumpStartPermit THEN
-        stPumpExecute.bStart := TRUE;
-    END_IF;
-    IF stPlcCommand.stPump.bSetSpeed AND fbPermit.bManualPumpSetSpeedPermit THEN
-        tPumpSetStartTimeout := T#100MS;
-        stPumpExecute.udiTargetRpm := stPlcCommand.stPump.udiTargetRpm;
-        stPumpExecute.bSetSpeed := TRUE;
-    END_IF;
-    IF stPlcCommand.stPump.bSetFlow AND fbPermit.bManualPumpSetFlowPermit THEN
-        tPumpSetStartTimeout := T#100MS;
-        stPumpExecute.lrTargetFlow := stPlcCommand.stPump.lrTargetFlow;
-        stPumpExecute.bSetFlow := TRUE;
-    END_IF;
-    IF stPlcCommand.stPump.bReadSpeedTest AND fbPermit.bManualPumpReadSpeedTestPermit THEN
-        tPumpSetStartTimeout := T#100MS;
-        stPumpExecute.bReadSpeedTest := TRUE;
-    END_IF;
-END_IF;
-stPlcCommand.stPump.bStart := FALSE;
-stPlcCommand.stPump.bStop := FALSE;
-stPlcCommand.stPump.bReset := FALSE;
-stPlcCommand.stPump.bSetSpeed := FALSE;
-stPlcCommand.stPump.bSetFlow := FALSE;
-stPlcCommand.stPump.bReadSpeedTest := FALSE;
-]]></ST>
+	// 工艺泵手动控制：停止优先，启停/复位互斥，设速优先于设流量
+	IF stPlcCommand.stPump.bStop THEN
+		stPumpExecute.bStop := TRUE;
+	ELSE
+		IF stPlcCommand.stPump.bReset AND
+		NOT stPumpState.bRunEnableOut AND NOT stPumpState.bResetOut THEN
+			stPumpExecute.bReset := TRUE;
+		ELSIF stPlcCommand.stPump.bStart AND
+		NOT stPumpState.bResetOut THEN
+			stPumpExecute.bStart := TRUE;
+		END_IF;
+
+		IF stPlcCommand.stPump.bSetSpeed THEN
+			stPumpExecute.udiTargetRpm := stPlcCommand.stPump.udiTargetRpm;
+			stPumpExecute.bSetSpeed    := TRUE;
+		ELSIF stPlcCommand.stPump.bSetFlow THEN
+			stPumpExecute.lrTargetFlow := stPlcCommand.stPump.lrTargetFlow;
+			stPumpExecute.bSetFlow     := TRUE;
+		END_IF;
+	END_IF;
+END_IF]]></ST>
     </Implementation>
   </POU>
 </TcPlcObject>

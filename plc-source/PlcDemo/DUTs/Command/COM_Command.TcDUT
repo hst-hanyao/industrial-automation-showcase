@@ -1,6 +1,6 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
-  <DUT Name="COM_Command" Id="{e1d2ad56-7a9e-47b0-9eb9-0cfdb3046a28}">
+  <DUT Name="COM_Command" Id="{edca0db6-0f80-5841-a125-5a750de526d7}">
     <Declaration><![CDATA[TYPE COM_Command :
 STRUCT
 	// ---------- DI 水总阀 ----------

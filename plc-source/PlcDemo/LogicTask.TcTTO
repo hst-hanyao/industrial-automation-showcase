@@ -1,16 +1,16 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
-  <Task Name="LogicTask" Id="{c9062a23-4528-45ad-abf1-65c649efab77}">
+  <Task Name="LogicTask" Id="{163cfce3-869f-5c6c-bcb6-8eb436c8051d}">
     <!--CycleTime in micro seconds.-->
     <CycleTime>2000</CycleTime>
     <Priority>10</Priority>
     <PouCall>
       <Name>POU2ms_Logic</Name>
     </PouCall>
-    <TaskFBGuid>{cfef07b5-4364-4316-99ff-30a5dfd30a2f}</TaskFBGuid>
-    <Fb_init>{e41fd15f-7fa7-4418-b971-4bab49eeaf02}</Fb_init>
-    <Fb_exit>{74f6b511-06ff-4837-abbc-d1a69413ef31}</Fb_exit>
-    <CycleUpdate>{4ce3054b-c242-4f2e-b220-787b6c7d0f4c}</CycleUpdate>
-    <PostCycleUpdate>{bdf6b990-9450-4440-b799-d5cf42eb51e4}</PostCycleUpdate>
+    <TaskFBGuid>{814d452e-ccf3-54d3-8c67-54e3c76e4384}</TaskFBGuid>
+    <Fb_init>{ec24e398-a2fb-5b38-a494-c48041d62f46}</Fb_init>
+    <Fb_exit>{4965ebaa-3f0f-5d7a-8d0d-362c3ba03417}</Fb_exit>
+    <CycleUpdate>{aa0ba90d-78e1-520b-a6ba-7d764b89d23e}</CycleUpdate>
+    <PostCycleUpdate>{ef052b0a-0898-56bd-91ae-35bf0c161ccb}</PostCycleUpdate>
   </Task>
 </TcPlcObject>

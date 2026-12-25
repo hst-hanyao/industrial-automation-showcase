@@ -1,6 +1,6 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
-  <POU Name="FB_ModbusChannel" Id="{c1e8839a-1081-4cd8-adb5-8153e02f1942}" SpecialFunc="None">
+  <POU Name="FB_ModbusChannel" Id="{ab2c2f54-53d5-5d13-8686-4ee1c0c5cde0}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_ModbusChannel
 // Com 任务内一路物理串口的单笔请求队列。受理时锁存参数，读写共用首发和两次重试。
 VAR_INPUT
@@ -126,7 +126,7 @@ CASE _nStep OF
 END_CASE;
 ]]></ST>
     </Implementation>
-    <Action Name="ACT_Accept" Id="{e41dcf50-8753-49bb-894f-8fb34bc51fc2}">
+    <Action Name="ACT_Accept" Id="{6cc13ac9-8a40-50f2-9416-b1121fe9823f}">
       <Implementation>
         <ST><![CDATA[// 受理整笔请求并清除旧终态，随后由调用处复位 SetStart。
 _sActiveIPAddr := sIPAddr;
@@ -169,7 +169,7 @@ END_IF;
 ]]></ST>
       </Implementation>
     </Action>
-    <Action Name="ACT_Transfer" Id="{fa0af86e-b81f-40dc-997a-c10ffef340ee}">
+    <Action Name="ACT_Transfer" Id="{88c81fe0-cd4b-5835-b3b2-bcf927d78997}">
       <Implementation>
         <ST><![CDATA[// 原始 WORD 按寄存器顺序传递，设备的字序和量程由设备 FB 处理。
 CASE _byMbFunc OF

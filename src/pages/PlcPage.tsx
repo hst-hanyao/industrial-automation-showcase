@@ -20,16 +20,16 @@ const PlcControlWorkbench = lazy(() => import('../components/plc/PlcControlWorkb
 const taskCount = plcSourceManifest.files.filter(file => file.ext === '.TcTTO').length
 const views = [
   { id: 'architecture', label: '架构总览' },
-  { id: 'walkthrough', label: '单片执行流程' },
+  { id: 'walkthrough', label: '单次扫描' },
   { id: 'exchanges', label: '单元与模块交互' },
   { id: 'operations', label: '操作流程' },
   { id: 'framework', label: '框架细化' },
-  { id: 'packml', label: 'PackML 状态机' },
+  { id: 'packml', label: 'PackML 参考' },
 ] as const
 const chapterTargets = [
   { id: 'plc-architecture-top', label: '程序架构与流程' },
-  { id: 'plc-control-design', label: '四类 Control 层设计' },
-  { id: 'plc-interlock-handoff', label: '命令 / 手动 / 互锁 / 状态发布' },
+  { id: 'plc-control-design', label: '轴与泵的控制' },
+  { id: 'plc-interlock-handoff', label: '腔室命令与状态' },
   { id: 'plc-source-browser', label: `TwinCAT 源码浏览（${plcSourceManifest.snapshot.fileCount}）` },
 ] as const
 
@@ -42,6 +42,7 @@ export default function PlcPage() {
   const initialDeviceId = search.get('fb') ?? undefined
   const initialModuleId = search.get('module') ?? undefined
   const initialFileId = search.get('file') ?? undefined
+  const initialSectionId = search.get('part') ?? undefined
   const rootRef = useRef<HTMLElement>(null)
   const architectureRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -117,7 +118,7 @@ export default function PlcPage() {
     const next = new URLSearchParams(search)
     next.set('section', id)
     setSearch(next, { preventScrollReset: true })
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.getElementById(id)?.scrollIntoView({ behavior: motionMode === 'reduced' ? 'instant' : 'smooth', block: 'start' })
   }
 
   function onTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -140,9 +141,9 @@ export default function PlcPage() {
         <div className="detail-hero__copy">
           <p className="eyebrow" data-detail-intro>PLC · 核心控制程序</p>
           <h1 ref={headingRef} tabIndex={-1} data-detail-intro>PLC 程序架构</h1>
-          <p className="detail-hero__lead" data-detail-intro>PlcDemo 以 CH1 为例，展示任务调度、报警、互锁、自动定位与 I/O 映射。含 {plcSourceManifest.files.length - taskCount} 份 ST 程序与声明、{taskCount} 份任务配置。此处使用 GVL_HMI，上位机页的 ProcessEquipmentHmi 使用 GVL_ADS，两套示例的点位未做对应。</p>
+          <p className="detail-hero__lead" data-detail-intro>以 CH1 腔室为例，跟踪一次手动定位请求，查看 2 ms 逻辑任务如何与两个 1 ms 任务交换命令和反馈。脱敏示例含 {plcSourceManifest.files.length - taskCount} 份 ST 程序与声明、{taskCount} 份任务配置。本例通过 GVL_HMI 交互，与上位机示例的 GVL_ADS 分属两套接口。</p>
           <div className="tag-row" data-detail-intro>
-            {['TwinCAT 3', 'IEC 61131-3 ST', 'PackML', 'Control 层 FB', 'FB_Chamber'].map((tag) => <span key={tag} translate="no">{tag}</span>)}
+            {['TwinCAT 3', 'IEC 61131-3 ST', '三轴控制', 'Modbus / TCP', 'FB_Chamber'].map((tag) => <span key={tag} translate="no">{tag}</span>)}
           </div>
           <Link to="/learn/plc" className="detail-learning-link" data-detail-intro>
             学习记录（{getPublishedNoteCount('plc')} 篇）<span aria-hidden="true">↗</span>
@@ -204,10 +205,11 @@ export default function PlcPage() {
 
       <Suspense fallback={<p className="plc-panel-loading" role="status">正在加载 Control 层设计与源码工作台…</p>}>
         <PlcControlWorkbench
-          key={`${initialDeviceId ?? ''}:${initialModuleId ?? ''}:${initialFileId ?? ''}`}
+          key={`${initialDeviceId ?? ''}:${initialModuleId ?? ''}:${initialFileId ?? ''}:${initialSectionId ?? ''}`}
           initialDeviceId={initialDeviceId}
           initialModuleId={initialModuleId}
           initialFileId={initialFileId}
+          initialSectionId={initialSectionId}
         />
       </Suspense>
 

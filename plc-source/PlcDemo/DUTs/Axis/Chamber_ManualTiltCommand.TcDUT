@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_ManualTiltCommand" Id="{77f0a068-cca6-51de-879b-0c3b52823bfd}">
+    <Declaration><![CDATA[TYPE Chamber_ManualTiltCommand EXTENDS ManualAxisCommand :
+STRUCT
+    bMoveAbsolute : BOOL;  // 直接绝对定位请求
+    lrAbsPosition : LREAL; // 本次绝对定位目标
+
+    // 预设位置只接收按钮，位置和速度取本腔室已保存参数
+    bTargetMode      : BOOL; // 前往倾斜轴目标
+    bOriginMode      : BOOL; // 前往倾斜轴原位
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

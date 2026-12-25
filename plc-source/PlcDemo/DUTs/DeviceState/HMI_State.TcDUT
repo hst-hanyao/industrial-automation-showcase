@@ -1,11 +1,10 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
-  <DUT Name="HMI_State" Id="{19c06918-6377-4149-83fb-dfa67d52e6a4}">
+  <DUT Name="HMI_State" Id="{6f0eea87-ef43-5dc5-9c2a-3ce30191e11e}">
     <Declaration><![CDATA[TYPE HMI_State :
 STRUCT
     udiSequenceBegin : UDINT;                          // 整包发布头序号（非零递增，上位机异步 ADS 读取前先采样）
-    CH1_State       : Chamber_State;                      // CH1 完整状态，由 FB_Chamber_StatePublish 整理并经 OutputMapping 发布
-    aDosingPumpState   : ARRAY[1..3] OF DosingPumpState; // 定量加液泵通信与已完成加液量，按透传通道发布
+    CH1_State       : Chamber_State;                      // CH1 完整状态，由 FB_Chamber.ACT_PublishHMI 整理并经整机 StatePublish 发布
     udiSequenceEnd   : UDINT;                          // 整包发布尾序号（与 udiSequenceBegin 相等且非零表示整包一致）
 END_STRUCT
 END_TYPE

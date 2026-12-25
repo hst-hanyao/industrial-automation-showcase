@@ -1,16 +1,16 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
-  <Task Name="ComTask" Id="{c2bdc5e3-5870-4b23-81ba-38e91730fb53}">
+  <Task Name="ComTask" Id="{0fe945bb-9544-5859-9194-bc26e854a755}">
     <!--CycleTime in micro seconds.-->
     <CycleTime>1000</CycleTime>
     <Priority>2</Priority>
     <PouCall>
       <Name>POU1ms_Com</Name>
     </PouCall>
-    <TaskFBGuid>{33db80cd-6996-4acd-a6e2-dcbcd4f3ee9f}</TaskFBGuid>
-    <Fb_init>{9ae6346d-3895-48fe-b2f6-11489fd84d2e}</Fb_init>
-    <Fb_exit>{af40c3a1-9759-45b2-ab20-81658d91cf40}</Fb_exit>
-    <CycleUpdate>{50314d51-85b3-4c5f-aefb-bb130169c48f}</CycleUpdate>
-    <PostCycleUpdate>{d048fc4c-34ec-4ae3-90ae-095df5747d1e}</PostCycleUpdate>
+    <TaskFBGuid>{b3250085-00a2-5b7f-aa69-2ee773dc9617}</TaskFBGuid>
+    <Fb_init>{bf2630bd-7ff4-553d-9f69-4803a6674bac}</Fb_init>
+    <Fb_exit>{a809ac32-22a9-5940-9b81-39d8dc03f1eb}</Fb_exit>
+    <CycleUpdate>{ca6dd6d6-9b39-5aaf-aba8-2ef3278ae998}</CycleUpdate>
+    <PostCycleUpdate>{f1919d9a-8dd4-5638-aaec-017f1a9b3460}</PostCycleUpdate>
   </Task>
 </TcPlcObject>

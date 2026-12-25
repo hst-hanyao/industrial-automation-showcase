@@ -1,21 +1,22 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
-  <DUT Name="Chamber_Command" Id="{34ce3fad-fc17-4dc1-8144-c6cbe11b6ad8}">
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <DUT Name="Chamber_Command" Id="{d747bd1d-7f30-502b-88bc-7cda045391fa}">
     <Declaration><![CDATA[TYPE Chamber_Command :
 STRUCT
     // ---------- 运动轴 ----------
-    stLiftAxis : AxisCommand; // 升降轴命令
-    stTiltAxis : AxisCommand; // 倾斜轴命令
-    stSpinAxis : AxisCommand; // 旋转轴命令
+    stManualLiftAxis : Chamber_ManualLiftCommand; // 升降轴命令
+    stManualTiltAxis : Chamber_ManualTiltCommand; // 倾斜轴命令
+    stManualSpinAxis : Chamber_ManualSpinCommand; // 旋转轴命令
 
-    // ---------- 腔室工艺循环泵 ----------
-    stPump     : PumpCommand; // 腔室工艺循环泵命令（腔室 磁悬浮循环泵混合 IO + RS485 命令接口）
+    // ---------- 腔室工艺泵 ----------
+    stPump     : PumpCommand; // 腔室工艺泵命令（Chamber 磁悬浮泵混合 IO + RS485 命令接口）
 
     // ---------- 腔室命令 ----------
-    bReset      : BOOL; // 原位二次确认请求，仅本腔室手动许可且实际在原位时有效，不复位设备故障
-    bAlarmReset : BOOL; // 本腔室单个报警复位请求（非全局复位）：仅当本腔室实时层无报警时清除对应锁存位
-    bAutoStart  : BOOL; // Offline 单次自动启动请求：需 腔室 处于 Offline、实际在原位且已完成原位二次确认
-    bAutoStop   : BOOL; // Offline 单次自动停止请求：Offline 自动运行期间触发 Auto 切入 800 停止流程
+    bReqSemiAuto : BOOL; // 从手动申请进入半自动待机，不启动工艺
+    bAlarmReset : BOOL; // 本腔室报警复位请求，只清除实时条件已消失的对应锁存位，不复位设备
+    bAutoStart   : BOOL; // 半自动待机时启动一轮 Spin 五步定位
+    bAutoStop    : BOOL; // 中止半自动流程并停止 Spin
+    bReqManual   : BOOL; // 半自动空闲时申请返回手动
 END_STRUCT
 END_TYPE
 ]]></Declaration>

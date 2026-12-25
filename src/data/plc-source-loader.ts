@@ -4,12 +4,12 @@ import type { SourceLanguage } from '../lib/source-highlight'
 export type PlcSourceGroupId =
   | 'control-axis'
   | 'control-pump'
-  | 'control-valve'
+  | 'equipment-aux'
   | 'equipment-chamber'
   | 'tasks-unit'
   | 'duts-gvls'
 
-export type PlcSourceShardId = 'axes' | 'dosing' | 'pump-valves' | 'system'
+export type PlcSourceShardId = 'axes' | 'dosing' | 'modbus' | 'system'
 
 export interface PlcSourceGroupMeta {
   readonly id: PlcSourceGroupId
@@ -84,8 +84,8 @@ function importShard(shardId: PlcSourceShardId): Promise<ShardPayload> {
     case 'dosing':
       loader = import('./plc-source/shard-dosing.json')
       break
-    case 'pump-valves':
-      loader = import('./plc-source/shard-pump-valves.json')
+    case 'modbus':
+      loader = import('./plc-source/shard-modbus.json')
       break
     case 'system':
       loader = import('./plc-source/shard-system.json')

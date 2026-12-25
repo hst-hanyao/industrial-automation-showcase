@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_LiftParam" Id="{1fbd0f65-c506-54e0-9f45-f6292cf4a9ea}">
+    <Declaration><![CDATA[TYPE Chamber_LiftParam :
+STRUCT
+    lrOriginPosition     : LREAL; // 升降轴原位（mm）
+    lrCleanPosition      : LREAL; // 升降轴清洗（mm）
+    lrPlatePosition      : LREAL; // 升降轴电镀（mm）
+    lrReclaimPosition    : LREAL; // 升降轴回收（mm）
+    lrACEPosition        : LREAL; // 升降轴ACE 工位（mm）
+    lrCCRPosition        : LREAL; // 升降轴CCR 工位（mm）
+    lrCCRCPosition       : LREAL; // 升降轴CCRC 工位（mm）
+    lrCCRDPosition       : LREAL; // 升降轴CCRD 工位（mm）
+    lrCORPosition        : LREAL; // 升降轴COR 工位（mm）
+    lrCSRPosition        : LREAL; // 升降轴CSR 工位（mm）
+    lrEntryPosition      : LREAL; // 升降轴入液（mm）
+    lrLoadPosition       : LREAL; // 升降轴装卸片（mm）
+    lrMaintPosition      : LREAL; // 升降轴维护（mm）
+    lrPrePlatePosition   : LREAL; // 升降轴预镀（mm）
+    lrAbsPosition        : LREAL; // 绝对定位输入默认值（mm）
+    lrRelaPosition       : LREAL; // 相对定位输入默认值（mm，有符号）
+    lrManualSpeed        : LREAL; // 预设定位速度及直接定位速度默认值（mm/s）
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

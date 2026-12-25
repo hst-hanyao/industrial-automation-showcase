@@ -3,25 +3,37 @@
   <PropertyGroup>
     <FileVersion>1.0.0.0</FileVersion>
     <SchemaVersion>2.0</SchemaVersion>
-    <ProjectGuid>{cad5acf3-3ba7-4a26-88fe-59add77ae351}</ProjectGuid>
+    <ProjectGuid>{471ea258-2227-5fc3-9150-1670a6c4a0ef}</ProjectGuid>
     <SubObjectsSortedByName>True</SubObjectsSortedByName>
     <DownloadApplicationInfo>true</DownloadApplicationInfo>
     <WriteProductVersion>true</WriteProductVersion>
     <GenerateTpy>false</GenerateTpy>
     <Name>PlcDemo</Name>
     <ProgramVersion>3.1.4026.27</ProgramVersion>
-    <Application>{54ceeb13-7bc4-4f28-b9c7-aee77e60ef33}</Application>
-    <TypeSystem>{61bfd742-506d-4c86-8f07-446214d7dd52}</TypeSystem>
-    <Implicit_Task_Info>{c01e1572-b7c5-48c2-aac6-c3ba240e007d}</Implicit_Task_Info>
-    <Implicit_KindOfTask>{576afd98-2284-4d9d-93b8-2d42d2c7a1a8}</Implicit_KindOfTask>
-    <Implicit_Jitter_Distribution>{3474f516-ef8e-47db-8e70-338ded58c729}</Implicit_Jitter_Distribution>
-    <LibraryReferences>{d97222d5-8768-45cc-97ff-ae5a7b5860f7}</LibraryReferences>
+    <Application>{c4a2078f-78d6-5ff5-83f4-3ee5d14a74ce}</Application>
+    <TypeSystem>{53442e48-50e2-5548-b9fe-c6d18050a72b}</TypeSystem>
+    <Implicit_Task_Info>{abb73f27-f333-519d-a275-192c068af70d}</Implicit_Task_Info>
+    <Implicit_KindOfTask>{0f9f6db5-7a4b-5f1b-8eee-89078b7c95b9}</Implicit_KindOfTask>
+    <Implicit_Jitter_Distribution>{c75a27e3-beec-5fb5-a542-a3b3789528b4}</Implicit_Jitter_Distribution>
+    <LibraryReferences>{c77a3c09-1e90-57b4-9384-a56d48734a79}</LibraryReferences>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="ComTask.TcTTO">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="DUTs\Axis\AxisCommand.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\Axis\ManualAxisCommand.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\Axis\Chamber_ManualLiftCommand.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\Axis\Chamber_ManualTiltCommand.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\Axis\Chamber_ManualSpinCommand.TcDUT">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="DUTs\Axis\AxisState.TcDUT">
@@ -31,9 +43,6 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="DUTs\Command\COM_Command.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="DUTs\Command\DosingPumpCommand.TcDUT">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="DUTs\Command\Chamber_Command.TcDUT">
@@ -54,13 +63,16 @@
     <Compile Include="DUTs\DeviceIO\Chamber_Output.TcDUT">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="DUTs\DeviceIO\AuxStation_Input.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\DeviceIO\AuxStation_Output.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="DUTs\DeviceState\DosingPumpState.TcDUT">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="DUTs\DeviceState\HMI_State.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="DUTs\DeviceState\ModbusTcpWriteState.TcDUT">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="DUTs\DeviceState\PumpState.TcDUT">
@@ -69,34 +81,49 @@
     <Compile Include="DUTs\DeviceState\Chamber\E_ChamberMode.TcDUT">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="DUTs\DeviceState\Chamber\Chamber_ProcessAlarmParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\DeviceState\Chamber\Chamber_Recipe.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\DeviceState\Chamber\Chamber_AlarmParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\DeviceState\Chamber\Chamber_AlarmSetting.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\DeviceState\Chamber\Chamber_LiftParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\DeviceState\Chamber\Chamber_TiltParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\DeviceState\Chamber\Chamber_SpinParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\DeviceState\Chamber\Chamber_AxisParam.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\DeviceState\Chamber\Chamber_AxisPosition.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\DeviceState\Chamber\Chamber_AxisSetting.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="DUTs\DeviceState\Chamber\Chamber_AlarmState.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="DUTs\DeviceState\Chamber\Chamber_AxisPermitState.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="DUTs\DeviceState\Chamber\Chamber_PermitLostState.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="DUTs\DeviceState\Chamber\Chamber_PermitState.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="DUTs\DeviceState\Chamber\Chamber_PumpPermitState.TcDUT">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="DUTs\DeviceState\Chamber\Chamber_State.TcDUT">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="DUTs\Modbus\ModbusChannelReadResult.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="DUTs\Modbus\ModbusChannelReadTable.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="DUTs\Modbus\ModbusChannelWrite.TcDUT">
-      <SubType>Code</SubType>
-    </Compile>
     <Compile Include="DUTs\Modbus\ST_ModbusChannel.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\Scheduler\Chamber_SchedulerInput.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\Scheduler\Chamber_SchedulerOutput.TcDUT">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="GVLs\GVL_HMI.TcGVL">
@@ -129,19 +156,10 @@
     <Compile Include="POUs\Control\FB_YaskawaHomeCoE.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="POUs\Control\F_BuildDose.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="POUs\Control\FB_DosingPump.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="POUs\Control\FB_ValveDoubleOpenFeedback.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="POUs\Control\FB_ValveDoubleBothFeedback.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="POUs\Control\FB_ValveSingleNoFeedback.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="POUs\Control\FB_ValveSingleOpenFeedback.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="POUs\Control\FB_ModbusChannel.TcPOU">
@@ -165,19 +183,19 @@
     <Compile Include="POUs\Equipment\Chamber\Internal\FB_Chamber_Auto.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="POUs\Equipment\Chamber\Internal\FB_Chamber_ComponentControl.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="POUs\Equipment\Chamber\Internal\FB_Chamber_HostCommand.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="POUs\Equipment\Chamber\Internal\FB_Chamber_Interlock.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
     <Compile Include="POUs\Equipment\Chamber\Internal\FB_Chamber_Manual.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="POUs\Equipment\Chamber\Internal\FB_Chamber_StatePublish.TcPOU">
+    <Compile Include="POUs\Equipment\AuxStation\FB_AuxStation.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="POUs\Equipment\AuxStation\Internal\FB_AuxStation_Alarm.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="POUs\Equipment\AuxStation\Internal\FB_AuxStation_Auto.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="POUs\Equipment\AuxStation\Internal\FB_AuxStation_Manual.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="POUs\Tasks\POU1ms_Com.TcPOU">
@@ -187,9 +205,6 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="POUs\Tasks\POU2ms_Logic.TcPOU">
-      <SubType>Code</SubType>
-    </Compile>
-    <Compile Include="POUs\Unit\FB_DosingManual.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="POUs\Unit\InputMapping.TcPOU">
@@ -204,6 +219,9 @@
     <Compile Include="POUs\Unit\Scheduler.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="POUs\Unit\StatePublish.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <Folder Include="DUTs" />
@@ -213,11 +231,14 @@
     <Folder Include="DUTs\DeviceState" />
     <Folder Include="DUTs\DeviceState\Chamber" />
     <Folder Include="DUTs\Modbus" />
+    <Folder Include="DUTs\Scheduler" />
     <Folder Include="GVLs" />
     <Folder Include="POUs" />
     <Folder Include="POUs\Equipment" />
     <Folder Include="POUs\Equipment\Chamber" />
     <Folder Include="POUs\Equipment\Chamber\Internal" />
+    <Folder Include="POUs\Equipment\AuxStation" />
+    <Folder Include="POUs\Equipment\AuxStation\Internal" />
     <Folder Include="POUs\Control" />
     <Folder Include="POUs\Unit" />
     <Folder Include="POUs\Tasks" />
@@ -255,87 +276,4 @@
       <Namespace>Tc3_Module</Namespace>
     </PlaceholderReference>
   </ItemGroup>
-  <ItemGroup>
-    <None Include="PlcDemo.tmc">
-      <SubType>Content</SubType>
-    </None>
-  </ItemGroup>
-  <ProjectExtensions>
-    <PlcProjectOptions>
-      <XmlArchive>
-        <Data>
-          <o xml:space="preserve" t="OptionKey">
-      <v n="Name">"&lt;ProjectRoot&gt;"</v>
-      <d n="SubKeys" t="Hashtable" ckt="String" cvt="OptionKey">
-        <v>{eeeeeeee-3909-4298-8022-501ac3238667}</v>
-        <o>
-          <v n="Name">"{eeeeeeee-3909-4298-8022-501ac3238667}"</v>
-          <d n="SubKeys" t="Hashtable" />
-          <d n="Values" t="Hashtable" />
-        </o>
-        <v>{8F99A816-E488-41E4-9FA3-846536012284}</v>
-        <o>
-          <v n="Name">"{8F99A816-E488-41E4-9FA3-846536012284}"</v>
-          <d n="SubKeys" t="Hashtable" />
-          <d n="Values" t="Hashtable" ckt="String" cvt="String">
-            <v>DisabledWarningIds</v>
-            <v>5410</v>
-          </d>
-        </o>
-        <v>{29BD8D0C-3586-4548-BB48-497B9A01693F}</v>
-        <o>
-          <v n="Name">"{29BD8D0C-3586-4548-BB48-497B9A01693F}"</v>
-          <d n="SubKeys" t="Hashtable" ckt="String" cvt="OptionKey">
-            <v>NamingConventions</v>
-            <o>
-              <v n="Name">"NamingConventions"</v>
-              <d n="SubKeys" t="Hashtable" />
-              <d n="Values" t="Hashtable" />
-            </o>
-            <v>Rules</v>
-            <o>
-              <v n="Name">"Rules"</v>
-              <d n="SubKeys" t="Hashtable" />
-              <d n="Values" t="Hashtable" />
-            </o>
-          </d>
-          <d n="Values" t="Hashtable" />
-        </o>
-        <v>{40450F57-0AA3-4216-96F3-5444ECB29763}</v>
-        <o>
-          <v n="Name">"{40450F57-0AA3-4216-96F3-5444ECB29763}"</v>
-          <d n="SubKeys" t="Hashtable" />
-          <d n="Values" t="Hashtable" ckt="String" cvt="String">
-            <v>ActiveVisuProfile</v>
-            <v>IR0whWr8bwfwBwAAiD2qpQAAAABVAgAA37x72QAAAAABAAAAAAAAAAEaUwB5AHMAdABlAG0ALgBTAHQAcgBpAG4AZwACTHsAZgA5ADUAYgBiADQAMgA2AC0ANQA1ADIANAAtADQAYgA0ADUALQA5ADQAMAAwAC0AZgBiADAAZgAyAGUANwA3AGUANQAxAGIAfQADCE4AYQBtAGUABDBUAHcAaQBuAEMAQQBUACAAMwAuADEAIABCAHUAaQBsAGQAIAA0ADAAMgA0AC4ANwAFFlAAcgBvAGYAaQBsAGUARABhAHQAYQAGTHsAMQA2AGUANQA1AGIANgAwAC0ANwAwADQAMwAtADQAYQA2ADMALQBiADYANQBiAC0ANgAxADQANwAxADMAOAA3ADgAZAA0ADIAfQAHEkwAaQBiAHIAYQByAGkAZQBzAAhMewAzAGIAZgBkADUANAA1ADkALQBiADAANwBmAC0ANABkADYAZQAtAGEAZQAxAGEALQBhADgAMwAzADUANgBhADUANQAxADQAMgB9AAlMewA5AGMAOQA1ADgAOQA2ADgALQAyAGMAOAA1AC0ANAAxAGIAYgAtADgAOAA3ADEALQA4ADkANQBmAGYAMQBmAGUAZABlADEAYQB9AAoOVgBlAHIAcwBpAG8AbgALBmkAbgB0AAwKVQBzAGEAZwBlAA0KVABpAHQAbABlAA4aVgBpAHMAdQBFAGwAZQBtAE0AZQB0AGUAcgAPDkMAbwBtAHAAYQBuAHkAEAxTAHkAcwB0AGUAbQARElYAaQBzAHUARQBsAGUAbQBzABIwVgBpAHMAdQBFAGwAZQBtAHMAUwBwAGUAYwBpAGEAbABDAG8AbgB0AHIAbwBsAHMAEyhWAGkAcwB1AEUAbABlAG0AcwBXAGkAbgBDAG8AbgB0AHIAbwBsAHMAFCRWAGkAcwB1AEUAbABlAG0AVABlAHgAdABFAGQAaQB0AG8AcgAVIlYAaQBzAHUATgBhAHQAaQB2AGUAQwBvAG4AdAByAG8AbAAWFHYAaQBzAHUAaQBuAHAAdQB0AHMAFwxzAHkAcwB0AGUAbQAYGFYAaQBzAHUARQBsAGUAbQBCAGEAcwBlABkmRABlAHYAUABsAGEAYwBlAGgAbwBsAGQAZQByAHMAVQBzAGUAZAAaCGIAbwBvAGwAGyJQAGwAdQBnAGkAbgBDAG8AbgBzAHQAcgBhAGkAbgB0AHMAHEx7ADQAMwBkADUAMgBiAGMAZQAtADkANAAyAGMALQA0ADQAZAA3AC0AOQBlADkANAAtADEAYgBmAGQAZgAzADEAMABlADYAMwBjAH0AHRxBAHQATABlAGEAcwB0AFYAZQByAHMAaQBvAG4AHhRQAGwAdQBnAGkAbgBHAHUAaQBkAB8WUwB5AHMAdABlAG0ALgBHAHUAaQBkACBIYQBmAGMAZAA1ADQANAA2AC0ANAA5ADEANAAtADQAZgBlADcALQBiAGIANwA4AC0AOQBiAGYAZgBlAGIANwAwAGYAZAAxADcAIRRVAHAAZABhAHQAZQBJAG4AZgBvACJMewBiADAAMwAzADYANgBhADgALQBiADUAYwAwAC0ANABiADkAYQAtAGEAMAAwAGUALQBlAGIAOAA2ADAAMQAxADEAMAA0AGMAMwB9ACMOVQBwAGQAYQB0AGUAcwAkTHsAMQA4ADYAOABmAGYAYwA5AC0AZQA0AGYAYwAtADQANQAzADIALQBhAGMAMAA2AC0AMQBlADMAOQBiAGIANQA1ADcAYgA2ADkAfQAlTHsAYQA1AGIAZAA0ADgAYwAzAC0AMABkADEANwAtADQAMQBiADUALQBiADEANgA0AC0ANQBmAGMANgBhAGQAMgBiADkANgBiADcAfQAmFk8AYgBqAGUAYwB0AHMAVAB5AHAAZQAnVFUAcABkAGEAdABlAEwAYQBuAGcAdQBhAGcAZQBNAG8AZABlAGwARgBvAHIAQwBvAG4AdgBlAHIAdABpAGIAbABlAEwAaQBiAHIAYQByAGkAZQBzACgQTABpAGIAVABpAHQAbABlACkUTABpAGIAQwBvAG0AcABhAG4AeQAqHlUAcABkAGEAdABlAFAAcgBvAHYAaQBkAGUAcgBzACs4UwB5AHMAdABlAG0ALgBDAG8AbABsAGUAYwB0AGkAbwBuAHMALgBIAGEAcwBoAHQAYQBiAGwAZQAsEnYAaQBzAHUAZQBsAGUAbQBzAC1INgBjAGIAMQBjAGQAZQAxAC0AZAA1AGQAYwAtADQAYQAzAGIALQA5ADAANQA0AC0AMgAxAGYAYQA3ADUANgBhADMAZgBhADQALihJAG4AdABlAHIAZgBhAGMAZQBWAGUAcgBzAGkAbwBuAEkAbgBmAG8AL0x7AGMANgAxADEAZQA0ADAAMAAtADcAZgBiADkALQA0AGMAMwA1AC0AYgA5AGEAYwAtADQAZQAzADEANABiADUAOQA5ADYANAAzAH0AMBhNAGEAagBvAHIAVgBlAHIAcwBpAG8AbgAxGE0AaQBuAG8AcgBWAGUAcgBzAGkAbwBuADIMTABlAGcAYQBjAHkAMzBMAGEAbgBnAHUAYQBnAGUATQBvAGQAZQBsAFYAZQByAHMAaQBvAG4ASQBuAGYAbwA0MEwAbwBhAGQATABpAGIAcgBhAHIAaQBlAHMASQBuAHQAbwBQAHIAbwBqAGUAYwB0ADUaQwBvAG0AcABhAHQAaQBiAGkAbABpAHQAeQDQAAIaA9ADAS0E0AUGGgfQBwgaAUUHCQjQAAkaBEUKCwQDAAAABQAAAA0AAAAAAAAA0AwLrQIAAADQDQEtDtAPAS0Q0AAJGgRFCgsEAwAAAAUAAAANAAAAKAAAANAMC60BAAAA0A0BLRHQDwEtENAACRoERQoLBAMAAAAFAAAADQAAAAAAAADQDAutAgAAANANAS0S0A8BLRDQAAkaBEUKCwQDAAAABQAAAA0AAAAUAAAA0AwLrQIAAADQDQEtE9APAS0Q0AAJGgRFCgsEAwAAAAUAAAANAAAAAAAAANAMC60CAAAA0A0BLRTQDwEtENAACRoERQoLBAMAAAAFAAAADQAAAAAAAADQDAutAgAAANANAS0V0A8BLRDQAAkaBEUKCwQDAAAABQAAAA0AAAAAAAAA0AwLrQIAAADQDQEtFtAPAS0X0AAJGgRFCgsEAwAAAAUAAAANAAAAKAAAANAMC60EAAAA0A0BLRjQDwEtENAZGq0BRRscAdAAHBoCRR0LBAMAAAAFAAAADQAAAAAAAADQHh8tINAhIhoCRSMkAtAAJRoFRQoLBAMAAAADAAAAAAAAAAoAAADQJgutAAAAANADAS0n0CgBLRHQKQEtENAAJRoFRQoLBAMAAAADAAAAAAAAAAoAAADQJgutAQAAANADAS0n0CgBLRHQKQEtEJoqKwFFAAEC0AABLSzQAAEtF9AAHy0t0C4vGgPQMAutAQAAANAxC60XAAAA0DIarQDQMy8aA9AwC60CAAAA0DELrQMAAADQMhqtANA0Gq0A0DUarQA=</v>
-          </d>
-        </o>
-        <v>{8A0FB252-96EB-4DCC-A5B4-B4804D05E2D6}</v>
-        <o>
-          <v n="Name">"{8A0FB252-96EB-4DCC-A5B4-B4804D05E2D6}"</v>
-          <d n="SubKeys" t="Hashtable" />
-          <d n="Values" t="Hashtable" ckt="String" cvt="Boolean">
-            <v>WriteLineIDs</v>
-            <v>True</v>
-          </d>
-        </o>
-        <v>{192FAD59-8248-4824-A8DE-9177C94C195A}</v>
-        <o>
-          <v n="Name">"{192FAD59-8248-4824-A8DE-9177C94C195A}"</v>
-          <d n="SubKeys" t="Hashtable" />
-          <d n="Values" t="Hashtable" />
-        </o>
-      </d>
-      <d n="Values" t="Hashtable" />
-    </o>
-        </Data>
-        <TypeList>
-          <Type n="Boolean">System.Boolean</Type>
-          <Type n="Hashtable">System.Collections.Hashtable</Type>
-          <Type n="OptionKey">{54dd0eac-a6d8-46f2-8c27-2f43c7e49861}</Type>
-          <Type n="String">System.String</Type>
-        </TypeList>
-      </XmlArchive>
-    </PlcProjectOptions>
-  </ProjectExtensions>
 </Project>

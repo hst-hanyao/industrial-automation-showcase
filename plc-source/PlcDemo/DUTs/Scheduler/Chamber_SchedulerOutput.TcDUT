@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_SchedulerOutput" Id="{3dbf60bf-59a6-50c8-aac6-9a4ccfe5b070}">
+    <Declaration><![CDATA[TYPE Chamber_SchedulerOutput :
+STRUCT
+    // ---------- 模式与腔室状态汇总 ----------
+    eMode          : E_ChamberMode; // 当前运行模式（Manual / SemiAuto / Online）
+    bOnline        : BOOL;      // 当前处于 Online 模式
+    bOffline       : BOOL;      // 当前处于 Offline 模式
+    bReady         : BOOL;      // 腔室空腔就绪（Online Ready）
+    bIdle          : BOOL;      // 腔室处于 IDLE 休眠态
+    bBusy          : BOOL;      // 腔室自动流程运行中
+    bSingleRunDone : BOOL;      // 最近一次 SingleRun 完成
+    bErrorC        : BOOL;      // C 级故障锁存（本片完成后禁进新片）
+    bErrorD        : BOOL;      // D 级严重故障锁存
+
+    // ---------- Online 机器人/调度握手输出 ----------
+    bReqWafer      : BOOL;      // 要料信号（空腔可预约出盒）
+    bAllowLoad     : BOOL;      // 允许进片 / 可进腔放料（腔室禁动）
+    bReqUnload     : BOOL;      // 可取料信号（WaitUnload 态；进 Keep Wet 前先拉低）
+    bAllowUnload   : BOOL;      // 允许取片 / 可进腔取料（腔室禁动）
+    bRecipeAccepted : BOOL; // 已锁存本次 Online 配方，撤销 bNewRecipe 后清零
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

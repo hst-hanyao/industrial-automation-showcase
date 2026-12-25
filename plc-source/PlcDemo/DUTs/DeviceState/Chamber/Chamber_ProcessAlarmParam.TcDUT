@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_ProcessAlarmParam" Id="{1bc12edf-0146-52d9-9e71-3e4d5677e4d3}">
+    <Declaration><![CDATA[TYPE Chamber_ProcessAlarmParam :
+STRUCT
+    // 默认值与配方共用的工艺报警上下限
+    lrFlowWarnLow       : LREAL := 1.0;   // Error A：流量软下限
+    lrFlowWarnHigh      : LREAL := 20.0;  // Error A：流量软上限
+    lrPressureWarnLow   : LREAL := 10.0;  // Error A：压力软下限
+    lrPressureWarnHigh  : LREAL := 100.0; // Error A：压力软上限
+    lrTempWarnLow       : LREAL := 15.0;  // Error A：温度软下限
+    lrTempWarnHigh      : LREAL := 45.0;  // Error A：温度软上限
+    lrFlowAlarmBLow     : LREAL := 0.5;   // Error B：流量工艺带下限
+    lrFlowAlarmBHigh    : LREAL := 25.0;  // Error B：流量工艺带上限
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

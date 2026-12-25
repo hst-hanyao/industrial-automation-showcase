@@ -1,32 +1,26 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
-  <DUT Name="Chamber_State" Id="{9a934f9e-5eb6-4acc-bc7f-07feb8cccce4}">
+  <DUT Name="Chamber_State" Id="{44eae1b5-5f2f-5bed-b5a1-ea5f7a68c535}">
     <Declaration><![CDATA[TYPE Chamber_State :
 STRUCT
-    // ---------- 前 40 字节保持与 DemoHmi 既有偏移完全一致 ----------
-    bOffline         : BOOL;      // 当前 腔室 已确认处于 Offline，不由请求推断
-    bOnline          : BOOL;      // 当前 腔室 已确认处于 Online，不由请求推断
-    bManualLicensing : BOOL;      // 当前允许本地手动操作，具体动作仍需满足设备互锁
-    bAtHome          : BOOL;      // 本扫实际原位判定结果
-    bHomeConfirmed   : BOOL;      // 本次原位二次确认有效，进入单次运行即撤销
-    eMode            : E_ChamberMode; // 由本腔室 FB_Chamber 实例维护的运行模式，供调度和上位机读取
-    stPump           : PumpState; // 本腔室工艺循环泵的硬线输出、转速流量反馈与通信诊断
+    // ---------- 腔室运行模式与原位状态 ----------
+    bOffline       : BOOL;      // 当前 Chamber 已确认处于 Offline，不由请求推断
+    bOnline        : BOOL;      // 当前 Chamber 已确认处于 Online，不由请求推断
+    bAtHome        : BOOL;      // 升降轴装卸片位、倾斜轴原位、旋转轴装卸片位均已停稳
+    eMode          : E_ChamberMode; // 由本腔室 FB_Chamber 实例维护的运行模式，供调度和上位机读取
 
-    // ---------- 完整模块状态发布（FB_Chamber_StatePublish 写入，前后序号配对） ----------
-    udiPublishSeq      : UDINT;               // 模块状态发布头序号（非零递增，供上位机校验整包一致性）
-    stLiftAxis         : AxisState;           // 升降轴稳定快照（锁竞争时沿用上帧，不闪烁）
-    stTiltAxis         : AxisState;           // 倾斜轴稳定快照（锁竞争时沿用上帧，不闪烁）
-    stSpinAxis         : AxisState;           // 旋转轴稳定快照（锁竞争时沿用上帧，不闪烁）
-    stPermit           : Chamber_PermitState;     // 40 项逐动作命令许可 + 4 项执行许可快照
-    stPermitLost       : Chamber_PermitLostState; // fbError 四设备执行许可丢失锁存快照
-    stAlarm            : Chamber_AlarmState;      // ABCD 四层 64 路实时/锁存报警数组与汇总
-    nAutoStep          : INT;                 // 自动流程当前状态机步号（0/10/20/25/30/800/810/900/910）
-    bAutoBusy          : BOOL;                // 自动流程运行中
-    bAutoDone          : BOOL;                // 自动流程正常完成
-    bAutoStopped       : BOOL;                // 自动流程已执行 800 停止完成
-    bAutoError         : BOOL;                // 自动流程因 Error C/D 进入 900 异常停机
-    bAxisSnapshotFresh : BOOL;                // TRUE=本扫已取得 Motion 新三轴快照；FALSE=锁竞争沿用上帧
-    udiPublishSeqEnd   : UDINT;               // 模块状态发布尾序号（与 udiPublishSeq 相等表示本帧完整）
+    // ---------- 腔室设备与流程状态（由 FB_Chamber.ACT_PublishHMI 写入） ----------
+    stPump         : PumpState;      // 本腔室工艺泵的硬线输出、转速流量反馈与通信诊断
+    stAxisPosition : Chamber_AxisPosition; // 三轴各预设位置的实时到位反馈
+    stLiftAxis     : AxisState;      // 升降轴稳定快照（锁竞争时沿用上帧，不闪烁）
+    stTiltAxis     : AxisState;      // 倾斜轴稳定快照（锁竞争时沿用上帧，不闪烁）
+    stSpinAxis     : AxisState;      // 旋转轴稳定快照（锁竞争时沿用上帧，不闪烁）
+    stAlarm        : Chamber_AlarmState; // ABCD 四层 64 路实时/锁存报警数组与汇总
+    nAutoStep      : INT;            // 自动步号，当前仅实现第 0 步接收配方
+    bAutoBusy      : BOOL;           // 自动流程运行中
+    bAutoDone      : BOOL;           // 自动流程正常完成
+    bAutoStopped   : BOOL;           // 自动流程停止完成反馈，预留
+    bAutoError     : BOOL;           // 自动流程异常反馈，预留
 END_STRUCT
 END_TYPE
 ]]></Declaration>

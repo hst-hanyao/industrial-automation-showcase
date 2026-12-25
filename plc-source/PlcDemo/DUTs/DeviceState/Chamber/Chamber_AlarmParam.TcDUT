@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_AlarmParam" Id="{469d75a8-e8f0-50cb-80d6-4e37bbbea950}">
+    <Declaration><![CDATA[TYPE Chamber_AlarmParam :
+STRUCT
+    stProcessAlarm : Chamber_ProcessAlarmParam; // 工艺区间以外使用的默认报警上下限
+
+    // 设备压力保护始终使用手动保存值，不随配方切换
+    lrPressureFaultLow  : LREAL := 5.0;   // Error C：压力硬下限
+    lrPressureFaultHigh : LREAL := 120.0; // Error C：压力硬上限
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

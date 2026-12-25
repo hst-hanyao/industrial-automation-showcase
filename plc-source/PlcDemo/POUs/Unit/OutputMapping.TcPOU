@@ -1,90 +1,33 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
-  <POU Name="OutputMapping" Id="{e9d6f521-e2b5-4d27-afc1-2b3aaa0033f0}" SpecialFunc="None">
+  <POU Name="OutputMapping" Id="{2a7b2aa1-2f90-53d1-a7cc-d76b4ee5aec0}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM OutputMapping
-// 整机外部输出映射与 HMI 整包发布。
-// 硬件输出数组统一为 0..16：通道 0 约定为“不启用”，且始终置安全值，防止数组越界。
-VAR_INPUT
-    stCH1State : Chamber_State; // CH1 本扫完整状态，含手动许可、原位确认、报警与工艺循环泵反馈
-END_VAR
-VAR_IN_OUT
-    aDosingState : ARRAY[1..3] OF DosingPumpState; // Logic 收齐的三台定量加液泵状态快照
-END_VAR
+// 整机外部物理输出映射（硬件数组 0..16；通道 0 约定为“不启用”，始终保持安全默认值）。
+// 现场某物理点损坏时，仅需修改 GVL_IO.IO_List.*_ChannelNumber[k] 指向备用通道 1..16。
 VAR
-    _udiSeq   : UDINT; // HMI 整包发布递增序号（跳过 0）
-    _nCh      : INT;   // 当前逻辑点选择的物理输出通道号
-    _nPoint   : INT;
-    _aDoValue : ARRAY[1..4] OF BOOL;
-    _aDoUsed  : ARRAY[0..16] OF BOOL;
-    _bDoChannelConflict : BOOL; // 本扫有多个逻辑点占用同一 DO，冲突通道不输出
-    _lrScaled : LREAL; // AO 工程量转原始值中间量
+    _nCh : INT; // 清理物理输出数组用的循环索引
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[// 1. 整包发布使用非零递增头尾序号配对；上位机异步 ADS 读取时应核对 SequenceBegin = SequenceEnd <> 0。
-_udiSeq := _udiSeq + 1;
-IF _udiSeq = 0 THEN
-    _udiSeq := 1;
-END_IF;
-GVL_HMI.State.udiSequenceBegin := _udiSeq;
-GVL_HMI.State.CH1_State := stCH1State;
-ACT_PublishPumpState();
-GVL_HMI.State.udiSequenceEnd := _udiSeq;
-
-// 2. 整机 0..16 数字/模拟输出映射（物理接线暂不管；损坏点可直接修改通道号切至备用点）
-ACT_MapPhysicalOutputs();
-]]></ST>
-    </Implementation>
-    <Action Name="ACT_PublishPumpState" Id="{0127d089-abdc-4043-b198-dd649d0562c0}">
-      <Implementation>
-        <ST><![CDATA[// 仅复制独立的定量加液泵状态，不覆盖 CH1 的发布结果。
-GVL_HMI.State.aDosingPumpState := aDosingState;
-]]></ST>
-      </Implementation>
-    </Action>
-    <Action Name="ACT_MapPhysicalOutputs" Id="{a4426d39-b6f3-4ae6-b58f-8c20fb6e0003}">
-      <Implementation>
-        <ST><![CDATA[// 每扫重建整机输出，改号、禁用或越界后不保留旧通道的值。
-_bDoChannelConflict := FALSE;
+      <ST><![CDATA[// 每扫先清零物理输出数组，避免在线改通道号后旧通道残留输出
 FOR _nCh := 0 TO 16 DO
     GVL_IO.IO_List.OutputDO[_nCh] := FALSE;
     GVL_IO.IO_List.OutputAO[_nCh] := 0;
-    _aDoUsed[_nCh] := FALSE;
 END_FOR;
 
-_aDoValue[1] := GVL_IO.stCH1Output.bPumpRunEnable;
-_aDoValue[2] := GVL_IO.stCH1Output.bPumpReset;
-_aDoValue[3] := GVL_IO.stCH1Output.bValveInlet;
-_aDoValue[4] := GVL_IO.stCH1Output.bValveDrain;
-FOR _nPoint := 1 TO 4 DO
-    _nCh := GVL_IO.IO_List.OutputDO_ChannelNumber[_nPoint];
-    IF (_nCh >= 1) AND (_nCh <= 16) THEN
-        IF _aDoUsed[_nCh] THEN
-            _bDoChannelConflict := TRUE;
-            GVL_IO.IO_List.OutputDO[_nCh] := FALSE;
-        ELSE
-            _aDoUsed[_nCh] := TRUE;
-            GVL_IO.IO_List.OutputDO[_nCh] := _aDoValue[_nPoint];
-        END_IF;
-    END_IF;
-END_FOR;
+// =========================================================================
+// 一、数字输出 DO 映射（GVL_IO.stCH1Output -> GVL_IO.IO_List.OutputDO[0..16]）
+// =========================================================================
+// DO 1：CH1 工艺泵硬线运行使能
+GVL_IO.IO_List.OutputDO[GVL_IO.IO_List.OutputDO_ChannelNumber[1]] := GVL_IO.stCH1Output.bPumpRunEnable;
 
-// ---- 模拟输出 AO 映射（0..16） ----
-// 模拟量点 1：CH1 入口流量 AO 给定（示例）
-_nCh := GVL_IO.IO_List.OutputAO_ChannelNumber[1];
-IF (_nCh >= 1) AND (_nCh <= 16) THEN
-    _lrScaled := GVL_IO.stCH1Output.lrFlowSetpointAO * REAL_TO_LREAL(GVL_IO.IO_List.OutputAO_Slope[_nCh])
-        + REAL_TO_LREAL(GVL_IO.IO_List.OutputAO_Offset[_nCh]);
-    IF _lrScaled < 0.0 THEN
-        GVL_IO.IO_List.OutputAO[_nCh] := 0;
-    ELSIF _lrScaled > 65535.0 THEN
-        GVL_IO.IO_List.OutputAO[_nCh] := 65535;
-    ELSE
-        GVL_IO.IO_List.OutputAO[_nCh] := LREAL_TO_WORD(_lrScaled);
-    END_IF;
-END_IF;
+// DO 2：CH1 工艺泵硬线复位脉冲
+GVL_IO.IO_List.OutputDO[GVL_IO.IO_List.OutputDO_ChannelNumber[2]] := GVL_IO.stCH1Output.bPumpReset;
+
+// 0 号占位通道始终保持安全默认值（通道号为 0 时写到 0 号并在此清零）
+GVL_IO.IO_List.OutputDO[0] := FALSE;
+GVL_IO.IO_List.OutputAO[0] := 0;
 ]]></ST>
-      </Implementation>
-    </Action>
+    </Implementation>
   </POU>
 </TcPlcObject>

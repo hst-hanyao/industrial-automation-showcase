@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_AxisSetting" Id="{f278a896-fe55-5296-8923-56d71f175c31}">
+    <Declaration><![CDATA[TYPE Chamber_AxisSetting :
+STRUCT
+    // 上位机先写整包编辑值，再单独置位保存请求
+    stEdit     : Chamber_AxisParam; // 本腔室三轴待保存参数
+    bSave      : BOOL;          // 仅手动模式受理，PLC 采样后清零
+
+    // PLC 回读区
+    stActive   : Chamber_AxisParam; // 当前生效的三轴参数，供上位机打开页面时读取
+    bBusy      : BOOL;          // 本次轴参数保存正在写盘
+    bSaved     : BOOL;          // 最近一次保存成功，下次请求清零
+    udiErrorID : UDINT;         // 最近一次写入错误码，无错误时为零
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

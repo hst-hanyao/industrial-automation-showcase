@@ -1,39 +1,95 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
-  <POU Name="POU1ms_Com" Id="{8c7031ac-304d-401f-89f7-10308d3f01a9}" SpecialFunc="None">
+  <POU Name="POU1ms_Com" Id="{4c6c8564-8fd8-5ca7-af19-5e0eed686853}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM POU1ms_Com
 // ComTask（1 ms）管理 Modbus TCP 转 RTU 网关和自由协议透传网关。
 VAR
-    // 一、网关 1 采用非存储型转换，每个 TCP 端口对应一个独立物理串口
-    sModbusGatewayIP : STRING(15) := '192.0.2.11';                                           // 网关 1（磁悬浮循环泵 Modbus 转换器）IPv4 地址
-    aModbusTCPPort   : ARRAY[1..8] OF UINT := [15001, 15002, 15003, 15004, 15005, 15006, 15007, 15008]; // 网关 1 8 路串口各自 TCP 端口号
-    aModbusUnitID    : ARRAY[1..8] OF BYTE := [1, 2, 3, 4, 5, 6, 7, 8];                         // 网关 1 8 路串口各自 Modbus RTU 从站号
+    // 一、网关 1 采用非存储型转换，每个 TCP 端口对应一个独立物理串口（通道分配统一在本任务管理）
+    //     1: CH1 工艺泵 / 2: CH2 工艺泵 / 3: CH3 工艺泵 / 4: 循环泵 / 5..8: 预留
+    sModbusGatewayIP  : STRING(15) := '192.0.2.10';                                           // 网关 1（泵 Modbus 转换器）IPv4 地址
+    aModbusTCPPort    : ARRAY[1..8] OF UINT := [15001, 15002, 15003, 15004, 15005, 15006, 15007, 15008]; // 网关 1 8 路串口各自 TCP 端口号
+    aModbusUnitID     : ARRAY[1..8] OF BYTE := [11, 12, 13, 14, 15, 16, 17, 18];                         // 网关 1 8 路串口各自 Modbus RTU 从站号
+    aModbusGateway1   : ARRAY[1..8] OF ST_ModbusChannel;                                         // 网关 1 8 路串口内部交接区
 
     fbConverter       : FB_ModbusTcpRtuConverter; // 1 路 Modbus TCP 转 8 路 Modbus RTU 转换器实例
+    fbCH1Pump        : FB_MagPump;            // 通道 1：CH1 工艺泵驱动实例
+    _stCH1PumpCmd    : PumpCommand;              // CH1 工艺泵拆包后的本地一次性请求
 
-    // 二、网关 2：3 台 Dosing 定量加液泵（精密定量加液泵，TCP 透传自由协议）
+    // 拆包 GVL_Task.stCH1PumpExecute 一次性请求时使用的临时采样位
+    _bSamplePumpStart    : BOOL; // 本拍采样的泵启动请求
+    _bSamplePumpStop     : BOOL; // 本拍采样的泵停止请求
+    _bSamplePumpReset    : BOOL; // 本拍采样的泵复位请求
+    _bSamplePumpSetSpeed : BOOL; // 本拍采样的泵设转速请求
+    _bSamplePumpSetFlow  : BOOL; // 本拍采样的泵设流量请求
+
+    // CH2、CH3 和 Bath 尚未接入模块，保留通道 2..4 的本地调试入口
+    aPumpDebugCommand : ARRAY[2..4] OF PumpCommand;   // 通道 2、3 工艺泵和通道 4 循环泵的本地调试请求
+    aPumpDebug        : ARRAY[2..4] OF FB_MagPump; // 通道 2..4 独立的泵驱动实例
+    _nChannel         : INT;                          // 当前扫描的调试泵物理串口号
+
+    // 二、网关 2：3 台 Dosing 定量加液泵（定量注射泵，TCP 透传自由协议）
     // =========================================================================
-    sDosingGatewayIP  : T_IPv4Addr := '192.0.2.12';                // 网关 2（精密定量加液泵专用透传网关）IPv4 地址
-    aDosingPumpEnable : ARRAY[1..3] OF BOOL;                          // 各通道实际通信使能（由上位机逐台开关，默认关闭）
+    sDosingGatewayIP  : T_IPv4Addr := '192.0.2.20';                // 网关 2（Dosing 泵专用透传网关）IPv4 地址
+    aDosingPumpEnable : ARRAY[1..3] OF BOOL;                          // 各通道实际通信使能（取自各通道交接区，默认关闭）
     aDosingPumpPort   : ARRAY[1..3] OF UDINT := [15001, 15002, 15003];   // 网关 2 对应 3 路 TCP 透传端口号
-    aDosingPumpAddr   : ARRAY[1..3] OF BYTE  := [16#01, 16#02, 16#03]; // 示例协议节点地址 01h..03h
+    aDosingPumpAddr   : ARRAY[1..3] OF BYTE  := [16#34, 16#35, 16#36]; // 示例泵地址字节
 
     aDosingChannel    : ARRAY[1..3] OF FB_DosingChannel; // 各物理串口独立的命令受理与状态反馈实例
-    fbDosingPump1     : FB_DosingPump;              // 通道 1：Dosing 泵 1（精密定量加液泵，自由协议）
-    fbDosingPump2     : FB_DosingPump;              // 通道 2：Dosing 泵 2（精密定量加液泵，自由协议）
-    fbDosingPump3     : FB_DosingPump;              // 通道 3：Dosing 泵 3（精密定量加液泵，自由协议）
+    fbDosingPump1     : FB_DosingPump;              // 通道 1：Dosing 泵 1（定量注射泵，自由协议）
+    fbDosingPump2     : FB_DosingPump;              // 通道 2：Dosing 泵 2（定量注射泵，自由协议）
+    fbDosingPump3     : FB_DosingPump;              // 通道 3：Dosing 泵 3（定量注射泵，自由协议）
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[// 一、仅响应 Logic 发起的请求，8 路串口互不等待
+      <ST><![CDATA[// ============================================================
+// 一、网关 1：拆包泵命令、执行泵驱动、驱动 8 路 Modbus 转换器并发布状态
+// ============================================================
+ACT_UnpackPumpCommand();
+
+// 通道 1：CH1 工艺泵
+fbCH1Pump(
+    bFaultInputNC := GVL_IO.stCH1Input.bPumpFaultInputNC,
+    stComm        := aModbusGateway1[1],
+    bStart        := _stCH1PumpCmd.bStart,
+    bStop         := _stCH1PumpCmd.bStop,
+    bReset        := _stCH1PumpCmd.bReset,
+    bSetSpeed     := _stCH1PumpCmd.bSetSpeed,
+    udiTargetRpm  := _stCH1PumpCmd.udiTargetRpm,
+    bSetFlow      := _stCH1PumpCmd.bSetFlow,
+    lrTargetFlow  := _stCH1PumpCmd.lrTargetFlow
+);
+
+// 通道 2..4：尚未接入模块的泵保留本地调试入口
+FOR _nChannel := 2 TO 4 DO
+    aPumpDebug[_nChannel](
+        stComm       := aModbusGateway1[_nChannel],
+        bStart       := aPumpDebugCommand[_nChannel].bStart,
+        bStop        := aPumpDebugCommand[_nChannel].bStop,
+        bReset       := aPumpDebugCommand[_nChannel].bReset,
+        bSetSpeed    := aPumpDebugCommand[_nChannel].bSetSpeed,
+        udiTargetRpm := aPumpDebugCommand[_nChannel].udiTargetRpm,
+        bSetFlow     := aPumpDebugCommand[_nChannel].bSetFlow,
+        lrTargetFlow := aPumpDebugCommand[_nChannel].lrTargetFlow
+    );
+END_FOR;
+
+// 8 路串口互不等待，本拍新发起的请求当拍即可被转换器受理
 fbConverter(
     sIPAddr         := sModbusGatewayIP,
     aChannelTCPPort := aModbusTCPPort,
     aChannelUnitID  := aModbusUnitID,
-    aChannel        := GVL_Task.aModbusGateway1
+    aChannel        := aModbusGateway1
 );
 
-// 二、网关 2 自由协议 TCP 透传
+// 发布 CH1 工艺泵实时状态到 GVL_Task
+IF Tc2_System.TestAndSet(GVL_Task.bCH1PumpStateLock) THEN
+    ACT_PublishPumpState();
+    GVL_Task.bCH1PumpStateLock := FALSE;
+END_IF;
+
+// ============================================================
+// 二、网关 2：自由协议 TCP 透传（定量加液泵）
+// ============================================================
 aDosingChannel[1](
     sIPAddr   := sDosingGatewayIP,
     nPort     := aDosingPumpPort[1],
@@ -65,5 +121,60 @@ aDosingChannel[3](
 );
 ]]></ST>
     </Implementation>
+    <Action Name="ACT_PublishPumpState" Id="{ec5cf637-cb20-5ad3-a03a-a2c4c4b787d3}">
+      <Implementation>
+        <ST><![CDATA[// 将 CH1 工艺泵状态发布到 GVL_Task（模拟量转速与流量由 Logic 层合并）
+GVL_Task.stCH1PumpState.bRunEnableOut         := fbCH1Pump.bRunEnableOut;
+GVL_Task.stCH1PumpState.bResetOut             := fbCH1Pump.bResetOut;
+GVL_Task.stCH1PumpState.bBusy                 := fbCH1Pump.bBusy;
+GVL_Task.stCH1PumpState.bDone                 := fbCH1Pump.bDone;
+GVL_Task.stCH1PumpState.bError                := fbCH1Pump.bError;
+GVL_Task.stCH1PumpState.bSetStartTimeout      := fbCH1Pump.bSetStartTimeout;
+GVL_Task.stCH1PumpState.uErrorID              := fbCH1Pump.uErrorID;
+GVL_Task.stCH1PumpState.uCommErrorID          := fbCH1Pump.uCommErrorID;
+GVL_Task.stCH1PumpState.bCommandReceiverReady := TRUE;
+]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="ACT_UnpackPumpCommand" Id="{b2eba248-daae-57ac-bb01-63a1f5181038}">
+      <Implementation>
+        <ST><![CDATA[// 仅当 GVL_Task 中存在新请求时，拆包写入本地命令区并清零对应请求位；
+// 无外部请求时不覆写 _stCH1PumpCmd，方便在线调试。
+_bSamplePumpStart    := GVL_Task.stCH1PumpExecute.bStart;
+_bSamplePumpStop     := GVL_Task.stCH1PumpExecute.bStop;
+_bSamplePumpReset    := GVL_Task.stCH1PumpExecute.bReset;
+_bSamplePumpSetSpeed := GVL_Task.stCH1PumpExecute.bSetSpeed;
+_bSamplePumpSetFlow  := GVL_Task.stCH1PumpExecute.bSetFlow;
+
+IF _bSamplePumpSetSpeed THEN
+    _stCH1PumpCmd.udiTargetRpm := GVL_Task.stCH1PumpExecute.udiTargetRpm;
+END_IF;
+IF _bSamplePumpSetFlow THEN
+    _stCH1PumpCmd.lrTargetFlow := GVL_Task.stCH1PumpExecute.lrTargetFlow;
+END_IF;
+
+IF _bSamplePumpStart THEN
+    _stCH1PumpCmd.bStart := TRUE;
+    GVL_Task.stCH1PumpExecute.bStart := FALSE;
+END_IF;
+IF _bSamplePumpStop THEN
+    _stCH1PumpCmd.bStop := TRUE;
+    GVL_Task.stCH1PumpExecute.bStop := FALSE;
+END_IF;
+IF _bSamplePumpReset THEN
+    _stCH1PumpCmd.bReset := TRUE;
+    GVL_Task.stCH1PumpExecute.bReset := FALSE;
+END_IF;
+IF _bSamplePumpSetSpeed THEN
+    _stCH1PumpCmd.bSetSpeed := TRUE;
+    GVL_Task.stCH1PumpExecute.bSetSpeed := FALSE;
+END_IF;
+IF _bSamplePumpSetFlow THEN
+    _stCH1PumpCmd.bSetFlow := TRUE;
+    GVL_Task.stCH1PumpExecute.bSetFlow := FALSE;
+END_IF;
+]]></ST>
+      </Implementation>
+    </Action>
   </POU>
 </TcPlcObject>

@@ -42,7 +42,7 @@ function collectTextFiles(dir: string): string[] {
 }
 
 describe('website code desensitization guard', () => {
-  it('removes internal plc-source/docs directory and keeps 61 valid PLC XML sources with unique GUIDs', () => {
+  it('removes internal plc-source/docs directory and keeps 67 valid PLC XML sources with unique GUIDs', () => {
     expect(fs.existsSync(path.join(repoRoot, 'plc-source', 'docs'))).toBe(false)
 
     const plcDir = path.join(repoRoot, 'plc-source', 'PlcDemo')
@@ -51,7 +51,10 @@ describe('website code desensitization guard', () => {
     const plcFiles = collectTextFiles(plcDir).filter((file) =>
       ['.TcPOU', '.TcDUT', '.TcGVL', '.TcTTO'].includes(path.extname(file)),
     )
-    expect(plcFiles).toHaveLength(61)
+    expect(plcFiles).toHaveLength(67)
+    const project = fs.readFileSync(path.join(plcDir, 'PlcDemo.plcproj'), 'utf8')
+    const compilePaths = Array.from(project.matchAll(/<Compile Include="([^"]+)"/g), match => match[1]!.replaceAll('\\', '/'))
+    expect(compilePaths.sort()).toEqual(plcFiles.map(file => path.relative(plcDir, file).replaceAll('\\', '/')).sort())
 
     const seenGuids = new Set<string>()
     for (const file of plcFiles) {
@@ -59,6 +62,15 @@ describe('website code desensitization guard', () => {
       const baseName = path.basename(file, ext)
       const content = fs.readFileSync(file, 'utf8')
       const rel = path.relative(plcDir, file).replace(/\\/g, '/')
+
+      const declarations = content.matchAll(/<Declaration><!\[CDATA\[([\s\S]*?)\]\]><\/Declaration>/g)
+      for (const [, block] of declarations) {
+        for (const line of block!.split(/\r?\n/)) {
+          if (/^\s*\w+(?:\s+AT\s+%\w+\*)?\s*:(?!=)[^;]+;/.test(line)) {
+            expect(line, rel).toMatch(/\/\/.*[\u4e00-\u9fff]/)
+          }
+        }
+      }
 
       const topMatch =
         ext === '.TcPOU'

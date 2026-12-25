@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_AxisParam" Id="{4652cda7-2bd6-5246-b3fe-21879484a5ee}">
+    <Declaration><![CDATA[TYPE Chamber_AxisParam :
+STRUCT
+    stLift : Chamber_LiftParam; // 升降轴预设及手动参数
+    stTilt : Chamber_TiltParam; // 倾斜轴预设及手动参数
+    stSpin : Chamber_SpinParam; // 旋转轴预设及手动参数
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_AlarmSetting" Id="{07474ffd-29de-5f13-b470-54aa988894cb}">
+    <Declaration><![CDATA[TYPE Chamber_AlarmSetting :
+STRUCT
+    // 上位机先整包写入 stEdit，写成功后单独置位 bSave
+    stEdit     : Chamber_AlarmParam; // 待保存的手动报警上下限
+    bSave      : BOOL;           // 手动保存请求，Chamber 采样后清零
+
+    // 以下由 PLC 更新，上位机只读
+    stManual   : Chamber_AlarmParam; // 当前手动参数，供上位机打开页面时读取
+    stActive   : Chamber_AlarmParam; // 本扫报警判断使用的参数
+    bBusy      : BOOL;           // 本腔室正在写入持久化数据
+    bSaved     : BOOL;           // 最近一次保存成功，下次保存请求时清零
+    udiErrorID : UDINT;          // 最近一次持久化写入错误码，无错误时为 0
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_SchedulerInput" Id="{1160a5eb-6114-5b2f-90c5-8e255703bc61}">
+    <Declaration><![CDATA[TYPE Chamber_SchedulerInput :
+STRUCT
+    // ---------- 模式切换请求 ----------
+    bReqOnline       : BOOL; // 请求切入 Online（整机调度接管）
+    bReqOffline      : BOOL; // 请求切入 Offline（返回 Manual）
+
+    // ---------- SingleRun 控制请求 ----------
+    bStartSingleRun  : BOOL; // 请求开始 SingleRun
+    bStopSingleRun   : BOOL; // 请求停止 SingleRun
+
+    // ---------- Online 进出片与配方握手 ----------
+    bWaferReleaseReq : BOOL; // 晶圆申请出盒信号（IDLE 时触发唤醒）
+    bRobotReqLoad    : BOOL; // 机器人申请进腔放片
+    bRobotLoadDone   : BOOL; // 机器人放片完成
+    bRobotReqUnload  : BOOL; // 机器人取片确认 / 申请进腔取片
+    bRobotUnloadDone : BOOL; // 机器人取片完成
+    bNewRecipe       : BOOL; // Online 配方请求，保持至 bRecipeAccepted 后撤销
+    bAuxStationFault        : BOOL; // 对应下游 AuxStation 故障（禁止继续 Keep Wet，转 ErrorProcess）
+    bClear           : BOOL; // 异常排障后清除请求
+    bBypass          : BOOL; // 维修 Bypass 请求（1 h 维修窗）
+    stRecipe         : Chamber_Recipe; // 调度下发的单次配方，置位 bNewRecipe 前填好并保持至确认
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

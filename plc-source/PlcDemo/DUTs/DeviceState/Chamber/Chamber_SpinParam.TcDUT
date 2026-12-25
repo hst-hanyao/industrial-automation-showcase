@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_SpinParam" Id="{f7979ccf-a0d0-51b8-bab5-e898d93001cc}">
+    <Declaration><![CDATA[TYPE Chamber_SpinParam :
+STRUCT
+    lrLoadPosition       : LREAL; // 旋转轴装卸片（°）
+    lrSpeedMode          : LREAL; // 匀速运行速度默认值（°/s，可为负）
+    lrAbsPosition        : LREAL; // 绝对定位输入默认值（°）
+    lrRelaPosition       : LREAL; // 相对定位输入默认值（°，有符号）
+    lrManualSpeed        : LREAL; // 预设定位速度及直接定位速度默认值（°/s）
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

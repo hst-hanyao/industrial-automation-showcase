@@ -1,26 +1,26 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
-  <GVL Name="GVL_IO" Id="{a8dcb8ba-0c61-4a24-b4ed-cbfeb540e246}">
+  <GVL Name="GVL_IO" Id="{e0790511-e864-5743-9a4f-d0ddb48a811d}">
     <Declaration><![CDATA[{attribute 'qualified_only'}
 VAR_GLOBAL
-	IO_List:IO_List;
+	IO_List : IO_List; // 整机物理输入输出数组、通道号与标定参数
 
 	// 整机 IO 映射与单腔逻辑接口桥梁（物理接线暂不管）
 	stCH1Input  : Chamber_Input;  // 整机 InputMapping 写入，供 CH1 读取
 	stCH1Output : Chamber_Output; // CH1 输出，供整机 OutputMapping 映射到 0..16 输出数组
-	
-	CH1_Lift:AXIS_REF;
-	CH1_Tilt:AXIS_REF;
-	CH1_Spin:AXIS_REF;
-	CH2_Lift:AXIS_REF;
-	CH2_Tilt:AXIS_REF;
-	CH2_Spin:AXIS_REF;
-	CH3_Lift:AXIS_REF;
-	CH3_Tilt:AXIS_REF;
-	CH3_Spin:AXIS_REF;
-	AUX1_Spin:AXIS_REF;
-	AUX2_Spin:AXIS_REF;
-	AUX3_Spin:AXIS_REF;
+
+	CH1_Lift : AXIS_REF; // CH1 升降轴 NC 引用
+	CH1_Tilt : AXIS_REF; // CH1 倾斜轴 NC 引用
+	CH1_Spin : AXIS_REF; // CH1 旋转轴 NC 引用
+	CH2_Lift : AXIS_REF; // CH2 升降轴 NC 引用
+	CH2_Tilt : AXIS_REF; // CH2 倾斜轴 NC 引用
+	CH2_Spin : AXIS_REF; // CH2 旋转轴 NC 引用
+	CH3_Lift : AXIS_REF; // CH3 升降轴 NC 引用
+	CH3_Tilt : AXIS_REF; // CH3 倾斜轴 NC 引用
+	CH3_Spin : AXIS_REF; // CH3 旋转轴 NC 引用
+	AuxStation1_Spin : AXIS_REF; // AuxStation1 旋转轴 NC 引用
+	AuxStation2_Spin : AXIS_REF; // AuxStation2 旋转轴 NC 引用
+	AuxStation3_Spin : AXIS_REF; // AuxStation3 旋转轴 NC 引用
 END_VAR]]></Declaration>
   </GVL>
 </TcPlcObject>

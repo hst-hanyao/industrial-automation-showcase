@@ -75,15 +75,14 @@
 :where(.plc-architecture) .direction { font: 14px Bahnschrift,monospace; color: var(--signal) }
 :where(.plc-architecture) .module-columns { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; align-items: start }
 :where(.plc-architecture) .module-layer { margin-bottom: 0 }
-:where(.plc-architecture) .module-graph { position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 64px 64px 64px 64px 64px; gap: 34px 20px; padding: 0 12px 0; z-index: 0 }
+:where(.plc-architecture) .module-graph { position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: repeat(4,minmax(64px,auto)); gap: 30px 50px; padding: 0 12px 0; z-index: 0 }
 :where(.plc-architecture) .module-graph .node { min-height: 64px }
-:where(.plc-architecture) .module-graph [data-node=command] { grid-column: 2; grid-row: 1 }
+:where(.plc-architecture) .module-graph [data-node=command] { grid-column: 1; grid-row: 1 }
 :where(.plc-architecture) .module-graph [data-node=alarm] { grid-column: 3; grid-row: 1 }
 :where(.plc-architecture) .module-graph [data-node=interlock] { grid-column: 2; grid-row: 2 }
 :where(.plc-architecture) .module-graph [data-node=manual] { grid-column: 1; grid-row: 3 }
 :where(.plc-architecture) .module-graph [data-node=auto] { grid-column: 3; grid-row: 3 }
 :where(.plc-architecture) .module-graph [data-node=controls] { grid-column: 2; grid-row: 4 }
-:where(.plc-architecture) .module-graph [data-node=state-publish] { grid-column: 2; grid-row: 5 }
 :where(.plc-architecture) .wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible }
 :where(.plc-architecture) .wires path { fill: none; stroke: #94a99e; stroke-width: 1.4; stroke-linejoin: round }
 :where(.plc-architecture) .wires path.permission { stroke: var(--signal); stroke-dasharray: 4 4 }
@@ -159,7 +158,7 @@
 :where(.plc-architecture) .execution-targets button[aria-pressed=true] { background: var(--plc-selection); outline: 1px solid var(--signal) }
 :where(.plc-architecture) .unit-layer #unitCore { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 14px }
 :where(.plc-architecture) .module-layer { margin-bottom: 0 }
-:where(.plc-architecture) .module-graph { max-width: 710px; margin: 0 auto; grid-template-rows: minmax(64px,auto) minmax(64px,auto) minmax(64px,auto) minmax(64px,auto) minmax(64px,auto); gap: 30px 50px }
+:where(.plc-architecture) .module-graph { max-width: 710px; margin: 0 auto; }
 :where(.plc-architecture) .unit-coordination-note { padding-top: 10px; border-top: 1px solid #edf0e9 }
 :where(.plc-architecture) .state-publish-note { margin: 13px 0 0; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.6 }
 :where(.plc-architecture) .document-actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0 20px }
@@ -413,4 +412,15 @@
 @media(max-width:420px) {
   :where(.plc-architecture) .framework-flow { grid-template-columns: 1fr }
   :where(.plc-architecture) .framework-nav button { flex: 1 1 100% }
+}
+
+:where(.plc-architecture) .node-source-link {
+  display: inline-block;
+  margin-bottom: 16px;
+  color: var(--signal);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }

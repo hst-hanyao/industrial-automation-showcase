@@ -1,6 +1,6 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
-  <POU Name="ModuleInvocation" Id="{4ca2bfd6-04f0-4c33-bb9e-291f1f10e5cb}" SpecialFunc="None">
+  <POU Name="ModuleInvocation" Id="{c8f9aab5-41a2-5cb8-95c4-d52080aa67b0}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM ModuleInvocation
 VAR
 END_VAR

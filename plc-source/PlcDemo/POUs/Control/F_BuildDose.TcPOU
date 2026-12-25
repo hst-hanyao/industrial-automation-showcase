@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="F_BuildDose" Id="{97d12e42-deac-520a-b31a-032adabfc668}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION F_BuildDose : STRING(80)
+VAR_INPUT
+    udiVelocity   : UDINT; // 吸排运行速度（步/秒）
+    udiTotalSteps : UDINT; // 本次打液总步数
+END_VAR
+VAR CONSTANT
+    cStrokeSteps  : UDINT := 6000; // 标准模式单次满行程步数
+END_VAR
+VAR
+    udiFullCount  : UDINT;      // 满行程吸排次数
+    udiRemainder  : UDINT;      // 末次不足满行程的打液步数
+    sCmd          : STRING(80); // 从柱塞零位开始的吸排组合指令
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 非法参数返回空串，不能生成无限循环 G0。
+F_BuildDose := '';
+udiFullCount := udiTotalSteps / cStrokeSteps;
+udiRemainder := udiTotalSteps MOD cStrokeSteps;
+IF (udiVelocity = 0) OR (udiVelocity > 6000) OR (udiTotalSteps = 0) OR (udiFullCount > 48000) THEN
+    RETURN;
+END_IF;
+
+sCmd := CONCAT('V', UDINT_TO_STRING(udiVelocity));
+IF udiFullCount > 0 THEN
+    IF udiFullCount > 1 THEN
+        sCmd := CONCAT(sCmd, 'g');
+    END_IF;
+    sCmd := CONCAT(sCmd, 'IA');
+    sCmd := CONCAT(sCmd, UDINT_TO_STRING(cStrokeSteps));
+    sCmd := CONCAT(sCmd, 'OA0');
+    IF udiFullCount > 1 THEN
+        sCmd := CONCAT(sCmd, 'G');
+        sCmd := CONCAT(sCmd, UDINT_TO_STRING(udiFullCount));
+    END_IF;
+END_IF;
+IF udiRemainder > 0 THEN
+    sCmd := CONCAT(sCmd, 'IA');
+    sCmd := CONCAT(sCmd, UDINT_TO_STRING(udiRemainder));
+    sCmd := CONCAT(sCmd, 'OA0');
+END_IF;
+F_BuildDose := CONCAT(sCmd, 'R');
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

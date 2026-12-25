@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
-  <POU Name="FB_ModbusTcpRtuConverter" Id="{77e466e0-dbea-4a8e-a7b1-1f8cb5b97825}" SpecialFunc="None">
+  <POU Name="FB_ModbusTcpRtuConverter" Id="{4d7d79eb-cc0e-5954-884a-ae351d8ad561}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_ModbusTcpRtuConverter
 // 一台非存储型网关一个实例，各串口独立收发，空闲时不轮询。
 VAR_INPUT
     // ---------- 转换器与 8 路串口网络配置 ----------
-    sIPAddr         : STRING(15) := '192.0.2.11';                                           // 1 转 8 转换器统一 IPv4 地址
+    sIPAddr         : STRING(15) := '192.0.2.10';                                           // 1 转 8 转换器统一 IPv4 地址
     aChannelTCPPort : ARRAY[1..8] OF UINT := [15001, 15002, 15003, 15004, 15005, 15006, 15007, 15008]; // 8 路串口各自 TCP 端口号
-    aChannelUnitID  : ARRAY[1..8] OF BYTE := [1, 2, 3, 4, 5, 6, 7, 8];                         // 8 路串口各自 Modbus RTU 从站号
+    aChannelUnitID  : ARRAY[1..8] OF BYTE := [11, 12, 13, 14, 15, 16, 17, 18];                         // 8 路串口各自 Modbus RTU 从站号
 END_VAR
 
 VAR_IN_OUT

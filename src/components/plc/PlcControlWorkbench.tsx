@@ -60,7 +60,7 @@ export default function PlcControlWorkbench({
     if (scroll && typeof document !== 'undefined') {
       const target = document.getElementById('plc-source-browser')
       if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })
       }
     }
   }
@@ -112,10 +112,10 @@ export default function PlcControlWorkbench({
         <header className="plc-wb-section__head">
           <div>
             <p className="plc-wb__eyebrow">CONTROL 层 · 设备功能块设计</p>
-            <h2 id="plc-control-design-title">四类设备功能块与四类阀门设计解析</h2>
+            <h2 id="plc-control-design-title">三轴和两类泵怎样执行命令</h2>
           </div>
           <p className="plc-wb-section__lead">
-            基于 TwinCAT 3 脱敏示例工程（PlcDemo）ST 源码，按轴控、泵控与阀控拆解调用链、许可边界、通信握手与故障码。
+            MotionTask 处理三根轴，ComTask 处理工艺泵和定量加液泵。选择设备，查看请求从哪里来、在哪个任务执行、如何读回结果。
           </p>
         </header>
 
@@ -195,7 +195,7 @@ export default function PlcControlWorkbench({
                     <button
                       type="button"
                       className="plc-inline-link"
-                      onClick={() => openSource(item.fileId!)}
+                      onClick={() => openSource(item.fileId!, item.sectionId)}
                     >
                       看源码 ↘
                     </button>
@@ -268,7 +268,7 @@ export default function PlcControlWorkbench({
         </article>
       </section>
 
-      {/* Section 2: Command, Manual, Interlock, and StatePublish module layers */}
+      {/* Section 2: Chamber scan and I/O */}
       <section
         id="plc-interlock-handoff"
         className="plc-wb-section"
@@ -276,11 +276,11 @@ export default function PlcControlWorkbench({
       >
         <header className="plc-wb-section__head">
           <div>
-            <p className="plc-wb__eyebrow">工艺腔室 · 七大核心模块与整机映射</p>
-            <h2 id="plc-interlock-title">命令、Alarm、手动、Interlock、Auto、状态发布与整机 I/O 映射</h2>
+            <p className="plc-wb__eyebrow">工艺腔室 · 2 ms 逻辑任务</p>
+            <h2 id="plc-interlock-title">一次扫描里，腔室如何处理请求</h2>
           </div>
           <p className="plc-wb-section__lead">
-            从输入映射开始，查看逐动作许可、四层报警与模式判断，再跟踪手动命令和自动定位，直到状态发布与输出映射。
+            从 FB_Chamber 的调用顺序入手，对照参数、报警和模式如何影响本次请求，再追踪状态发布与 I/O 映射。
           </p>
         </header>
 
@@ -360,7 +360,7 @@ export default function PlcControlWorkbench({
                     <button
                       type="button"
                       className="plc-inline-link"
-                      onClick={() => openSource(item.fileId!)}
+                      onClick={() => openSource(item.fileId!, item.sectionId)}
                     >
                       看源码 ↘
                     </button>
@@ -433,7 +433,7 @@ export default function PlcControlWorkbench({
         </article>
 
         <div className="plc-mode-card plc-mode-card--spaced">
-          <p className="plc-subhead">E_ChamberMode 四态控制权真值表（各腔室独立维护，整机按盒调度、腔室按片运行）</p>
+          <p className="plc-subhead">E_ChamberMode · 控制权与配方来源（初始值为 Manual）</p>
           <div className="plc-table-wrap">
             <table className="plc-table plc-table--modes">
               <thead>
@@ -441,11 +441,11 @@ export default function PlcControlWorkbench({
                   <th>腔室模式</th>
                   <th>bOffline</th>
                   <th>bOnline</th>
-                  <th>bManualLicensing</th>
+                  <th>控制来源</th>
                   <th>本地手动命令</th>
-                  <th>原位确认 Reset</th>
-                  <th>本地单次启动</th>
-                  <th>停止入口</th>
+                  <th>参数保存</th>
+                  <th>配方来源</th>
+                  <th>模式切换</th>
                 </tr>
               </thead>
               <tbody>
@@ -454,11 +454,11 @@ export default function PlcControlWorkbench({
                     <td><strong>{row.mode}</strong></td>
                     <td translate="no"><code>{row.offline}</code></td>
                     <td translate="no"><code>{row.online}</code></td>
-                    <td translate="no"><code>{row.manualLicensing}</code></td>
+                    <td translate="no"><code>{row.authority}</code></td>
                     <td>{row.manualCmd}</td>
-                    <td>{row.homeReset}</td>
-                    <td>{row.singleStart}</td>
-                    <td>{row.stopEntry}</td>
+                    <td>{row.save}</td>
+                    <td>{row.recipe}</td>
+                    <td>{row.exit}</td>
                   </tr>
                 ))}
               </tbody>

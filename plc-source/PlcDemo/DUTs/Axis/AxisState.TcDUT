@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
-  <DUT Name="AxisState" Id="{ceae84fd-7378-4dcd-bd90-318e1094b507}">
+  <DUT Name="AxisState" Id="{f5613bee-b6ac-551c-ab4e-5995803231b4}">
     <Declaration><![CDATA[TYPE AxisState :
 STRUCT
     // ---------- 就绪与运行状态 ----------
@@ -9,20 +9,20 @@ STRUCT
     bEnabled              : BOOL;  // NC 软件使能反馈
     bInMoving             : BOOL;  // NC 逻辑运动中或实际速度超过静止容差
     bStandstill           : BOOL;  // 轴静止停稳（无在途任务且实际速度在容差内）
-    bBusy                 : BOOL;  // 轴指令正在执行或等待释放
-    bDone                 : BOOL;  // 最近动作成功完成
+    bBusy                 : BOOL;  // 轴动作在执行或释放，含已到速的连续运动
+    bDone                 : BOOL;  // 最近动作成功，连续运动表示已到速
     bInVelocity           : BOOL;  // 连续速度运行已到速
 
     // ---------- 设零状态 ----------
     bCanHome              : BOOL;  // 当前满足伺服设零前置条件
     bHomeBusy             : BOOL;  // 伺服设零或退出交接进行中
     bHomeDone             : BOOL;  // 伺服设零和普通模式交接均已完成
-    bHomeAborted          : BOOL;  // 本次设零因取消命令或许可撤销而退出
+    bHomeAborted          : BOOL;  // 本次设零因取消命令或异常而退出
     uHomeErrorID          : UDINT; // 设零诊断码或原始 SDO/NC 错误号
 
     // ---------- 故障与报警 ----------
-    bError                : BOOL;  // 轴指令、设零或硬件故障锁存
-    uErrorID              : UDINT; // 汇总错误编号（设零/MC/NC，按优先级覆盖）
+    bError                : BOOL;  // 请求、轴指令、设零或硬件故障锁存
+    uErrorID              : UDINT; // 汇总错误编号（请求/设零/MC/NC，按优先级覆盖）
     uDriveErrorCode       : UINT;  // 驱动器原始报警码（如 EtherCAT 603F）
 
     // ---------- 实时运动量反馈 ----------
@@ -30,6 +30,10 @@ STRUCT
     lrActualModuloPosition : LREAL; // NC 反馈的单圈模数实际位置（ModuloActPos）
     lrActualVelocity       : LREAL; // NC 反馈的实际速度
     lrActualAcceleration   : LREAL; // NC 反馈的实际加速度
+
+    // ---------- 双实例连续速度 ----------
+    bInVelocity1 : BOOL; // 速度实例 1 当前持有执行请求且已到速
+    bInVelocity2 : BOOL; // 速度实例 2 当前持有执行请求且已到速
 END_STRUCT
 END_TYPE
 ]]></Declaration>

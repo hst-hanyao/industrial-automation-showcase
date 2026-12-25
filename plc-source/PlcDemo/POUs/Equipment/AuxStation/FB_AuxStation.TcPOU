@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <POU Name="FB_AuxStation" Id="{92162dac-36b0-5593-a847-0ae42dd6ca22}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_AuxStation
+// AuxStation 腔室顶层调度
+VAR_INPUT
+    stInput  : AuxStation_Input;  // 整机 InputMapping 提供的腔室输入
+END_VAR
+
+VAR_OUTPUT
+    stOutput : AuxStation_Output; // 交给整机 OutputMapping 的腔室输出
+END_VAR
+
+VAR
+    fbError  : FB_AuxStation_Alarm;  // 腔室报警检测与锁存
+    fbManual : FB_AuxStation_Manual; // 腔室手动控制
+    fbAuto   : FB_AuxStation_Auto;   // 腔室自动与半自动控制
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fbError(stInput := stInput);
+
+fbManual(
+    stInput  := stInput,
+    stOutput := stOutput
+);
+
+fbAuto(
+    stInput  := stInput,
+    stOutput := stOutput
+);
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

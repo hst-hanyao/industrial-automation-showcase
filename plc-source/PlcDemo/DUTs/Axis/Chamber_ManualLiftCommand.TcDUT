@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_ManualLiftCommand" Id="{f0f1de0e-b46e-5bcc-9bf4-d8285ce39939}">
+    <Declaration><![CDATA[TYPE Chamber_ManualLiftCommand EXTENDS ManualAxisCommand :
+STRUCT
+    bMoveAbsolute : BOOL;  // 直接绝对定位请求
+    lrAbsPosition : LREAL; // 本次绝对定位目标
+
+    // 预设位置只接收按钮，位置和速度取本腔室已保存参数
+    bOriginMode      : BOOL; // 前往升降轴原位
+    bCleanMode       : BOOL; // 前往升降轴清洗
+    bPlateMode       : BOOL; // 前往升降轴电镀
+    bReclaimMode     : BOOL; // 前往升降轴回收
+    bACEMode         : BOOL; // 前往升降轴ACE 工位
+    bCCRMode         : BOOL; // 前往升降轴CCR 工位
+    bCCRCMode        : BOOL; // 前往升降轴CCRC 工位
+    bCCRDMode        : BOOL; // 前往升降轴CCRD 工位
+    bCORMode         : BOOL; // 前往升降轴COR 工位
+    bCSRMode         : BOOL; // 前往升降轴CSR 工位
+    bEntryMode       : BOOL; // 前往升降轴入液
+    bLoadMode        : BOOL; // 前往升降轴装卸片
+    bMaintMode       : BOOL; // 前往升降轴维护
+    bPrePlateMode    : BOOL; // 前往升降轴预镀
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

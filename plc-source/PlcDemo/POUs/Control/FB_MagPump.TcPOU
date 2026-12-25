@@ -1,21 +1,13 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
-  <POU Name="FB_MagPump" Id="{f5ac9e07-9aab-4c21-89e9-0ca3731dcbe0}" SpecialFunc="None">
+  <POU Name="FB_MagPump" Id="{164df9ad-aca8-544a-89df-be6d939730b6}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_MagPump
-// 磁悬浮循环泵在 Logic 任务运行。硬线启停独立处理，RS485 仅按需提交一笔读写。
+// 磁悬浮泵在 Com 任务运行。硬线启停独立处理，RS485 仅按需写转速或流量。
 // 寄存器地址、字序及工程量换算在本块维护，设备应答和通信重试由 Com 负责。
 
 VAR_INPUT
-    // ---------- 泵机两类持续许可（Module 层计算，默认 TRUE 兼容现有调用） ----------
-    bCommandPermit : BOOL := TRUE;  // 命令许可；为 FALSE 时拒收新的 bStart / bSetSpeed / bSetFlow，豁免 bStop / bReset / bReadSpeedTest
-    bExecutePermit : BOOL := TRUE;  // 执行许可；为 FALSE 时当拍拉低 bRunEnableOut 停机并拒收新请求，恢复不续跑，豁免 bStop / bReset / bReadSpeedTest
-
-    // ---------- 硬线 IO 反馈输入（由外部 InputMapping 完成原始通道与工程量换算） ----------
-    bFaultInputNC  : BOOL;          // 泵报错硬线常闭输入（断线安全型：TRUE = 泵正常，FALSE = 泵报错或断线）
-    udiActualRpmIn : UDINT;         // 外部已换算的泵当前实际转速（RPM，如 0..5V -> 0..10000 rpm，保留供后续扩展）
-    lrActualFlowIn : LREAL;         // 外部流量计当前实际流量工程量（保留供后续扩展；泵模拟量反馈直接走外部映射）
-
-    tSetStartTimeout : TIME;        // 本次命令等待 Com 受理的时限，手动给 100 ms，0 表示由上层自行管理
+    // ---------- 硬线 IO 反馈输入 ----------
+    bFaultInputNC    : BOOL; // 泵报错硬线常闭输入（断线安全型：TRUE = 泵正常，FALSE = 泵报错或断线）
 END_VAR
 
 VAR_IN_OUT
@@ -27,216 +19,158 @@ VAR_IN_OUT
     udiTargetRpm   : UDINT;            // 目标转速给定值（RPM）
     bSetFlow       : BOOL;             // 写目标流量并切换至 PID 模式
     lrTargetFlow   : LREAL;            // 目标流量百分比（0.0..100.0）
-    bReadSpeedTest : BOOL;             // 按需读取一次实际转速
 END_VAR
 
 VAR_OUTPUT
     // ---------- 硬线 IO 控制输出（交由外部 OutputMapping 映射） ----------
-    bRunEnableOut   : BOOL;         // 泵启动/使能硬线 DO 输出（同一 IO 点，电平保持：TRUE = 使能运行，FALSE = 停机去使能）
-    bResetOut       : BOOL;         // 泵故障复位硬线 DO 输出（高电平脉冲，保持 1 s）
+    bRunEnableOut    : BOOL;  // 泵启动/使能硬线 DO 输出（同一 IO 点，电平保持：TRUE = 使能运行，FALSE = 停机去使能）
+    bResetOut        : BOOL;  // 泵故障复位硬线 DO 输出（高电平脉冲，保持 1 s）
 
     // ---------- 泵机综合状态与通讯反馈 ----------
-    bBusy           : BOOL;         // RS485 通信功能正在执行或自动重试中
-    bDone           : BOOL;         // 最近一次 RS485 通信功能成功完成
-    bError          : BOOL;         // 硬线故障或最近一次通信/请求报错汇总（硬线故障优先级最高）
-    uErrorID        : UDINT;        // 汇总错误码（正常时为 0；硬线故障固定报 cErrPumpHardFault）
-    udiCommRpm      : UDINT;        // 最近一次 RS485 读转速通讯测试返回的实际转速（RPM）
-    bSetStartTimeout : BOOL;        // Logic 等待 Com 受理超时报警，独立于硬线故障
-    uCommErrorID     : UDINT;       // 最近一次通信或请求错误码，复位或新请求时清零
+    bBusy            : BOOL;  // RS485 通信功能正在执行或自动重试中
+    bDone            : BOOL;  // 最近一次 RS485 通信功能成功完成
+    bError           : BOOL;  // 硬线故障或最近一次通信/请求报错汇总（硬线故障优先级最高）
+    uErrorID         : UDINT; // 汇总错误码（正常时为 0；硬线故障固定报 cErrPumpHardFault）
+    bSetStartTimeout : BOOL;  // Logic 等待 Com 受理超时报警，独立于硬线故障
+    uCommErrorID     : UDINT; // 最近一次通信或请求错误码，复位或新请求时清零
 END_VAR
 
 VAR CONSTANT
+    cSetStartTimeout     : TIME  := T#150MS;     // 取锁、等待串口空闲及 Com 受理共用的交接时限
     tResetPulse          : TIME  := T#1S;        // 故障复位硬线 DO 脉冲持续时间
-    cFuncNone            : INT   := 0;           // 当前无在途串口请求
-    cFuncWriteSpeed      : INT   := 1;           // 写目标转速
-    cFuncWriteFlow       : INT   := 2;           // 写 PID 流量给定
-    cFuncReadSpeed       : INT   := 3;           // 读取当前转速
     cFlowPctMin          : LREAL := 0.0;         // 允许的最小流量百分比
     cFlowPctMax          : LREAL := 100.0;       // 允许的最大流量百分比
     cErrInvalidFlowParam : UDINT := 16#E1100002; // 目标流量百分比越界
     cErrWriteFailed      : UDINT := 16#E1100005; // 写失败且没有底层错误码
-    cErrReadTestFailed   : UDINT := 16#E1100007; // 读失败且没有底层错误码
     cErrSetStartTimeout  : UDINT := 16#E1100008; // 等待 Com 接收 SetStart 超时
     cErrPumpHardFault    : UDINT := 16#E1100010; // 泵本体故障或常闭信号断线
-    // 以下寄存器地址为脱敏示例占位，实机按现场设备点表配置
-    cRegSetSpeed         : WORD  := 16#0100;     // 示例保持寄存器地址：设定转速
-    cRegSetFlow          : WORD  := 16#0102;     // 示例保持寄存器地址：设定流量
-    cRegReadSpeed        : WORD  := 16#0200;     // 示例输入寄存器地址：读取转速
 END_VAR
 
 VAR
-    // ---------- 硬线状态内部缓存 ----------
-    _bHardFault         : BOOL;  // 当前硬线常闭故障状态（NOT bFaultInputNC）
-
-    // ---------- 故障复位硬线脉冲控制 ----------
-    _bResetPulseActive  : BOOL;  // 故障复位硬线 DO 脉冲输出保持中
-    _tonResetPulse      : TON;   // 故障复位脉冲保持定时器（1 s）
+    // ---------- 硬线状态与复位脉冲缓存 ----------
+    _bHardFault        : BOOL;  // 当前硬线常闭故障状态（NOT bFaultInputNC）
+    _bResetPulseActive : BOOL;  // 故障复位硬线 DO 脉冲输出保持中
+    _tonResetPulse     : TON;   // 故障复位脉冲保持定时器（1 s）
 
     // ---------- 串口请求与交接超时 ----------
-    _nActiveFunc        : INT;   // 在途请求的业务类型，直到应答完成或交接超时才清零
-    _bWaitPublish       : BOOL;  // 已锁存本笔参数，等待首次取得通道锁
-    _bCancelWrite       : BOOL;  // 取消已发布但 Com 尚未取走的写请求，等锁期间保持
-    _bWaitAccept        : BOOL;  // 已发布 SetStart，等待 Com 收走
-    _udiWriteValue      : UDINT; // 本次写入的原始 32 位数值
-    _tActiveTimeout     : TIME;  // 提交时锁存的受理时限
-    _tonSetStart        : TON;   // 取锁和等待 Com 受理共用一个交接时限
+    _wWriteAddress     : WORD;  // 待提交的寄存器地址，0 表示没有待写给定
+    _bWriteSent        : BOOL;  // 本泵已提交写请求，等待 Com 受理或返回结果
+    _bCancelWrite      : BOOL;  // 取消已发布但 Com 尚未取走的写请求，等锁期间保持
+    _udiWriteValue     : UDINT; // 本次写入的原始 32 位数值
+    _tonSetStart       : TON;   // 取锁和等待 Com 受理共用一个交接时限
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[// 1. 每扫处理硬线故障、启停与复位，即使正在等待串口也不延迟。
+      <ST><![CDATA[// =========================================================================
+// 一、命令区：受理硬线启停/复位与 RS485 单槽请求，并复位一次性命令脉冲
+// =========================================================================
 _bHardFault := NOT bFaultInputNC;
-ACT_ProcessCommand();
 
-// 2. 新请求已在 ACT_ProcessCommand 转为一笔 Modbus 事务。
-// 写请求在 Com 受理前遇到停止或撤许可即撤回。已受理的事务按原路径收尾。
-IF (_nActiveFunc = cFuncWriteSpeed OR _nActiveFunc = cFuncWriteFlow)
-    AND (bStop OR NOT bCommandPermit OR NOT bExecutePermit) THEN
-    IF _bWaitPublish THEN
-        _bWaitPublish := FALSE;
-        _nActiveFunc := cFuncNone;
-    ELSIF _bWaitAccept THEN
-        _bCancelWrite := TRUE;
-    END_IF;
-END_IF;
-
-// VAR_IN_OUT 指向调用方的请求区，忙时到达的脉冲也在本扫消费。
-bStart := FALSE;
-bStop := FALSE;
-bReset := FALSE;
-bSetSpeed := FALSE;
-bSetFlow := FALSE;
-bReadSpeedTest := FALSE;
-
-_tonSetStart(IN := (_bWaitPublish OR _bWaitAccept) AND (_tActiveTimeout > T#0MS),
-             PT := _tActiveTimeout);
-IF _bWaitPublish AND _tonSetStart.Q THEN
-    // 尚未写交接区，超时直接丢弃本地快照，不能迟到补发。
-    _bWaitPublish := FALSE;
-    _nActiveFunc := cFuncNone;
-    uCommErrorID := cErrSetStartTimeout;
-ELSIF _nActiveFunc <> cFuncNone THEN
-    IF Tc2_System.TestAndSet(stComm.bLock) THEN
-        ACT_DriveConverter();
-        stComm.bLock := FALSE;
-    END_IF;
-END_IF;
-IF _nActiveFunc = cFuncNone THEN
-    _bCancelWrite := FALSE;
-    _bWaitAccept := FALSE;
-END_IF;
-
-// 3. 硬线故障优先汇总，同时保留独立的通信诊断。
-ACT_PublishOutputs();
-]]></ST>
-    </Implementation>
-    <Action Name="ACT_DriveConverter" Id="{b02fd7f1-4149-42c6-9ea7-72ac81efa61c}">
-      <Implementation>
-        <ST><![CDATA[// 锁内复核通道，取锁等待不能演变成 Busy 请求排队。
-IF _bWaitPublish THEN
-    _bWaitPublish := FALSE;
-    IF stComm.SetStart OR stComm.Busy THEN
-        _nActiveFunc := cFuncNone;
-    ELSE
-        ACT_SetCommData();
-        stComm.SetStart := TRUE;
-        _bWaitAccept := TRUE;
-    END_IF;
-ELSIF stComm.SetStart THEN
-    IF _bCancelWrite THEN
-        stComm.SetStart := FALSE;
-        _nActiveFunc := cFuncNone;
-    ELSIF _tonSetStart.Q THEN
-        // 与 Com 互斥撤回，已被收走的请求不再由 Logic 判超时。
-        stComm.SetStart := FALSE;
-        uCommErrorID := cErrSetStartTimeout;
-        _nActiveFunc := cFuncNone;
-    END_IF;
-ELSIF stComm.Busy THEN
-    _bWaitAccept := FALSE;
-ELSE
-    // 终态保持至下一次受理。即使 Com 在两次 Logic 扫描间完成，也能取到本笔结果。
-    bDone := stComm.Done AND NOT stComm.Error;
-    IF bDone THEN
-        IF _nActiveFunc = cFuncReadSpeed THEN
-            udiCommRpm := DWORD_TO_UDINT(
-                SHL(WORD_TO_DWORD(stComm.aReadData[0]), 16)
-                OR WORD_TO_DWORD(stComm.aReadData[1])
-            );
-        END_IF;
-    ELSE
-        uCommErrorID := stComm.ErrorID;
-        IF uCommErrorID = 0 THEN
-            IF _nActiveFunc = cFuncReadSpeed THEN
-                uCommErrorID := cErrReadTestFailed;
-            ELSE
-                uCommErrorID := cErrWriteFailed;
-            END_IF;
-        END_IF;
-    END_IF;
-    _nActiveFunc := cFuncNone;
-END_IF;
-]]></ST>
-      </Implementation>
-    </Action>
-    <Action Name="ACT_ProcessCommand" Id="{895d714f-daae-4525-85ba-014ff1a72820}">
-      <Implementation>
-        <ST><![CDATA[// 硬线复位、启停独立于串口，停止与执行许可撤销优先。
+// 1. 硬线故障复位（独立于串口忙闲）
 IF bReset THEN
     uCommErrorID := 0;
     _bResetPulseActive := TRUE;
 END_IF;
 
+// 2. 硬线运行使能控制（停止与硬线故障优先，故障恢复后不自动重启）
+IF _bHardFault OR bStop THEN
+    bRunEnableOut := FALSE;
+ELSIF bStart THEN
+    bRunEnableOut := TRUE;
+END_IF;
+
+// 3. 转速和流量均为双寄存器写入，泵运行或停止时均可修改给定。
+IF bStop THEN
+    _wWriteAddress := 0;
+    _bCancelWrite := _bWriteSent;
+ELSIF bSetSpeed OR bSetFlow THEN
+    bDone := FALSE;
+    uCommErrorID := 0;
+    IF bSetSpeed THEN
+        _wWriteAddress := 16#0004;
+        _udiWriteValue := udiTargetRpm;
+    ELSIF (lrTargetFlow >= cFlowPctMin) AND (lrTargetFlow <= cFlowPctMax) THEN
+        _wWriteAddress := 16#000C;
+        _udiWriteValue := LREAL_TO_UDINT(lrTargetFlow * 10.0);
+    ELSE
+        _wWriteAddress := 0;
+        uCommErrorID := cErrInvalidFlowParam;
+    END_IF;
+    _tonSetStart(IN := FALSE, PT := cSetStartTimeout);
+END_IF;
+
+bStart := FALSE;
+bStop := FALSE;
+bReset := FALSE;
+bSetSpeed := FALSE;
+bSetFlow := FALSE;
+
+// =========================================================================
+// 二、执行区：无条件刷新定时器，并经通道锁与 Com 完成 Modbus 交接
+// =========================================================================
 _tonResetPulse(IN := _bResetPulseActive, PT := tResetPulse);
 IF _tonResetPulse.Q THEN
     _bResetPulseActive := FALSE;
     _tonResetPulse(IN := FALSE, PT := tResetPulse);
 END_IF;
-bResetOut := _bResetPulseActive;
 
-// 3. 硬线启动/使能 DO 控制（单拍实时响应，不受 RS485 忙闲影响）：
-//    - 执行许可撤销、硬线常闭报错断开或收到 bStop 时，当拍拉低 bRunEnableOut；
-//    - 仅在两类许可有效且无硬线故障时受理 bStart；许可或故障恢复后不自动重启。
-IF (NOT bExecutePermit) OR _bHardFault OR bStop THEN
-    bRunEnableOut := FALSE;
-ELSIF bStart AND bCommandPermit THEN
-    bRunEnableOut := TRUE;
+_tonSetStart(
+    IN := (_wWriteAddress <> 0) OR (_bWriteSent AND stComm.SetStart),
+    PT := cSetStartTimeout
+);
+
+IF (_wWriteAddress <> 0) AND _tonSetStart.Q THEN
+    _wWriteAddress := 0;
+    uCommErrorID := cErrSetStartTimeout;
 END_IF;
 
-// 只有一个寄存器请求槽。空闲时直接编码单条脉冲，不排队、不锁存命令冲突。
-IF (_nActiveFunc = cFuncNone) AND NOT stComm.SetStart AND NOT stComm.Busy
-    AND (BOOL_TO_INT(bSetSpeed) + BOOL_TO_INT(bSetFlow) + BOOL_TO_INT(bReadSpeedTest) = 1) THEN
-    IF bReadSpeedTest THEN
-        _nActiveFunc := cFuncReadSpeed;
-        _udiWriteValue := 0;
-    ELSIF (NOT bStop) AND bCommandPermit AND bExecutePermit THEN
-        IF bSetSpeed THEN
-            _nActiveFunc := cFuncWriteSpeed;
-            _udiWriteValue := udiTargetRpm;
-        ELSIF bSetFlow THEN
-            IF (lrTargetFlow >= cFlowPctMin) AND (lrTargetFlow <= cFlowPctMax) THEN
-                _nActiveFunc := cFuncWriteFlow;
-                _udiWriteValue := LREAL_TO_UDINT(lrTargetFlow * 10.0); // 百分比放大十倍
-            ELSE
-                bDone := FALSE;
-                uCommErrorID := cErrInvalidFlowParam;
+IF _bWriteSent OR (_wWriteAddress <> 0) THEN
+    IF Tc2_System.TestAndSet(stComm.bLock) THEN
+        // 停止或超时只撤回未受理的请求，已受理的写入由 Com 收尾。
+        IF _bWriteSent THEN
+            IF stComm.SetStart THEN
+                IF _bCancelWrite OR _tonSetStart.Q THEN
+                    stComm.SetStart := FALSE;
+                    _bWriteSent := FALSE;
+                    IF NOT _bCancelWrite THEN
+                        uCommErrorID := cErrSetStartTimeout;
+                    END_IF;
+                END_IF;
+            ELSIF NOT stComm.Busy THEN
+                _bWriteSent := FALSE;
+                IF (_wWriteAddress = 0) AND (uCommErrorID = 0) THEN
+                    bDone := stComm.Done AND NOT stComm.Error;
+                    IF NOT bDone THEN
+                        uCommErrorID := stComm.ErrorID;
+                        IF uCommErrorID = 0 THEN
+                            uCommErrorID := cErrWriteFailed;
+                        END_IF;
+                    END_IF;
+                END_IF;
             END_IF;
+            _bCancelWrite := FALSE;
         END_IF;
-    END_IF;
 
-    IF _nActiveFunc <> cFuncNone THEN
-        _bWaitPublish := TRUE;
-        _tActiveTimeout := tSetStartTimeout;
-        _tonSetStart(IN := FALSE, PT := _tActiveTimeout);
-        bDone := FALSE;
-        uCommErrorID := 0;
+        // 仅在交接时检查物理串口，上一笔收尾当扫即可提交新给定。
+        IF (_wWriteAddress <> 0) AND NOT stComm.SetStart AND NOT stComm.Busy THEN
+            stComm.byFunctionCode := 16;
+            stComm.wAddress := _wWriteAddress;
+            stComm.wQuantity := 2;
+            stComm.aWriteData[0] := DWORD_TO_WORD(SHR(UDINT_TO_DWORD(_udiWriteValue), 16));
+            stComm.aWriteData[1] := UDINT_TO_WORD(_udiWriteValue);
+            stComm.SetStart := TRUE;
+            _bWriteSent := TRUE;
+            _wWriteAddress := 0;
+        END_IF;
+        stComm.bLock := FALSE;
     END_IF;
 END_IF;
-]]></ST>
-      </Implementation>
-    </Action>
-    <Action Name="ACT_PublishOutputs" Id="{7158d26a-e890-4d87-aa25-5aad94624150}">
-      <Implementation>
-        <ST><![CDATA[bBusy := (_nActiveFunc <> cFuncNone);
+
+// =========================================================================
+// 三、输出区：发布硬线复位输出、忙闲状态与故障汇总
+// =========================================================================
+bResetOut := _bResetPulseActive;
+bBusy := _bWriteSent OR (_wWriteAddress <> 0);
 bSetStartTimeout := (uCommErrorID = cErrSetStartTimeout);
 bError := _bHardFault OR (uCommErrorID <> 0);
 IF _bHardFault THEN
@@ -245,29 +179,6 @@ ELSE
     uErrorID := uCommErrorID;
 END_IF;
 ]]></ST>
-      </Implementation>
-    </Action>
-    <Action Name="ACT_SetCommData" Id="{f70e4714-dad4-4a8a-ab7f-9e089f7f57a6}">
-      <Implementation>
-        <ST><![CDATA[// 示例设备三个功能均占两个寄存器，高字在前。寄存器地址为脱敏占位值，实机按点表配置。
-stComm.wQuantity := 2;
-CASE _nActiveFunc OF
-    cFuncWriteSpeed:
-        stComm.byFunctionCode := 16;
-        stComm.wAddress := cRegSetSpeed;
-
-    cFuncWriteFlow:
-        stComm.byFunctionCode := 16;
-        stComm.wAddress := cRegSetFlow;
-
-    cFuncReadSpeed:
-        stComm.byFunctionCode := 4;
-        stComm.wAddress := cRegReadSpeed;
-END_CASE;
-stComm.aWriteData[0] := DWORD_TO_WORD(SHR(UDINT_TO_DWORD(_udiWriteValue), 16));
-stComm.aWriteData[1] := UDINT_TO_WORD(_udiWriteValue);
-]]></ST>
-      </Implementation>
-    </Action>
+    </Implementation>
   </POU>
 </TcPlcObject>

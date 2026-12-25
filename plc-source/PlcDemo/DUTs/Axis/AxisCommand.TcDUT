@@ -1,9 +1,9 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.16">
-  <DUT Name="AxisCommand" Id="{6e5386b5-5d5a-4bee-9efc-2dd0d3532b1e}">
+  <DUT Name="AxisCommand" Id="{1455a17e-ca64-5193-be18-ca2a2b470059}">
     <Declaration><![CDATA[TYPE AxisCommand :
 STRUCT
-    // ---------- 轴操作命令（上位机与跨任务共用的一次性请求，消费后自动复位） ----------
+    // ---------- 轴操作命令（跨任务执行区的一次性请求，消费后自动复位） ----------
     bEnable        : BOOL; // 轴使能请求
     bDisable       : BOOL; // 轴去使能请求（最高优先级）
     bReset         : BOOL; // 轴故障复位请求
@@ -13,7 +13,6 @@ STRUCT
     bMoveAbsolute  : BOOL; // 轴绝对定位请求
     bMoveRelative  : BOOL; // 轴相对定位请求
     bMoveModulo    : BOOL; // 轴模数定位请求（单圈 0~360° 定位）
-    bMoveVelocity  : BOOL; // 轴速度运行请求（速度正负号决定运行方向，支持连续平滑变速）
     bHalt          : BOOL; // 轴暂停减速请求（支持打断定位与速度运行）
     bStop          : BOOL; // 轴停止请求（次高优先级）
 
@@ -23,10 +22,16 @@ STRUCT
     lrModuloPosition : LREAL;      // 模数定位目标位置（如 0.0 ~ 360.0 °）
     nModuloDirection : INT := 1;   // 模数定位方向（0/1:正向 2:最短路径 3:反向 4:当前方向）
     lrSetPosition    : LREAL;      // NC 软件坐标设定目标值
-    lrVelocity     : LREAL; // 运动速度（速度模式下支持负值反转）
+    lrVelocity     : LREAL; // 绝对、相对和模数定位速度
     lrAcceleration : LREAL; // 加速度（0 沿用 NC 默认动态参数）
     lrDeceleration : LREAL; // 减速度（0 沿用 NC 默认动态参数）
     lrJerk         : LREAL; // 加加速度（0 沿用 NC 默认动态参数）
+
+    // ---------- 双实例连续速度 ----------
+    lrVelocity1    : LREAL; // 速度实例 1 的有符号速度（轴单位/s），由触发沿锁存
+    lrVelocity2    : LREAL; // 速度实例 2 的有符号速度（轴单位/s），由触发沿锁存
+    bMoveVelocity1 : BOOL;  // 指定实例 1 的一次性速度请求，可接管实例 2
+    bMoveVelocity2 : BOOL;  // 指定实例 2 的一次性速度请求，可接管实例 1
 END_STRUCT
 END_TYPE
 ]]></Declaration>

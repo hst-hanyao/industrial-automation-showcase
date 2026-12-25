@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_AxisPosition" Id="{5ed6eddc-987f-5fc6-9ee3-cb90a2218beb}">
+    <Declaration><![CDATA[TYPE Chamber_AxisPosition :
+STRUCT
+    // 升降轴
+    bLiftAtOrigin        : BOOL; // 升降轴已停稳在原位位置
+    bLiftAtClean         : BOOL; // 升降轴已停稳在清洗位置
+    bLiftAtPlate         : BOOL; // 升降轴已停稳在电镀位置
+    bLiftAtReclaim       : BOOL; // 升降轴已停稳在回收位置
+    bLiftAtACE           : BOOL; // 升降轴已停稳在ACE 工位位置
+    bLiftAtCCR           : BOOL; // 升降轴已停稳在CCR 工位位置
+    bLiftAtCCRC          : BOOL; // 升降轴已停稳在CCRC 工位位置
+    bLiftAtCCRD          : BOOL; // 升降轴已停稳在CCRD 工位位置
+    bLiftAtCOR           : BOOL; // 升降轴已停稳在COR 工位位置
+    bLiftAtCSR           : BOOL; // 升降轴已停稳在CSR 工位位置
+    bLiftAtEntry         : BOOL; // 升降轴已停稳在入液位置
+    bLiftAtLoad          : BOOL; // 升降轴已停稳在装卸片位置
+    bLiftAtMaint         : BOOL; // 升降轴已停稳在维护位置
+    bLiftAtPrePlate      : BOOL; // 升降轴已停稳在预镀位置
+    // 倾斜轴
+    bTiltAtTarget        : BOOL; // 倾斜轴已停稳在目标位置
+    bTiltAtOrigin        : BOOL; // 倾斜轴已停稳在原位位置
+    // 旋转轴
+    bSpinAtLoad          : BOOL; // 旋转轴已停稳在装卸片位置
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

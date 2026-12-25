@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <DUT Name="ManualAxisCommand" Id="{2c29411e-69c9-5b52-95b4-8e126e0aadb7}">
+    <Declaration><![CDATA[TYPE ManualAxisCommand :
+STRUCT
+    // ---------- 轴操作命令（手动命令区的一次性请求，消费后自动复位） ----------
+    bEnable        : BOOL; // 轴使能请求
+    bDisable       : BOOL; // 轴去使能请求（最高优先级）
+    bReset         : BOOL; // 轴故障复位请求
+    bHome          : BOOL; // 伺服把当前位置设置零点请求
+
+    bMoveRelative  : BOOL; // 轴相对定位请求
+    bStop          : BOOL; // 轴停止请求（次高优先级）
+
+    // ---------- 轴运动参数（统一采用 LREAL 与 TwinCAT NC 保持一致） ----------
+    lrRelaPosition : LREAL; // 本次相对位移，旋转轴支持负数和多圈
+    lrVelocity     : LREAL; // 本次直接定位速度（预设按钮另取已保存的手动速度）
+    lrAcceleration : LREAL; // 加速度（0 沿用 NC 默认动态参数）
+    lrDeceleration : LREAL; // 减速度（0 沿用 NC 默认动态参数）
+    lrJerk         : LREAL; // 加加速度（0 沿用 NC 默认动态参数）
+
+    // ---------- 手动连续速度（仅实例 1） ----------
+    lrVelocity1    : LREAL; // 本次匀速运行的有符号速度（轴单位/s）
+    bMoveVelocity1 : BOOL;  // 手动匀速启动（Spin 的 Speed Mode），仅用实例 1
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

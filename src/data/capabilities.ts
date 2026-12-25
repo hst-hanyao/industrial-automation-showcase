@@ -109,8 +109,8 @@ export const capabilities: readonly Capability[] = [
     tags: ['TwinCAT', 'IEC 61131-3', 'PackML', 'FB_Chamber', 'ADS 状态包'],
     primaryDocument: {
       title: 'PLC 程序框架',
-      lead: '以脱敏示例工程（PlcDemo）为例，查看命令接收、ABCD 四层报警、手动转发、逐动作互锁、Auto 示例、状态发布、整机 0..16 IO 映射、Control 层四类设备功能块与 61 个 ST 源码文件。',
-      proofLine: '命令/报警/手动/互锁/Auto/状态发布/IO映射 + Control 层四类功能块 + PackML + 61 个 ST 源码',
+      lead: '从 CH1 的一次手动定位出发，沿着逻辑、运动和通信三项任务追踪命令、参数、报警、配方与反馈。',
+      proofLine: '三任务调用图 · 腔室模式与配方握手 · TwinCAT 脱敏源码',
     },
     sections: [
       {

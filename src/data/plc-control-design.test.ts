@@ -10,36 +10,40 @@ import {
   loadPlcSourceFile,
   plcSourceManifest,
 } from './plc-source-loader'
+import architecture from '../plc/architecture-data.json'
 import nodesA from '../plc/architecture-nodes-a.json'
 import nodesB from '../plc/architecture-nodes-b.json'
 
 describe('PLC Control-layer design & source manifest', () => {
-  it('covers all four Control-layer equipment families, valve blocks, and four module layers', () => {
-    expect(plcControlDevices.map((item) => item.id)).toEqual([
-      'panasonic',
-      'yaskawa',
-      'mag-pump',
-      'dosing-pump',
-      'valves',
+  it('covers the task configuration, four devices and chamber interfaces', () => {
+    expect(plcControlDevices.map(item => item.id)).toEqual(['panasonic', 'yaskawa', 'mag-pump', 'dosing-pump'])
+    expect(plcModuleLayers.map(item => item.id)).toEqual([
+      'command', 'parameters', 'alarm', 'interlock', 'manual', 'auto', 'state-publish', 'io-mapping',
     ])
-    expect(plcModuleLayers.map((item) => item.id)).toEqual([
-      'command',
-      'alarm',
-      'manual',
-      'interlock',
-      'auto',
-      'state-publish',
-      'io-mapping',
-    ])
-    expect(plcChamberModes).toHaveLength(4)
-    expect(plcSourceManifest.snapshot.fileCount).toBe(61)
-    expect(plcSourceManifest.files).toHaveLength(61)
-    expect(getPlcSourceFileMeta('FB_Chamber_StatePublish')).toBeDefined()
-    expect(getPlcSourceFileMeta('Chamber_PermitState')).toBeDefined()
-    expect(getPlcSourceFileMeta('Chamber_PermitLostState')).toBeDefined()
-    expect(getPlcSourceFileMeta('Chamber_AlarmState')).toBeDefined()
-    expect(getPlcSourceFileMeta('Chamber_Input')).toBeDefined()
-    expect(getPlcSourceFileMeta('Chamber_Output')).toBeDefined()
+    expect(plcChamberModes.map(item => item.mode)).toEqual(['Unknown', 'Manual', 'SemiAuto', 'Online'])
+    expect(plcSourceManifest.snapshot.fileCount).toBe(plcSourceManifest.files.length)
+    expect(plcSourceManifest.files.filter(file => file.ext === '.TcTTO')).toHaveLength(3)
+    for (const id of ['Chamber_Recipe', 'Chamber_SchedulerInput', 'Chamber_SchedulerOutput',
+      'Chamber_AxisSetting', 'Chamber_AlarmSetting', 'FB_AuxStation', 'StatePublish']) {
+      expect(getPlcSourceFileMeta(id), id).toBeDefined()
+    }
+  })
+
+  it('keeps all diagram targets and source actions reachable', () => {
+    const nodes = [...nodesA, ...nodesB]
+    const ids = new Set(nodes.map(node => node.id))
+    expect(ids.size).toBe(nodes.length)
+    for (const node of nodes) {
+      const [file, action] = node.source.split('.')
+      const meta = getPlcSourceFileMeta(file!)
+      expect(meta, node.id).toBeDefined()
+      if (action) expect(meta?.sections.map(section => section.label)).toContain(action)
+    }
+    for (const edge of architecture.edges) {
+      expect(ids.has(edge.from) && ids.has(edge.to)).toBe(true)
+    }
+    const steps = [...architecture.walkthrough, ...architecture.operationFlows.flatMap(flow => [...flow.normal, ...flow.alarm])]
+    for (const step of steps) expect(ids.has(step.node), step.title).toBe(true)
   })
 
   it('resolves every referenced fileId and sectionId from the manifest', async () => {
@@ -48,13 +52,13 @@ describe('PLC Control-layer design & source manifest', () => {
         ...device.sourceLinks,
         ...device.callChain
           .filter((step): step is typeof step & { fileId: string } => Boolean(step.fileId))
-          .map((step) => ({ fileId: step.fileId, sectionId: undefined })),
+          .map((step) => ({ fileId: step.fileId, sectionId: step.sectionId })),
       ]),
       ...plcModuleLayers.flatMap((mod) => [
         ...mod.sourceLinks,
         ...mod.callChain
           .filter((step): step is typeof step & { fileId: string } => Boolean(step.fileId))
-          .map((step) => ({ fileId: step.fileId, sectionId: undefined })),
+          .map((step) => ({ fileId: step.fileId, sectionId: step.sectionId })),
       ]),
     ]
 
@@ -71,7 +75,7 @@ describe('PLC Control-layer design & source manifest', () => {
     expect(panasonic?.allSection.lines.length).toBeGreaterThan(500)
   })
 
-  it('loads all 58 extracted PLC source files across the four shards with non-empty lines', async () => {
+  it('loads every extracted PLC source file across the four shards with non-empty lines', async () => {
     for (const meta of plcSourceManifest.files) {
       const loaded = await loadPlcSourceFile(meta.id)
       expect(loaded, meta.id).toBeDefined()
@@ -82,13 +86,17 @@ describe('PLC Control-layer design & source manifest', () => {
     }
   })
 
-  it('loads the current Logic wiring, alarm order and positioning example', async () => {
+  it('follows the single chamber scan and the two recipe sources', async () => {
     const source = async (id: string) => (await loadPlcSourceFile(id))?.allSection.lines.join('\n')
-    expect(await source('POU2ms_Logic')).toMatch(/InputMapping\(\);[\s\S]*stInput\s*:= GVL_IO.stCH1Input[\s\S]*stOutput\s*=> GVL_IO.stCH1Output[\s\S]*OutputMapping\(/)
-    expect(await source('FB_Chamber')).toMatch(/fbError\.ACT_CheckPermitLost\(\);[\s\S]*ACT_ManageMode\(\);[\s\S]*fbAuto.bStartAccepted THEN\s+stState.bHomeConfirmed := FALSE/)
-    expect(await source('FB_Chamber_HostCommand')).not.toMatch(/IF stPlcCommand\.bAutoStart THEN\s+bHomeConfirmed := FALSE/)
-    expect(await source('FB_Chamber_Auto')).toMatch(/20:[\s\S]*stLiftAxisState\.bBusy THEN\s+nStep := 25;[\s\S]*25:[\s\S]*NOT stLiftAxisState\.bBusy THEN\s+IF stLiftAxisState\.bDone/)
-    expect(await source('OutputMapping')).toContain('_bDoChannelConflict := TRUE;')
+    expect(await source('POU2ms_Logic')).toMatch(/InputMapping\(\);.*bCH1AxisStateLock.*bCH1PumpStateLock.*fbCH1\(.*OutputMapping\(\);.*StatePublish\(/s)
+    expect(await source('FB_Chamber')).toMatch(/ACT_HostCommand\(\);.*ACT_AxisPosition\(\);.*fbError\(.*ACT_ManageMode\(\);.*fbManual\(.*fbAuto\(.*ACT_PublishScheduler\(\);.*ACT_PublishHMI\(\);/s)
+    expect(await source('FB_Chamber_Auto')).toMatch(/nStep = 0.*SemiAuto:.*stActiveRecipe := stHostRecipe.*Online:.*bNewRecipe AND NOT bRecipeAccepted.*stActiveRecipe := stSchedulerIn.stRecipe.*bRecipeAccepted := TRUE/s)
+    expect(await source('StatePublish')).toMatch(/\.udiSequenceBegin := _udiSeq;.*\.CH1_State\s*:= stCH1State;.*\.udiSequenceEnd\s*:= _udiSeq;/s)
+    expect(await source('OutputMapping')).not.toContain('GVL_HMI.State')
+    expect(await source('GVL_HMI')).not.toContain('aDosingPumpCommand')
+    for (const id of ['FB_Chamber_Interlock', 'FB_Chamber_HostCommand', 'FB_Chamber_StatePublish']) {
+      expect(getPlcSourceFileMeta(id)).toBeUndefined()
+    }
   })
 
   it('contains no stale variable names or outdated alarm FB names in the PLC architecture diagram', () => {

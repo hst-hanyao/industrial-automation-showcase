@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_TiltParam" Id="{16775c82-0a7b-56fe-9d50-db53a5f5d562}">
+    <Declaration><![CDATA[TYPE Chamber_TiltParam :
+STRUCT
+    lrTargetPosition     : LREAL; // 倾斜轴目标（°）
+    lrOriginPosition     : LREAL; // 倾斜轴原位（°）
+    lrAbsPosition        : LREAL; // 绝对定位输入默认值（°）
+    lrRelaPosition       : LREAL; // 相对定位输入默认值（°，有符号）
+    lrManualSpeed        : LREAL; // 预设定位速度及直接定位速度默认值（°/s）
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

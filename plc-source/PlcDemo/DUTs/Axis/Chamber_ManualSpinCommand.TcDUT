@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="Chamber_ManualSpinCommand" Id="{2cc96e67-3a98-5c98-bdc0-e2f127f552cf}">
+    <Declaration><![CDATA[TYPE Chamber_ManualSpinCommand EXTENDS ManualAxisCommand :
+STRUCT
+    bMoveModulo      : BOOL;  // 单圈绝对定位请求，固定最短路径
+    lrModuloPosition : LREAL; // 本次单圈目标角度（0～360°）
+
+    // 预设位置只接收按钮，位置和速度取本腔室已保存参数
+    bLoadMode        : BOOL; // 前往旋转轴装卸片
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

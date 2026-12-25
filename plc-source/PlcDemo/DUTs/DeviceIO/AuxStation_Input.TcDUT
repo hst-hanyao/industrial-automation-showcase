@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <DUT Name="AuxStation_Input" Id="{4be8cc8c-54bf-59b9-aa59-50b136933858}">
+    <Declaration><![CDATA[TYPE AuxStation_Input :
+STRUCT
+    // 开关量输入
+    DI_Door               : BOOL; // 门状态，FALSE 表示门打开
+    DI_Front_DI_Valve     : BOOL; // 前洗阀本体传感器反馈
+    DI_Back_DI_Valve      : BOOL; // 背洗阀本体传感器反馈
+    DI_ChamberExtend      : BOOL; // 腔盖伸出到位，已关盖
+    DI_ChamberRetract     : BOOL; // 腔盖缩回到位，已开盖
+    DI_FRONT_Nozzle_Open  : BOOL; // 伸出阀芯动作反馈，用作喷杆伸出到位条件
+    DI_FRONT_Nozzle_Close : BOOL; // 缩回阀芯动作反馈，用作喷杆缩回到位条件
+
+    // 模拟量输入
+    AI_Wafer_Detect       : REAL; // 晶圆检测值，用于判断有片、无片及翘边
+    AI_ProcessDI          : REAL; // 前洗和背洗共用的纯水总流量
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>
