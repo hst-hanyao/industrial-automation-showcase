@@ -22,8 +22,12 @@ export function AmbientLight() {
       surface.style.left = x + 'px'
       surface.style.top = y + 'px'
       animation = surface.animate(
-        [{ opacity: 0.85 }, { opacity: 0 }],
-        { duration: 360, easing: 'ease-out' },
+        [
+          { scale: '0.08', opacity: 0.85 },
+          { scale: '0.54', opacity: 0.74, offset: 0.5 },
+          { scale: '1', opacity: 0 },
+        ],
+        { duration: 480, easing: 'cubic-bezier(0.25, 0.4, 0.55, 1)' },
       )
     }
     function click(event: MouseEvent) {

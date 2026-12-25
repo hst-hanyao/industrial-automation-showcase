@@ -149,9 +149,16 @@ async function check(page, width) {
     }
     if (name === 'home') {
       await page.locator('.station-strip button').nth(1).click()
-      const ring = await page.locator('.ambient-pulse').boundingBox()
-      assert.equal(ring?.width, 80)
-      assert.equal(ring?.height, 80)
+      const ring = await page.locator('.ambient-pulse').evaluate(element => {
+        const frames = element.getAnimations()[0]?.effect.getKeyframes()
+        return { size: [element.offsetWidth, element.offsetHeight], scales: frames?.map(frame => Number(frame.scale)) }
+      })
+      assert.deepEqual(ring.size, [80, 80])
+      if (ring.scales) {
+        assert.ok(ring.scales[0] < ring.scales[1])
+        assert.ok(ring.scales[1] < ring.scales[2])
+        assert.equal(ring.scales.at(-1), 1)
+      }
       assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--sky-turn')), '')
       const trace = page.locator('.trace')
       const steps = trace.locator('.trace-steps button')

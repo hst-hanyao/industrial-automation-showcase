@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   getPlcSourceFileMeta,
   loadPlcSourceFile,
   plcSourceManifest,
   type PlcSourceFileContent,
   type PlcSourceGroupId,
+  type PlcSourceSectionContent,
 } from '../../data/plc-source-loader'
 import { SourceCode } from '../SourceCode'
 import '../../styles/hmi-source.css'
@@ -28,9 +29,6 @@ export function PlcSourceBrowser({
     readonly error: string | null
   } | null>(null)
   const [wrap, setWrap] = useState(false)
-  const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'failed'>('idle')
-  const codeScrollRef = useRef<HTMLDivElement>(null)
-  const copyTimerRef = useRef<number | undefined>(undefined)
   const searchId = useId()
   const pickerId = useId()
 
@@ -72,55 +70,17 @@ export function PlcSourceBrowser({
     }
   }, [selectedMeta?.id])
 
-  useEffect(() => () => window.clearTimeout(copyTimerRef.current), [])
-
   const isCurrentLoaded = loadState !== null && loadState.fileId === selectedMeta?.id
   const loading = Boolean(selectedMeta?.id) && !isCurrentLoaded
   const loadError = isCurrentLoaded ? loadState.error : null
   const activeFile = isCurrentLoaded ? loadState.content : null
 
-  const sections = selectedMeta?.sections ?? []
+  if (!selectedMeta) return <p role="status">暂无 PLC 源码</p>
+  const sections = selectedMeta.sections
   const declaration = sections.find(section => section.id === 'declaration')
   const programs = sections.filter(section => section.id !== 'declaration')
-  const selected = sections.find(section => section.id === selectedSectionId) ?? declaration
-  const programSelected = selected?.id !== 'declaration'
-  const activeSection = activeFile?.sections.find(section => section.id === selected?.id)
-
-  function selectSection(sectionId: string) {
-    setCopyStatus('idle')
-    if (selectedMeta) onSelectFile(selectedMeta.id, sectionId)
-  }
-
-  useEffect(() => {
-    codeScrollRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-  }, [activeFile?.meta.id, activeSection?.id])
-
-  const handleCopy = async () => {
-    if (!activeSection) return
-    window.clearTimeout(copyTimerRef.current)
-    setCopyStatus('copying')
-    try {
-      await navigator.clipboard.writeText(activeSection.lines.join('\n'))
-      setCopyStatus('copied')
-    } catch {
-      setCopyStatus('failed')
-    }
-    copyTimerRef.current = window.setTimeout(() => setCopyStatus('idle'), 3500)
-  }
-
-  const handleDownload = () => {
-    if (!activeFile || !activeSection) return
-    const suffix = activeSection.id.replace(/[^a-z0-9_-]/gi, '')
-    const blob = new Blob([activeSection.lines.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = activeFile.meta.id + '-' + suffix + '.st'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
-  }
+  const program = programs.find(part => part.id === selectedSectionId) ?? programs[0]
+  const panelProps = { fileId: selectedMeta.id, wrap, loading, loadError }
 
   const handleGroupChange = (nextGroup: 'all' | PlcSourceGroupId) => {
     setGroupFilter(nextGroup)
@@ -233,101 +193,206 @@ export function PlcSourceBrowser({
         <div className="plc-code-pane">
           <header className="plc-code-pane__head">
             <div>
-              <strong translate="no">{selectedMeta?.name ?? '未选择文件'}</strong>
-              <span>{plcSourceManifest.groups.find(group => group.id === selectedMeta?.group)?.label}</span>
+              <strong translate="no">{selectedMeta.name}</strong>
+              <span>{plcSourceManifest.groups.find(group => group.id === selectedMeta.group)?.label}</span>
             </div>
-            <div className="plc-code-pane__actions">
-              <button
-                type="button"
-                className="hmi-reader-button"
-                onClick={() => { void handleCopy() }}
-                disabled={!activeSection || copyStatus === 'copying'}
-              >
-                复制代码
-              </button>
-              <button
-                type="button"
-                className="hmi-reader-button"
-                aria-pressed={wrap}
-                onClick={() => setWrap((prev) => !prev)}
-              >
-                自动换行 {wrap ? '开' : '关'}
-              </button>
-              <button
-                type="button"
-                className="hmi-reader-button"
-                onClick={handleDownload}
-                disabled={!activeSection}
-              >
-                下载 .st
-              </button>
-            </div>
+            <button
+              type="button"
+              className="hmi-reader-button"
+              aria-pressed={wrap}
+              onClick={() => setWrap(prev => !prev)}
+            >
+              自动换行 {wrap ? '开' : '关'}
+            </button>
           </header>
 
-          {selectedMeta?.summary ? (
+          {selectedMeta.summary ? (
             <p className="plc-code-pane__summary">{selectedMeta.summary}</p>
           ) : null}
 
-          <div className="plc-section-tabs" role="group" aria-label="源码区域">
-            {declaration && (
-              <button type="button" aria-pressed={!programSelected} onClick={() => selectSection(declaration.id)}>
-                声明区
-              </button>
+          <SourceSplit
+            declaration={declaration && (
+              <SourcePanel
+                key={selectedMeta.id}
+                {...panelProps}
+                label="声明区"
+                activeSection={activeFile?.sections.find(part => part.id === declaration.id)}
+              />
             )}
-            {programs.length > 0 && (
-              <button type="button" aria-pressed={programSelected} onClick={() => selectSection('implementation')}>
-                程序区
-              </button>
-            )}
-            {programSelected && programs.length > 1 && (
-              <select
-                aria-label="程序段"
-                value={selected?.id}
-                onChange={event => selectSection(event.currentTarget.value)}
+            program={program && (
+              <SourcePanel
+                key={selectedMeta.id + '/' + program.id}
+                {...panelProps}
+                label="程序区"
+                activeSection={activeFile?.sections.find(part => part.id === program.id)}
               >
-                {programs.map(part => (
-                  <option key={part.id} value={part.id}>
-                    {part.id === 'implementation' ? '主程序' : part.label}
-                  </option>
-                ))}
-              </select>
+                {programs.length > 1 && (
+                  <select
+                    aria-label="程序段"
+                    value={program.id}
+                    onChange={event => onSelectFile(selectedMeta.id, event.currentTarget.value)}
+                  >
+                    {programs.map(part => (
+                      <option key={part.id} value={part.id}>
+                        {part.id === 'implementation' ? '主程序' : part.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </SourcePanel>
             )}
-          </div>
-
-          {copyStatus !== 'idle' ? (
-            <p className="plc-code-pane__feedback" role="status" aria-live="polite">
-              {copyStatus === 'copied'
-                ? '已复制当前段落的示例代码'
-                : copyStatus === 'failed'
-                  ? '复制失败，请手动选中或点击下载'
-                  : '正在复制…'}
-            </p>
-          ) : null}
-
-          <div
-            ref={codeScrollRef}
-            className="plc-code-pane__scroll"
-            tabIndex={0}
-            role="region"
-            aria-label={`${selectedMeta?.name ?? 'PLC'} 源码，可滚动查看`}
-          >
-            {loading && !activeSection ? (
-              <p className="plc-code-pane__status" role="status">正在加载源码分片…</p>
-            ) : loadError ? (
-              <p className="plc-code-pane__status is-error" role="alert">{loadError}</p>
-            ) : activeSection ? (
-              <SourceCode snippet={activeSection} wrap={wrap} />
-            ) : (
-              <p className="plc-code-pane__status" role="status">准备加载 {selectedMeta?.name ?? '源码'}…</p>
-            )}
-          </div>
+          />
 
           <footer className="plc-code-pane__foot">
             <span>脱敏后的 TwinCAT 3 示例源码保存在仓库 <code>plc-source/PlcDemo/</code></span>
-            <span>{activeSection ? `${activeSection.lines.length} 行` : `${selectedMeta?.lineCount ?? 0} 行`}</span>
+            <span>共 {selectedMeta.lineCount} 行</span>
           </footer>
         </div>
       </div>
     </div>
+  )
+}
+
+const defaultSplit = 40
+const minSplit = 25
+const maxSplit = 75
+
+function SourceSplit({ declaration, program }: { declaration: ReactNode, program: ReactNode }) {
+  const [split, setSplit] = useState(defaultSplit)
+  const drag = useRef<{ y: number, start: number, height: number } | null>(null)
+  const declarationId = useId()
+  const resize = (value: number) => setSplit(Math.max(minSplit, Math.min(maxSplit, value)))
+
+  return (
+    <div
+      className="plc-editor"
+      style={{ gridTemplateRows: program ? split + 'fr auto ' + (100 - split) + 'fr' : '1fr' }}
+    >
+      <div id={declarationId} className="plc-editor__panel">{declaration}</div>
+      {program && (
+        <>
+          <div
+            className="plc-editor__splitter"
+            role="separator"
+            tabIndex={0}
+            aria-label="调整声明区高度"
+            aria-controls={declarationId}
+            aria-orientation="horizontal"
+            aria-valuemin={minSplit}
+            aria-valuemax={maxSplit}
+            aria-valuenow={Math.round(split)}
+            aria-valuetext={Math.round(split) + '%'}
+            title="上下拖动调整高度，双击恢复默认比例"
+            onPointerDown={event => {
+              const bar = event.currentTarget
+              if (event.button !== 0 || !event.isPrimary || !bar.parentElement) return
+              bar.setPointerCapture(event.pointerId)
+              drag.current = { y: event.clientY, start: split, height: bar.parentElement.clientHeight - bar.offsetHeight }
+            }}
+            onPointerMove={event => {
+              if (!drag.current || !event.currentTarget.hasPointerCapture(event.pointerId)) return
+              const { y, start, height } = drag.current
+              resize(start + (event.clientY - y) * 100 / height)
+            }}
+            onLostPointerCapture={() => { drag.current = null }}
+            onDoubleClick={() => setSplit(defaultSplit)}
+            onKeyDown={event => {
+              switch (event.key) {
+                case 'ArrowUp': resize(split - 5); break
+                case 'ArrowDown': resize(split + 5); break
+                case 'Home': resize(minSplit); break
+                case 'End': resize(maxSplit); break
+                default: return
+              }
+              event.preventDefault()
+            }}
+          />
+          <div className="plc-editor__panel">{program}</div>
+        </>
+      )}
+    </div>
+  )
+}
+
+interface SourcePanelProps {
+  fileId: string
+  label: string
+  activeSection?: PlcSourceSectionContent
+  wrap: boolean
+  loading: boolean
+  loadError: string | null
+  children?: ReactNode
+}
+
+function SourcePanel({ fileId, label, activeSection, wrap, loading, loadError, children }: SourcePanelProps) {
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'failed'>('idle')
+  const copyTimerRef = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(copyTimerRef.current), [])
+
+  const handleCopy = async () => {
+    if (!activeSection) return
+    window.clearTimeout(copyTimerRef.current)
+    setCopyStatus('copying')
+    try {
+      await navigator.clipboard.writeText(activeSection.lines.join('\n'))
+      setCopyStatus('copied')
+    } catch {
+      setCopyStatus('failed')
+    }
+    copyTimerRef.current = window.setTimeout(() => setCopyStatus('idle'), 3500)
+  }
+
+  const handleDownload = () => {
+    if (!activeSection) return
+    const suffix = activeSection.id.replace(/[^a-z0-9_-]/gi, '')
+    const blob = new Blob([activeSection.lines.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = fileId + '-' + suffix + '.st'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <>
+      <div className="plc-editor__toolbar">
+        <strong>{label}</strong>
+        {children}
+        <div className="plc-code-pane__actions">
+          <button
+            type="button"
+            className="hmi-reader-button"
+            aria-label={'复制' + label + '代码'}
+            onClick={() => { void handleCopy() }}
+            disabled={!activeSection || copyStatus === 'copying'}
+          >
+            <span role="status">
+              {copyStatus === 'copied' ? '已复制' : copyStatus === 'failed' ? '复制失败' : '复制'}
+            </span>
+          </button>
+          <button
+            type="button"
+            className="hmi-reader-button"
+            aria-label={'下载' + label + ' .st'}
+            onClick={handleDownload}
+            disabled={!activeSection}
+          >
+            下载 .st
+          </button>
+        </div>
+      </div>
+      <div className="plc-code-pane__scroll" tabIndex={0} role="region" aria-label={fileId + ' ' + label}>
+        {loading ? (
+          <p className="plc-code-pane__status" role="status">正在加载源码…</p>
+        ) : loadError ? (
+          <p className="plc-code-pane__status is-error" role="alert">{loadError}</p>
+        ) : activeSection && (
+          <SourceCode snippet={activeSection} wrap={wrap} />
+        )}
+      </div>
+    </>
   )
 }
