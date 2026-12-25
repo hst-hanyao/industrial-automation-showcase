@@ -94,7 +94,7 @@ export const plcControlDevices: readonly PlcControlDeviceDoc[] = [
     instances: 'fbCH1LiftAxis / fbCH1TiltAxis',
     taskCycle: 'MotionTask · 1 ms',
     tagline: '升降和倾斜共用同一套轴控制逻辑',
-    summary: '两根轴各有一个实例。手动预设位从持久参数取值，普通定位由 NC 执行。回参请求进入 ACT_Home，单独处理驱动器模式切换。',
+    summary: '两根轴各有一个实例。手动预设位从已保存的参数取值，普通定位由 NC 执行。回参请求进入 ACT_Home，单独处理驱动器模式切换。',
     protocol: 'EtherCAT · CiA402 / CoE',
     callChain: [
       {
@@ -423,8 +423,8 @@ export const plcControlDevices: readonly PlcControlDeviceDoc[] = [
     ],
     instances: 'aDosingChannel[1..3] / fbDosingPump1…3',
     taskCycle: 'ComTask · 1 ms',
-    tagline: '分清通道受理、报文应答与机械完成',
-    summary: '三路通道各自维护连接和单帧事务。当前 GVL_HMI 没有加液泵手动入口，ComTask 保留底层通信。F_BuildDose 可构造组合指令，当前主循环未调用它。',
+    tagline: '从通道受理到报文应答',
+    summary: 'ComTask 为三台泵分别维护 TCP 连接。每个通道独立接收指令、发送报文并解析应答。F_BuildDose 根据速度和总步数生成吸排组合指令。',
     protocol: 'TCP 透传 · OEM 帧',
     callChain: [
       {
@@ -568,7 +568,7 @@ export const plcModuleLayers: readonly PlcModuleLayerDoc[] = [
   {
     id: 'command',
     order: '01',
-    name: '本扫命令如何交给腔室',
+    name: '腔室如何读取上位机命令',
     shortName: '命令采样',
     fbNames: [
       'FB_Chamber',
@@ -772,7 +772,7 @@ export const plcModuleLayers: readonly PlcModuleLayerDoc[] = [
         step: '01',
         fileId: 'FB_Chamber',
         label: '选择阈值',
-        detail: '默认使用手动阈值，预留自动步 50 至 500 的配方切换。'
+        detail: '读取本扫生效的工艺阈值和固定压力上下限。'
       },
       {
         step: '02',
@@ -824,7 +824,7 @@ export const plcModuleLayers: readonly PlcModuleLayerDoc[] = [
     boundaries: [
       {
         label: '已用点',
-        detail: '当前实现处理 A、B、C、D 四组，未用下标为保留位。'
+        detail: '实时检测覆盖 A00–A03、B00–B01、C00–C04 和 D00–D01。'
       }
     ],
     sourceLinks: [
@@ -919,8 +919,8 @@ export const plcModuleLayers: readonly PlcModuleLayerDoc[] = [
     ],
     boundaries: [
       {
-        label: '调度状态',
-        detail: 'Scheduler 目前为空，Online 分支可从接口和代码阅读。'
+        label: '请求冲突',
+        detail: 'bReqOnline 与 bReqOffline 同时置位时保持原模式，本扫跳过本地模式切换。'
       }
     ],
     sourceLinks: [
@@ -953,7 +953,7 @@ export const plcModuleLayers: readonly PlcModuleLayerDoc[] = [
     ],
     instances: 'fbManual',
     taskCycle: 'LogicTask · 2 ms',
-    tagline: '每台设备按自身条件选取本扫请求',
+    tagline: '三轴与工艺泵分别判断执行条件',
     summary: '只有 Manual 模式会转发请求。轴先判断去使能、停止、复位、使能和回参，随后才检查定位与速度条件。泵独立判断硬线命令和串口给定。',
     scope: '三轴 · 工艺泵',
     callChain: [
@@ -989,7 +989,7 @@ export const plcModuleLayers: readonly PlcModuleLayerDoc[] = [
       },
       {
         title: '泵请求冲突',
-        detail: '停止优先。复位要求运行和复位输出均为假。两个给定同扫到达时选转速。'
+        detail: '停止优先。复位要求运行使能和复位输出均为假。两个给定同扫到达时选转速。'
       }
     ],
     referenceTitle: '关键信号与判断条件',
@@ -1007,13 +1007,13 @@ export const plcModuleLayers: readonly PlcModuleLayerDoc[] = [
       {
         item: 'bStop',
         spec: '泵',
-        behavior: '同一扫描跳过启停以外的给定处理。'
+        behavior: '停止时跳过本扫启动、复位和给定请求。'
       }
     ],
     boundaries: [
       {
         label: '请求生命周期',
-        detail: '没有统一的动作许可表。未通过手动分支的请求不会自动重试。'
+        detail: '本扫拒绝的请求不会排队。条件恢复后需要重新发出请求。'
       }
     ],
     sourceLinks: [
@@ -1050,7 +1050,7 @@ export const plcModuleLayers: readonly PlcModuleLayerDoc[] = [
     instances: 'fbAuto / _stActiveRecipe',
     taskCycle: 'LogicTask · 2 ms',
     tagline: '同一份执行配方，两个互斥来源',
-    summary: '当 nStep 为 0、自动空闲且没有 C/D 级报警时，根据 eMode 选择配方来源。当前 Chamber_Recipe 只包含 stProcessAlarm。',
+    summary: '当 nStep 为 0、自动空闲且无 C、D 级锁存报警时，根据 eMode 选择配方来源。Chamber_Recipe 通过 stProcessAlarm 传递工艺报警阈值。',
     scope: '第 0 步 · 配方接收',
     callChain: [
       {
@@ -1088,23 +1088,23 @@ export const plcModuleLayers: readonly PlcModuleLayerDoc[] = [
       {
         item: 'nStep = 0',
         spec: '接收入口',
-        behavior: '当前实现到此为止。'
+        behavior: '自动空闲且无 C、D 级锁存报警时，按模式检查接收条件。'
       },
       {
         item: 'bRecipeAccepted',
         spec: '在线回执',
-        behavior: '表示已锁存配方，工艺完成另有字段。'
+        behavior: '复制在线配方后置位，撤销请求或退出 Online 时复位。'
       },
       {
-        item: '50…500',
-        spec: '阈值选择',
-        behavior: '顶层预留的工艺窗口，当前 Auto 没有推进到这些步骤。'
+        item: 'stActiveRecipe',
+        spec: '执行配方',
+        behavior: '保存本次接收的工艺报警阈值。'
       }
     ],
     boundaries: [
       {
-        label: '实现范围',
-        detail: '尚无后续加工、自动停止与恢复步骤，也没有机器人交接执行逻辑。'
+        label: '重复请求',
+        detail: '在线请求保持期间，修改输入配方不会覆盖已确认的内容。'
       }
     ],
     sourceLinks: [
@@ -1299,7 +1299,7 @@ export const plcModuleLayers: readonly PlcModuleLayerDoc[] = [
     boundaries: [
       {
         label: '配置限制',
-        detail: '通道 0 表示停用。程序直接索引通道表，未实现越界检查或重复分配检测。'
+        detail: '通道 0 表示停用。启用的通道号应在 1 至 16 之间，两路输出应分配到不同通道。'
       }
     ],
     sourceLinks: [
@@ -1330,12 +1330,3 @@ export const plcModuleLayers: readonly PlcModuleLayerDoc[] = [
     ]
   }
 ]
-
-export const plcVerificationSummary = {
-  baseline: 'TwinCAT 3 · PlcDemo',
-  highlights: [
-    '脱敏源码保留配置中的三项周期任务。CH1 已接入逻辑任务，辅助工位仅有调用骨架。',
-    '自动程序实现配方接收。整机调度、进出片握手执行与后续工艺步骤仍待实现。',
-    '本页按静态源码解释调用关系。设备地址已替换，未验证现场 I/O、运动、通信或安全功能。',
-  ],
-}

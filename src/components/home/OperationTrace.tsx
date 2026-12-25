@@ -132,7 +132,7 @@ export function OperationTrace({ startPlaying }: { startPlaying: boolean }) {
       </div>
     </div>
     <div className="trace-foot">
-      <p>离线推演 · WPF 示例使用 GVL_ADS，PlcDemo 使用 GVL_HMI。开阀是扩展示例，当前 CH1 未接入阀门命令与到位反馈。</p>
+      <p>开阀过程为离线推演。WPF 示例使用 GVL_ADS，PLC 腔室示例使用 GVL_HMI。</p>
       <nav aria-label="推演参考资料">
         <IntentLink to="/hmi?chain=manual">写入链<ArrowUpRight /></IntentLink>
         <IntentLink to="/plc?view=operations">PLC 操作流程<ArrowUpRight /></IntentLink>

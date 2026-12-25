@@ -148,10 +148,11 @@ async function check(page, width) {
       assert.equal(await page.locator('.electrical-trace__nodes [data-highlight=true]').count(), 2)
     }
     if (name === 'home') {
-      const readHue = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--sky-turn'))
-      const initialHue = await readHue()
       await page.locator('.station-strip button').nth(1).click()
-      assert.notEqual(await readHue(), initialHue)
+      const ring = await page.locator('.ambient-pulse').boundingBox()
+      assert.equal(ring?.width, 80)
+      assert.equal(ring?.height, 80)
+      assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--sky-turn')), '')
       const trace = page.locator('.trace')
       const steps = trace.locator('.trace-steps button')
       const states = () => trace.locator('.trace-signals strong').allTextContents()

@@ -3,7 +3,7 @@
     "project": "TwinCAT 3 PLC Architecture Demo / PlcDemo",
     "revision": "sanitized-demo",
     "capturedAt": "2026-12-25",
-    "fileCount": 67
+    "fileCount": 54
   },
   "groups": [
     {
@@ -19,12 +19,6 @@
       "description": "工艺泵、Modbus 网关、定量加液泵与 TCP 透传"
     },
     {
-      "id": "equipment-aux",
-      "label": "辅助工位",
-      "shortLabel": "辅助工位",
-      "description": "预留模块与内部调用，尚未接入 LogicTask"
-    },
-    {
       "id": "equipment-chamber",
       "label": "工艺腔室模块",
       "shortLabel": "工艺腔室",
@@ -34,7 +28,7 @@
       "id": "tasks-unit",
       "label": "任务与 Unit 层",
       "shortLabel": "任务/Unit",
-      "description": "1 ms / 2 ms 周期任务、任务配置与状态映射"
+      "description": "周期程序、输入输出映射和状态发布"
     },
     {
       "id": "duts-gvls",
@@ -57,12 +51,12 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 213
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 529
         },
         {
@@ -85,12 +79,12 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 167
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 467
         }
       ]
@@ -108,12 +102,12 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 106
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 212
         },
         {
@@ -136,12 +130,12 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 13
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 27
         }
       ]
@@ -159,12 +153,12 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 18
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 38
         }
       ]
@@ -182,12 +176,12 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 78
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 50
         },
         {
@@ -215,12 +209,12 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 58
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 117
         }
       ]
@@ -238,12 +232,12 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 55
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 66
         },
         {
@@ -271,12 +265,12 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 17
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 8
         }
       ]
@@ -294,12 +288,12 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 111
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 75
         },
         {
@@ -311,98 +305,6 @@
           "id": "action-act_statemachine",
           "label": "ACT_StateMachine",
           "lineCount": 227
-        }
-      ]
-    },
-    {
-      "id": "FB_AuxStation",
-      "name": "FB_AuxStation",
-      "path": "POUs/Equipment/AuxStation/FB_AuxStation.TcPOU",
-      "ext": ".TcPOU",
-      "language": "st",
-      "group": "equipment-aux",
-      "shard": "system",
-      "summary": "辅助工位调用骨架，尚未进入主循环",
-      "lineCount": 26,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "声明区 (VAR)",
-          "lineCount": 15
-        },
-        {
-          "id": "implementation",
-          "label": "主程序 (ST)",
-          "lineCount": 11
-        }
-      ]
-    },
-    {
-      "id": "FB_AuxStation_Alarm",
-      "name": "FB_AuxStation_Alarm",
-      "path": "POUs/Equipment/AuxStation/Internal/FB_AuxStation_Alarm.TcPOU",
-      "ext": ".TcPOU",
-      "language": "st",
-      "group": "equipment-aux",
-      "shard": "system",
-      "summary": "辅助工位报警接口预留",
-      "lineCount": 5,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "声明区 (VAR)",
-          "lineCount": 4
-        },
-        {
-          "id": "implementation",
-          "label": "主程序 (ST)",
-          "lineCount": 1
-        }
-      ]
-    },
-    {
-      "id": "FB_AuxStation_Auto",
-      "name": "FB_AuxStation_Auto",
-      "path": "POUs/Equipment/AuxStation/Internal/FB_AuxStation_Auto.TcPOU",
-      "ext": ".TcPOU",
-      "language": "st",
-      "group": "equipment-aux",
-      "shard": "system",
-      "summary": "辅助工位自动接口预留",
-      "lineCount": 9,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "声明区 (VAR)",
-          "lineCount": 8
-        },
-        {
-          "id": "implementation",
-          "label": "主程序 (ST)",
-          "lineCount": 1
-        }
-      ]
-    },
-    {
-      "id": "FB_AuxStation_Manual",
-      "name": "FB_AuxStation_Manual",
-      "path": "POUs/Equipment/AuxStation/Internal/FB_AuxStation_Manual.TcPOU",
-      "ext": ".TcPOU",
-      "language": "st",
-      "group": "equipment-aux",
-      "shard": "system",
-      "summary": "辅助工位手动接口预留",
-      "lineCount": 9,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "声明区 (VAR)",
-          "lineCount": 8
-        },
-        {
-          "id": "implementation",
-          "label": "主程序 (ST)",
-          "lineCount": 1
         }
       ]
     },
@@ -419,12 +321,12 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 57
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 87
         },
         {
@@ -482,12 +384,12 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 30
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 39
         },
         {
@@ -505,17 +407,17 @@
       "language": "st",
       "group": "equipment-chamber",
       "shard": "system",
-      "summary": "第 0 步接收半自动或 Online 配方，后续工艺尚未实现",
+      "summary": "在第 0 步按模式接收配方，向在线请求返回确认信号",
       "lineCount": 58,
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 38
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 20
         }
       ]
@@ -533,67 +435,13 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 23
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 203
-        }
-      ]
-    },
-    {
-      "id": "ComTask",
-      "name": "ComTask.TcTTO",
-      "path": "ComTask.TcTTO",
-      "ext": ".TcTTO",
-      "language": "xml",
-      "group": "tasks-unit",
-      "shard": "system",
-      "summary": "通信任务配置 · 1 ms · 优先级 2",
-      "lineCount": 16,
-      "sections": [
-        {
-          "id": "task-xml",
-          "label": "任务周期与优先级配置 (XML)",
-          "lineCount": 16
-        }
-      ]
-    },
-    {
-      "id": "LogicTask",
-      "name": "LogicTask.TcTTO",
-      "path": "LogicTask.TcTTO",
-      "ext": ".TcTTO",
-      "language": "xml",
-      "group": "tasks-unit",
-      "shard": "system",
-      "summary": "逻辑任务配置 · 2 ms · 优先级 10",
-      "lineCount": 16,
-      "sections": [
-        {
-          "id": "task-xml",
-          "label": "任务周期与优先级配置 (XML)",
-          "lineCount": 16
-        }
-      ]
-    },
-    {
-      "id": "MotionTask",
-      "name": "MotionTask.TcTTO",
-      "path": "MotionTask.TcTTO",
-      "ext": ".TcTTO",
-      "language": "xml",
-      "group": "tasks-unit",
-      "shard": "system",
-      "summary": "运动任务配置 · 1 ms · 优先级 20",
-      "lineCount": 16,
-      "sections": [
-        {
-          "id": "task-xml",
-          "label": "任务周期与优先级配置 (XML)",
-          "lineCount": 16
         }
       ]
     },
@@ -610,12 +458,12 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 38
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 78
         },
         {
@@ -643,12 +491,12 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 20
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 24
         },
         {
@@ -676,12 +524,12 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 14
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 39
         }
       ]
@@ -699,36 +547,13 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 5
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 35
-        }
-      ]
-    },
-    {
-      "id": "ModuleInvocation",
-      "name": "ModuleInvocation",
-      "path": "POUs/Unit/ModuleInvocation.TcPOU",
-      "ext": ".TcPOU",
-      "language": "st",
-      "group": "tasks-unit",
-      "shard": "system",
-      "summary": "模块调用预留，目前由 LogicTask 直接调用 fbCH1",
-      "lineCount": 4,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "声明区 (VAR)",
-          "lineCount": 3
-        },
-        {
-          "id": "implementation",
-          "label": "主程序 (ST)",
-          "lineCount": 1
         }
       ]
     },
@@ -745,36 +570,13 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 6
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 18
-        }
-      ]
-    },
-    {
-      "id": "Scheduler",
-      "name": "Scheduler",
-      "path": "POUs/Unit/Scheduler.TcPOU",
-      "ext": ".TcPOU",
-      "language": "st",
-      "group": "tasks-unit",
-      "shard": "system",
-      "summary": "整机调度预留空程序",
-      "lineCount": 4,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "声明区 (VAR)",
-          "lineCount": 3
-        },
-        {
-          "id": "implementation",
-          "label": "主程序 (ST)",
-          "lineCount": 1
         }
       ]
     },
@@ -791,12 +593,12 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "声明区 (VAR)",
+          "label": "声明区",
           "lineCount": 9
         },
         {
           "id": "implementation",
-          "label": "主程序 (ST)",
+          "label": "程序区",
           "lineCount": 9
         }
       ]
@@ -814,7 +616,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 33
         }
       ]
@@ -832,7 +634,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 35
         }
       ]
@@ -850,7 +652,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 22
         }
       ]
@@ -868,7 +670,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 9
         }
       ]
@@ -886,7 +688,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 10
         }
       ]
@@ -904,26 +706,8 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 23
-        }
-      ]
-    },
-    {
-      "id": "AuxStation_Command",
-      "name": "AuxStation_Command",
-      "path": "DUTs/Command/AuxStation_Command.TcDUT",
-      "ext": ".TcDUT",
-      "language": "st",
-      "group": "duts-gvls",
-      "shard": "system",
-      "summary": "辅助工位命令定义",
-      "lineCount": 18,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "数据类型定义",
-          "lineCount": 18
         }
       ]
     },
@@ -940,26 +724,8 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 18
-        }
-      ]
-    },
-    {
-      "id": "COM_Command",
-      "name": "COM_Command",
-      "path": "DUTs/Command/COM_Command.TcDUT",
-      "ext": ".TcDUT",
-      "language": "st",
-      "group": "duts-gvls",
-      "shard": "system",
-      "summary": "通信命令定义",
-      "lineCount": 54,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "数据类型定义",
-          "lineCount": 54
         }
       ]
     },
@@ -976,7 +742,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 14
         }
       ]
@@ -994,44 +760,8 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 9
-        }
-      ]
-    },
-    {
-      "id": "AuxStation_Input",
-      "name": "AuxStation_Input",
-      "path": "DUTs/DeviceIO/AuxStation_Input.TcDUT",
-      "ext": ".TcDUT",
-      "language": "st",
-      "group": "duts-gvls",
-      "shard": "system",
-      "summary": "辅助工位输入定义",
-      "lineCount": 16,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "数据类型定义",
-          "lineCount": 16
-        }
-      ]
-    },
-    {
-      "id": "AuxStation_Output",
-      "name": "AuxStation_Output",
-      "path": "DUTs/DeviceIO/AuxStation_Output.TcDUT",
-      "ext": ".TcDUT",
-      "language": "st",
-      "group": "duts-gvls",
-      "shard": "system",
-      "summary": "辅助工位输出定义",
-      "lineCount": 10,
-      "sections": [
-        {
-          "id": "declaration",
-          "label": "数据类型定义",
-          "lineCount": 10
         }
       ]
     },
@@ -1048,7 +778,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 12
         }
       ]
@@ -1066,7 +796,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 7
         }
       ]
@@ -1084,7 +814,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 21
         }
       ]
@@ -1102,7 +832,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 9
         }
       ]
@@ -1120,7 +850,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 14
         }
       ]
@@ -1138,7 +868,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 21
         }
       ]
@@ -1156,7 +886,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 7
         }
       ]
@@ -1174,7 +904,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 24
         }
       ]
@@ -1192,7 +922,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 13
         }
       ]
@@ -1210,7 +940,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 21
         }
       ]
@@ -1228,7 +958,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 13
         }
       ]
@@ -1246,7 +976,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 5
         }
       ]
@@ -1264,7 +994,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 9
         }
       ]
@@ -1282,7 +1012,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 22
         }
       ]
@@ -1300,7 +1030,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 9
         }
       ]
@@ -1318,7 +1048,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 10
         }
       ]
@@ -1336,7 +1066,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 13
         }
       ]
@@ -1354,7 +1084,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 7
         }
       ]
@@ -1372,7 +1102,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 21
         }
       ]
@@ -1390,7 +1120,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 19
         }
       ]
@@ -1403,12 +1133,12 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "调度请求、进出片信号与待接收配方",
+      "summary": "模式切换请求与在线配方输入",
       "lineCount": 23,
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 23
         }
       ]
@@ -1421,12 +1151,12 @@
       "language": "st",
       "group": "duts-gvls",
       "shard": "system",
-      "summary": "模式、配方确认、故障及进出片反馈",
+      "summary": "模式、配方确认与报警反馈",
       "lineCount": 21,
       "sections": [
         {
           "id": "declaration",
-          "label": "数据类型定义",
+          "label": "声明区",
           "lineCount": 21
         }
       ]
@@ -1444,7 +1174,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "全局变量定义",
+          "label": "声明区",
           "lineCount": 14
         }
       ]
@@ -1462,7 +1192,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "全局变量定义",
+          "label": "声明区",
           "lineCount": 21
         }
       ]
@@ -1480,7 +1210,7 @@
       "sections": [
         {
           "id": "declaration",
-          "label": "全局变量定义",
+          "label": "声明区",
           "lineCount": 22
         }
       ]

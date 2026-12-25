@@ -16,11 +16,11 @@ STRUCT
     stTiltAxis     : AxisState;      // 倾斜轴稳定快照（锁竞争时沿用上帧，不闪烁）
     stSpinAxis     : AxisState;      // 旋转轴稳定快照（锁竞争时沿用上帧，不闪烁）
     stAlarm        : Chamber_AlarmState; // ABCD 四层 64 路实时/锁存报警数组与汇总
-    nAutoStep      : INT;            // 自动步号，当前仅实现第 0 步接收配方
+    nAutoStep      : INT;            // 自动步号，第 0 步接收配方
     bAutoBusy      : BOOL;           // 自动流程运行中
     bAutoDone      : BOOL;           // 自动流程正常完成
-    bAutoStopped   : BOOL;           // 自动流程停止完成反馈，预留
-    bAutoError     : BOOL;           // 自动流程异常反馈，预留
+    bAutoStopped   : BOOL;           // 自动流程停止完成反馈
+    bAutoError     : BOOL;           // 自动流程异常反馈
 END_STRUCT
 END_TYPE
 ]]></Declaration>

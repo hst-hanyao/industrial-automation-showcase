@@ -79,42 +79,21 @@ export function PlcSourceBrowser({
   const loadError = isCurrentLoaded ? loadState.error : null
   const activeFile = isCurrentLoaded ? loadState.content : null
 
-  const activeSection = useMemo(() => {
-    if (!activeFile) return null
-    if (selectedSectionId === 'all') return activeFile.allSection
-    return (
-      activeFile.sections.find((section) => section.id === selectedSectionId) ??
-      activeFile.allSection
-    )
-  }, [activeFile, selectedSectionId])
+  const sections = selectedMeta?.sections ?? []
+  const declaration = sections.find(section => section.id === 'declaration')
+  const programs = sections.filter(section => section.id !== 'declaration')
+  const selected = sections.find(section => section.id === selectedSectionId) ?? declaration
+  const programSelected = selected?.id !== 'declaration'
+  const activeSection = activeFile?.sections.find(section => section.id === selected?.id)
+
+  function selectSection(sectionId: string) {
+    setCopyStatus('idle')
+    if (selectedMeta) onSelectFile(selectedMeta.id, sectionId)
+  }
 
   useEffect(() => {
     codeScrollRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }, [activeFile?.meta.id, activeSection?.id])
-
-  const sectionTabs = useMemo(() => {
-    if (!selectedMeta) return []
-    if (selectedMeta.sections.length <= 1) {
-      return selectedMeta.sections.map((sec) => ({
-        id: sec.id,
-        label: sec.label,
-        lineCount: sec.lineCount,
-      }))
-    }
-    return [
-      { id: 'all', label: '完整源码', lineCount: selectedMeta.lineCount },
-      ...selectedMeta.sections.map((sec) => ({
-        id: sec.id,
-        label: sec.label,
-        lineCount: sec.lineCount,
-      })),
-    ]
-  }, [selectedMeta])
-
-  const effectiveSectionId =
-    selectedMeta && selectedMeta.sections.length <= 1
-      ? (selectedMeta.sections[0]?.id ?? 'all')
-      : selectedSectionId
 
   const handleCopy = async () => {
     if (!activeSection) return
@@ -131,13 +110,12 @@ export function PlcSourceBrowser({
 
   const handleDownload = () => {
     if (!activeFile || !activeSection) return
-    const extension = activeSection.language === 'xml' ? 'xml' : 'st'
-    const suffix = activeSection.id === 'all' ? '' : `-${activeSection.id.replace(/[^a-z0-9_-]/gi, '')}`
+    const suffix = activeSection.id.replace(/[^a-z0-9_-]/gi, '')
     const blob = new Blob([activeSection.lines.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `${activeFile.meta.id}${suffix}.${extension}`
+    link.download = activeFile.meta.id + '-' + suffix + '.st'
     document.body.appendChild(link)
     link.click()
     link.remove()
@@ -154,11 +132,11 @@ export function PlcSourceBrowser({
     <div className="plc-source-browser">
       <div className="plc-source-browser__header">
         <div>
-          <p className="plc-wb__eyebrow">脱敏源码与任务配置 · IEC 61131-3 ST</p>
-          <h3 id="plc-source-browser-title">TwinCAT PLC 工程源码浏览器</h3>
+          <p className="plc-wb__eyebrow">IEC 61131-3 · Structured Text</p>
+          <h3 id="plc-source-browser-title">TwinCAT PLC 源码</h3>
         </div>
         <p className="plc-source-browser__meta" translate="no">
-          {snapshot.project} · 基线 {snapshot.revision} · {snapshot.fileCount} 个文件
+          脱敏示例 · {snapshot.fileCount} 个文件
         </p>
       </div>
 
@@ -205,7 +183,7 @@ export function PlcSourceBrowser({
         <select
           id={pickerId}
           value={selectedMeta?.id ?? ''}
-          onChange={(event) => onSelectFile(event.currentTarget.value, 'all')}
+          onChange={(event) => onSelectFile(event.currentTarget.value, 'declaration')}
         >
           {filteredFiles.length === 0 ? (
             <option value={selectedMeta?.id ?? ''}>无匹配文件</option>
@@ -237,7 +215,7 @@ export function PlcSourceBrowser({
                       type="button"
                       className={`plc-file-btn${isActive ? ' is-active' : ''}`}
                       aria-current={isActive ? 'true' : undefined}
-                      onClick={() => onSelectFile(file.id, 'all')}
+                      onClick={() => onSelectFile(file.id, 'declaration')}
                     >
                       <span className="plc-file-btn__top">
                         <strong translate="no">{file.name}</strong>
@@ -256,7 +234,7 @@ export function PlcSourceBrowser({
           <header className="plc-code-pane__head">
             <div>
               <strong translate="no">{selectedMeta?.name ?? '未选择文件'}</strong>
-              <span translate="no">{selectedMeta ? `PlcDemo/${selectedMeta.path}` : ''}</span>
+              <span>{plcSourceManifest.groups.find(group => group.id === selectedMeta?.group)?.label}</span>
             </div>
             <div className="plc-code-pane__actions">
               <button
@@ -281,7 +259,7 @@ export function PlcSourceBrowser({
                 onClick={handleDownload}
                 disabled={!activeSection}
               >
-                下载 {activeSection?.language === 'xml' ? '.xml' : '.st'}
+                下载 .st
               </button>
             </div>
           </header>
@@ -290,26 +268,31 @@ export function PlcSourceBrowser({
             <p className="plc-code-pane__summary">{selectedMeta.summary}</p>
           ) : null}
 
-          {sectionTabs.length > 0 ? (
-            <div className="plc-section-tabs" role="tablist" aria-label="源码段落切换">
-              {sectionTabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={effectiveSectionId === tab.id}
-                  className={effectiveSectionId === tab.id ? 'is-active' : undefined}
-                  onClick={() => {
-                    setCopyStatus('idle')
-                    if (selectedMeta) onSelectFile(selectedMeta.id, tab.id)
-                  }}
-                >
-                  <span translate="no">{tab.label}</span>
-                  <small>{tab.lineCount}</small>
-                </button>
-              ))}
-            </div>
-          ) : null}
+          <div className="plc-section-tabs" role="group" aria-label="源码区域">
+            {declaration && (
+              <button type="button" aria-pressed={!programSelected} onClick={() => selectSection(declaration.id)}>
+                声明区
+              </button>
+            )}
+            {programs.length > 0 && (
+              <button type="button" aria-pressed={programSelected} onClick={() => selectSection('implementation')}>
+                程序区
+              </button>
+            )}
+            {programSelected && programs.length > 1 && (
+              <select
+                aria-label="程序段"
+                value={selected?.id}
+                onChange={event => selectSection(event.currentTarget.value)}
+              >
+                {programs.map(part => (
+                  <option key={part.id} value={part.id}>
+                    {part.id === 'implementation' ? '主程序' : part.label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
 
           {copyStatus !== 'idle' ? (
             <p className="plc-code-pane__feedback" role="status" aria-live="polite">

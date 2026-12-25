@@ -4,7 +4,6 @@ import type { SourceLanguage } from '../lib/source-highlight'
 export type PlcSourceGroupId =
   | 'control-axis'
   | 'control-pump'
-  | 'equipment-aux'
   | 'equipment-chamber'
   | 'tasks-unit'
   | 'duts-gvls'
@@ -59,7 +58,6 @@ export interface PlcSourceSectionContent {
 export interface PlcSourceFileContent {
   readonly meta: PlcSourceFileMeta
   readonly sections: readonly PlcSourceSectionContent[]
-  readonly allSection: PlcSourceSectionContent
 }
 
 type ShardPayload = Record<string, readonly PlcSourceSectionContent[]>
@@ -97,31 +95,6 @@ function importShard(shardId: PlcSourceShardId): Promise<ShardPayload> {
   return promise
 }
 
-function buildAllSection(meta: PlcSourceFileMeta, sections: readonly PlcSourceSectionContent[]): PlcSourceSectionContent {
-  if (sections.length === 1 && sections[0]) {
-    return {
-      id: 'all',
-      label: '完整源码',
-      language: sections[0].language,
-      startLine: 1,
-      lines: sections[0].lines,
-    }
-  }
-  const merged: string[] = []
-  sections.forEach((section, index) => {
-    if (index > 0) merged.push('')
-    merged.push(`// ===== ${section.label} =====`)
-    merged.push(...section.lines)
-  })
-  return {
-    id: 'all',
-    label: '完整源码',
-    language: meta.language,
-    startLine: 1,
-    lines: merged,
-  }
-}
-
 export function getPlcSourceFileMeta(fileId: string): PlcSourceFileMeta | undefined {
   return fileMetaById.get(fileId)
 }
@@ -135,6 +108,5 @@ export async function loadPlcSourceFile(fileId: string): Promise<PlcSourceFileCo
   return {
     meta,
     sections,
-    allSection: buildAllSection(meta, sections),
   }
 }

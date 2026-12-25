@@ -3,7 +3,7 @@
   <DUT Name="IO_List" Id="{6cf63864-22a8-5e47-9639-c428af6cbef1}">
     <Declaration><![CDATA[TYPE IO_List :
 STRUCT
-    // 整机 IO 硬件数组统一从 0 开始声明到 16（物理接线暂不管）。
+    // 整机 IO 硬件数组统一从 0 开始声明到 16。
     // 通道 0 约定为“不启用”，实际映射前须保证通道号在 0..16 内；
     // 现场某物理点损坏时，只需在 *_ChannelNumber 中改指向备用通道 1..16，业务代码不动。
     InputDI : ARRAY[0..16] OF BOOL; // 数字输入物理通道值

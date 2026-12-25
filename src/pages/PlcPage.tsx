@@ -17,7 +17,6 @@ import '../styles/plc-page.css'
 
 const PlcPackmlPanel = lazy(() => import('./PlcPackmlPanel'))
 const PlcControlWorkbench = lazy(() => import('../components/plc/PlcControlWorkbench'))
-const taskCount = plcSourceManifest.files.filter(file => file.ext === '.TcTTO').length
 const views = [
   { id: 'architecture', label: '架构总览' },
   { id: 'walkthrough', label: '单次扫描' },
@@ -141,7 +140,7 @@ export default function PlcPage() {
         <div className="detail-hero__copy">
           <p className="eyebrow" data-detail-intro>PLC · 核心控制程序</p>
           <h1 ref={headingRef} tabIndex={-1} data-detail-intro>PLC 程序架构</h1>
-          <p className="detail-hero__lead" data-detail-intro>以 CH1 腔室为例，跟踪一次手动定位请求，查看 2 ms 逻辑任务如何与两个 1 ms 任务交换命令和反馈。脱敏示例含 {plcSourceManifest.files.length - taskCount} 份 ST 程序与声明、{taskCount} 份任务配置。本例通过 GVL_HMI 交互，与上位机示例的 GVL_ADS 分属两套接口。</p>
+          <p className="detail-hero__lead" data-detail-intro>以 CH1 腔室为例，跟踪一次手动定位请求，查看 2 ms 逻辑任务如何与两个 1 ms 任务交换命令和反馈。上位机通过 GVL_HMI 提交命令并读取腔室状态。</p>
           <div className="tag-row" data-detail-intro>
             {['TwinCAT 3', 'IEC 61131-3 ST', '三轴控制', 'Modbus / TCP', 'FB_Chamber'].map((tag) => <span key={tag} translate="no">{tag}</span>)}
           </div>

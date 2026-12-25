@@ -13,9 +13,8 @@ const ALLOWED_EXTS = new Set(['.TcPOU', '.TcDUT', '.TcGVL', '.TcTTO'])
 const GROUPS = [
   { id: 'control-axis', label: '轴控功能块', shortLabel: '轴控', description: '松下伺服、安川 DD 旋转轴与 CoE 单圈设零' },
   { id: 'control-pump', label: '泵与通信功能块', shortLabel: '泵与通信', description: '工艺泵、Modbus 网关、定量加液泵与 TCP 透传' },
-  { id: 'equipment-aux', label: '辅助工位', shortLabel: '辅助工位', description: '预留模块与内部调用，尚未接入 LogicTask' },
   { id: 'equipment-chamber', label: '工艺腔室模块', shortLabel: '工艺腔室', description: '命令采样、参数持久化、模式仲裁、手动控制与配方接收' },
-  { id: 'tasks-unit', label: '任务与 Unit 层', shortLabel: '任务/Unit', description: '1 ms / 2 ms 周期任务、任务配置与状态映射' },
+  { id: 'tasks-unit', label: '任务与 Unit 层', shortLabel: '任务/Unit', description: '周期程序、输入输出映射和状态发布' },
   { id: 'duts-gvls', label: '数据类型与 GVL', shortLabel: 'DUT/GVL', description: '命令/状态结构体、枚举与跨任务/HMI 全局变量' },
 ]
 
@@ -34,29 +33,19 @@ const SUMMARIES = {
   FB_Chamber: '命令采样、参数保存、位置判断、报警、模式仲裁与两路状态发布',
   FB_Chamber_Manual: '手动三轴预设位与运动请求，工艺泵启停、复位和给定',
   FB_Chamber_Alarm: 'A 至 D 四级实时检测、锁存、单腔复位与汇总',
-  FB_Chamber_Auto: '第 0 步接收半自动或 Online 配方，后续工艺尚未实现',
-  FB_AuxStation: '辅助工位调用骨架，尚未进入主循环',
-  FB_AuxStation_Alarm: '辅助工位报警接口预留',
-  FB_AuxStation_Manual: '辅助工位手动接口预留',
-  FB_AuxStation_Auto: '辅助工位自动接口预留',
+  FB_Chamber_Auto: '在第 0 步按模式接收配方，向在线请求返回确认信号',
   POU1ms_Motion: '1 ms 拆包三轴请求、调用伺服实例并成组发布反馈',
   POU1ms_Com: '1 ms 运行工艺泵、八路 Modbus 转换器和三路定量泵通信',
   POU2ms_Logic: '2 ms 映射输入、读取两组快照、调用 fbCH1、映射输出并发布状态',
   InputMapping: '按通道表读取三路 DI，标定流量、压力、温度和转速',
   OutputMapping: '清空 DO/AO 数组后映射工艺泵运行和复位输出',
   StatePublish: '以非零递增的首尾序号包围 CH1 状态，发布到 GVL_HMI.State',
-  ModuleInvocation: '模块调用预留，目前由 LogicTask 直接调用 fbCH1',
-  Scheduler: '整机调度预留空程序',
-  ComTask: '通信任务配置 · 1 ms · 优先级 2',
-  LogicTask: '逻辑任务配置 · 2 ms · 优先级 10',
-  MotionTask: '运动任务配置 · 1 ms · 优先级 20',
   GVL_HMI: '命令、轴参数、报警参数、半自动配方与状态整包',
   GVL_Task: '三轴和泵的跨任务执行区、反馈与快照锁',
   GVL_IO: '整机 I/O、CH1 逻辑输入输出和 NC 轴引用',
   AxisCommand: '运动任务消费的一次性请求与运动参数',
   AxisState: '轴状态、回参、位置、速度与诊断反馈',
   ManualAxisCommand: '通用手动轴命令定义',
-  COM_Command: '通信命令定义',
   PumpCommand: '工艺泵启停、复位、转速与流量请求',
   PumpState: '工艺泵硬线与通信反馈',
   ST_DosingChannel: '定量泵报文、连接使能与受理握手',
@@ -67,8 +56,8 @@ const SUMMARIES = {
   E_ChamberMode: 'Unknown、Manual、SemiAuto、Online 四种模式值',
   Chamber_Command: '手动三轴与泵、模式申请、半自动启停和报警复位',
   Chamber_Recipe: '本次配方中的工艺报警阈值',
-  Chamber_SchedulerInput: '调度请求、进出片信号与待接收配方',
-  Chamber_SchedulerOutput: '模式、配方确认、故障及进出片反馈',
+  Chamber_SchedulerInput: '模式切换请求与在线配方输入',
+  Chamber_SchedulerOutput: '模式、配方确认与报警反馈',
   Chamber_State: '腔室模式、三轴位置、设备反馈、报警和自动状态',
   Chamber_AlarmState: 'A 至 D 各 64 个实时位与记录位',
   Chamber_AxisPosition: '三轴预设位置的停稳与到位标志',
@@ -79,9 +68,6 @@ const SUMMARIES = {
   Chamber_AlarmParam: '工艺阈值与固定压力硬限',
   Chamber_ProcessAlarmParam: '流量、温度和压力的工艺报警阈值',
   Chamber_AxisParam: '升降、倾斜与旋转轴参数集合',
-  AuxStation_Command: '辅助工位命令定义',
-  AuxStation_Input: '辅助工位输入定义',
-  AuxStation_Output: '辅助工位输出定义',
   Chamber_LiftParam: '升降轴预设位置与手动参数',
   Chamber_ManualLiftCommand: '升降轴手动操作与预设位请求',
   Chamber_TiltParam: '倾斜轴预设位置与手动参数',
@@ -123,9 +109,6 @@ function extractPouImplementation(xml) {
 }
 
 function classifyFile(relPosix, baseName, ext) {
-  if (ext === '.TcTTO') {
-    return { group: 'tasks-unit', shard: 'system' }
-  }
   if (ext === '.TcDUT' || ext === '.TcGVL') {
     return { group: 'duts-gvls', shard: 'system' }
   }
@@ -139,9 +122,6 @@ function classifyFile(relPosix, baseName, ext) {
     if (baseName === 'FB_MagPump' || baseName === 'FB_ModbusChannel' || baseName === 'FB_ModbusTcpRtuConverter') {
       return { group: 'control-pump', shard: 'modbus' }
     }
-  }
-  if (relPosix.startsWith('POUs/Equipment/AuxStation/')) {
-    return { group: 'equipment-aux', shard: 'system' }
   }
   if (relPosix.startsWith('POUs/Equipment/Chamber/')) {
     return { group: 'equipment-chamber', shard: 'system' }
@@ -172,7 +152,7 @@ async function main() {
   const shards = {
     axes: {},
     dosing: {},
-    'modbus': {},
+    modbus: {},
     system: {},
   }
   const seenIds = new Set()
@@ -188,69 +168,23 @@ async function main() {
     seenIds.add(id)
 
     const raw = await fs.readFile(abs, 'utf8')
+    // Keep task XML, auxiliary scaffolding and empty programs in the project only.
+    if (ext === '.TcTTO' || baseName.includes('AuxStation') || baseName === 'COM_Command') continue
     const { group, shard } = classifyFile(relPosix, baseName, ext)
     const sections = []
-    let language = 'st'
-
-    if (ext === '.TcPOU') {
-      const decl = extractCdataBlock(raw, 'Declaration')
-      if (decl !== null) {
-        sections.push({
-          id: 'declaration',
-          label: '声明区 (VAR)',
-          language: 'st',
-          startLine: 1,
-          lines: normalizeLines(decl),
-        })
-      }
-      const impl = extractPouImplementation(raw)
-      if (impl !== null) {
-        const implLines = normalizeLines(impl)
-        sections.push({
-          id: 'implementation',
-          label: '主程序 (ST)',
-          language: 'st',
-          startLine: 1,
-          lines: implLines.length > 0 && !(implLines.length === 1 && implLines[0] === '')
-            ? implLines
-            : ['// （预留空实现，尚未编写业务逻辑）'],
-        })
-      }
-      const actions = extractActions(raw)
-      for (const action of actions) {
-        sections.push({
-          id: 'action-' + action.name.toLowerCase(),
-          label: action.name,
-          language: 'st',
-          startLine: 1,
-          lines: normalizeLines(action.st),
-        })
-      }
-    } else if (ext === '.TcDUT' || ext === '.TcGVL') {
-      const decl = extractCdataBlock(raw, 'Declaration')
-      if (decl === null) {
-        throw new Error(`Missing Declaration CDATA in ${relPosix}`)
-      }
-      sections.push({
-        id: 'declaration',
-        label: ext === '.TcDUT' ? '数据类型定义' : '全局变量定义',
-        language: 'st',
-        startLine: 1,
-        lines: normalizeLines(decl),
-      })
-    } else if (ext === '.TcTTO') {
-      language = 'xml'
-      sections.push({
-        id: 'task-xml',
-        label: '任务周期与优先级配置 (XML)',
-        language: 'xml',
-        startLine: 1,
-        lines: normalizeLines(raw),
-      })
+    const language = 'st'
+    const addSection = (id, label, text) => {
+      if (!text?.trim()) throw new Error('Empty ST section in ' + relPosix)
+      sections.push({ id, label, language, startLine: 1, lines: normalizeLines(text) })
     }
-
-    if (sections.length === 0) {
-      throw new Error(`No sections extracted from ${relPosix}`)
+    const impl = ext === '.TcPOU' ? extractPouImplementation(raw) : null
+    if (ext === '.TcPOU' && !impl?.trim()) continue
+    addSection('declaration', '声明区', extractCdataBlock(raw, 'Declaration'))
+    if (impl) {
+      addSection('implementation', '程序区', impl)
+      for (const action of extractActions(raw)) {
+        addSection('action-' + action.name.toLowerCase(), action.name, action.st)
+      }
     }
 
     const lineCount = sections.reduce((sum, sec) => sum + sec.lines.length, 0)
@@ -258,7 +192,7 @@ async function main() {
 
     manifestFiles.push({
       id,
-      name: ext === '.TcTTO' ? `${baseName}${ext}` : baseName,
+      name: baseName,
       path: relPosix,
       ext,
       language,

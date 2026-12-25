@@ -91,7 +91,7 @@ export const engineeringCases: readonly TroubleshootingCase[] = [
     outcome: {
       heading: '改造后观察',
       metric: '伺服加减速期间采样趋稳',
-      desc: '本次复测未再观察到同类误报警。后续在相同运动曲线和采样周期下，记录稳态值、峰峰值、循环数与误报警次数。',
+      desc: '本次复测中未再出现同类误报警。',
     },
   },
   {

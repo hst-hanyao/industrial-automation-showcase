@@ -10,7 +10,7 @@ PLC 栏目包含架构总览、单次扫描、Unit ↔ Module 交互、操作流
 
 ## 源码与图表维护
 
-以 plc-source/PlcDemo/PlcDemo.plcproj 的 Compile 清单为准。CH1 由逻辑任务直接调用。辅助工位尚未接入，整机调度为空程序，自动块仅完成配方接收。案例页和 PackML 参考图独立于这套示例。
+以 plc-source/PlcDemo/PlcDemo.plcproj 的 Compile 清单为准。CH1 由逻辑任务直接调用。网页展示 ST 声明和程序，排除任务 XML、空程序、辅助工位骨架与独立的旧通信命令类型。主程序和各个 Action 可在程序区内切换。案例页和 PackML 参考图独立于这套示例。
 
 同步时替换项目与设备标识、网关地址、端口、从站号和工程 GUID。不要加入运行时文件或实际接线配置。执行 node scripts/extract-plc-source.mjs 重新生成清单和分片，随后更新控制讲解、架构节点、操作流程和站内搜索。
 

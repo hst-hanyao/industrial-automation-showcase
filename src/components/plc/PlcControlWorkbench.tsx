@@ -3,7 +3,6 @@ import {
   plcChamberModes,
   plcControlDevices,
   plcModuleLayers,
-  plcVerificationSummary,
   type PlcControlDeviceDoc,
   type PlcModuleLayerDoc,
 } from '../../data/plc-control-design'
@@ -46,14 +45,14 @@ export default function PlcControlWorkbench({
     resolveModuleId(initialModuleId),
   )
   const [selectedFileId, setSelectedFileId] = useState<string>(() => resolveFileId(initialFileId))
-  const [selectedSectionId, setSelectedSectionId] = useState<string>(initialSectionId ?? 'all')
+  const [selectedSectionId, setSelectedSectionId] = useState<string>(initialSectionId ?? 'declaration')
 
   const activeDevice =
     plcControlDevices.find((item) => item.id === activeDeviceId) ?? plcControlDevices[0]!
   const activeModule =
     plcModuleLayers.find((item) => item.id === activeModuleId) ?? plcModuleLayers[0]!
 
-  const openSource = (fileId: string, sectionId = 'all', scroll = true) => {
+  const openSource = (fileId: string, sectionId = 'implementation', scroll = true) => {
     if (!getPlcSourceFileMeta(fileId)) return
     setSelectedFileId(fileId)
     setSelectedSectionId(sectionId)
@@ -256,10 +255,10 @@ export default function PlcControlWorkbench({
             <span>直达源码：</span>
             {activeDevice.sourceLinks.map((link) => (
               <button
-                key={`${link.fileId}-${link.sectionId ?? 'all'}`}
+                key={`${link.fileId}-${link.sectionId ?? 'declaration'}`}
                 type="button"
                 className="plc-source-jump"
-                onClick={() => openSource(link.fileId, link.sectionId ?? 'all')}
+                onClick={() => openSource(link.fileId, link.sectionId)}
               >
                 {link.label} <span aria-hidden="true">↘</span>
               </button>
@@ -421,10 +420,10 @@ export default function PlcControlWorkbench({
             <span>直达源码：</span>
             {activeModule.sourceLinks.map((link) => (
               <button
-                key={`${link.fileId}-${link.sectionId ?? 'all'}`}
+                key={`${link.fileId}-${link.sectionId ?? 'declaration'}`}
                 type="button"
                 className="plc-source-jump"
-                onClick={() => openSource(link.fileId, link.sectionId ?? 'all')}
+                onClick={() => openSource(link.fileId, link.sectionId)}
               >
                 {link.label} <span aria-hidden="true">↘</span>
               </button>
@@ -466,17 +465,6 @@ export default function PlcControlWorkbench({
           </div>
         </div>
 
-        <aside className="plc-verify-note" aria-label="代码验证范围说明">
-          <div className="plc-verify-note__head">
-            <strong>代码检查与验证范围</strong>
-            <span translate="no">{plcVerificationSummary.baseline}</span>
-          </div>
-          <ul>
-            {plcVerificationSummary.highlights.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </aside>
       </section>
 
       {/* Section 3: Full PLC source browser */}
@@ -488,7 +476,7 @@ export default function PlcControlWorkbench({
         <PlcSourceBrowser
           selectedFileId={selectedFileId}
           selectedSectionId={selectedSectionId}
-          onSelectFile={(fileId, sectionId) => openSource(fileId, sectionId ?? 'all', false)}
+          onSelectFile={(fileId, sectionId) => openSource(fileId, sectionId ?? 'declaration', false)}
         />
       </section>
     </div>

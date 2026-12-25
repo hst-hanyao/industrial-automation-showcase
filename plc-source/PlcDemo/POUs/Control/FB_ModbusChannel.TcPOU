@@ -23,7 +23,7 @@ VAR CONSTANT
     cMaxRegs          : WORD  := 16;          // 单笔读写缓冲区的寄存器容量
     cErrInvalidConfig : UDINT := 16#E1000001; // 目标、功能码或寄存器参数非法
     cErrReadLength    : UDINT := 16#E1000002; // 成功应答的字节数与请求不匹配
-    cMbFunctionUnsupported : UDINT := 16#8001; // TF6250：请求的功能未实现
+    cMbFunctionUnsupported : UDINT := 16#8001; // TF6250 不支持请求的功能
     cMbAddressOrLength     : UDINT := 16#8002; // TF6250：地址或长度无效
     cMbRegisterCount       : UDINT := 16#8003; // TF6250：寄存器数量参数错误
     cErrNoDetail      : UDINT := 16#E1000003; // 底层报错但未返回错误码

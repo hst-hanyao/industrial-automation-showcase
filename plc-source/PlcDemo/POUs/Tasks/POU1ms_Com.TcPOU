@@ -5,7 +5,7 @@
 // ComTask（1 ms）管理 Modbus TCP 转 RTU 网关和自由协议透传网关。
 VAR
     // 一、网关 1 采用非存储型转换，每个 TCP 端口对应一个独立物理串口（通道分配统一在本任务管理）
-    //     1: CH1 工艺泵 / 2: CH2 工艺泵 / 3: CH3 工艺泵 / 4: 循环泵 / 5..8: 预留
+    //     1: CH1 工艺泵 / 2: CH2 工艺泵 / 3: CH3 工艺泵 / 4: 循环泵
     sModbusGatewayIP  : STRING(15) := '192.0.2.10';                                           // 网关 1（泵 Modbus 转换器）IPv4 地址
     aModbusTCPPort    : ARRAY[1..8] OF UINT := [15001, 15002, 15003, 15004, 15005, 15006, 15007, 15008]; // 网关 1 8 路串口各自 TCP 端口号
     aModbusUnitID     : ARRAY[1..8] OF BYTE := [11, 12, 13, 14, 15, 16, 17, 18];                         // 网关 1 8 路串口各自 Modbus RTU 从站号
@@ -22,7 +22,7 @@ VAR
     _bSamplePumpSetSpeed : BOOL; // 本拍采样的泵设转速请求
     _bSamplePumpSetFlow  : BOOL; // 本拍采样的泵设流量请求
 
-    // CH2、CH3 和 Bath 尚未接入模块，保留通道 2..4 的本地调试入口
+    // 通道 2..4 的本地调试命令和泵实例
     aPumpDebugCommand : ARRAY[2..4] OF PumpCommand;   // 通道 2、3 工艺泵和通道 4 循环泵的本地调试请求
     aPumpDebug        : ARRAY[2..4] OF FB_MagPump; // 通道 2..4 独立的泵驱动实例
     _nChannel         : INT;                          // 当前扫描的调试泵物理串口号
@@ -59,7 +59,7 @@ fbCH1Pump(
     lrTargetFlow  := _stCH1PumpCmd.lrTargetFlow
 );
 
-// 通道 2..4：尚未接入模块的泵保留本地调试入口
+// 通道 2..4：按本地调试命令调用泵实例
 FOR _nChannel := 2 TO 4 DO
     aPumpDebug[_nChannel](
         stComm       := aModbusGateway1[_nChannel],

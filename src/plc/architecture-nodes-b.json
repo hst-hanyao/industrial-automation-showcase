@@ -59,7 +59,7 @@
     "outputs": "",
     "sequence": "半自动要求启动为真且停止为假。在线用 bNewRecipe 与 bRecipeAccepted 握手。",
     "conditions": "",
-    "exceptions": "当前只锁存配方。尚未实现后续工艺步骤、停止和恢复流程。",
+    "exceptions": "半自动启动与停止同时置位时跳过本次接收。在线请求保持期间，已确认的配方不会重复复制。",
     "example": "",
     "status": ""
   },

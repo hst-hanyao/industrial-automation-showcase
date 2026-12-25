@@ -44,7 +44,7 @@ VAR
     _fbWritePersistent  : Tc2_Utilities.WritePersistentData; // 本腔室持久化写入实例
 
     // ---------- 内部模式与功能块间数据中转 ----------
-    _eMode            : E_ChamberMode := E_ChamberMode.Manual; // 本腔室当前运行模式（调试阶段初始为离线手动）
+    _eMode            : E_ChamberMode := E_ChamberMode.Manual; // 本腔室当前运行模式（初始为离线手动）
     _eModeAtScanStart : E_ChamberMode;                     // 本扫模式仲裁前的控制权
     _bOffline         : BOOL;                          // 当前处于 Offline（Manual / SemiAuto）
     _bOnline          : BOOL;                          // 当前处于 Online

@@ -190,11 +190,6 @@ export function ElectricalTraceability() {
         </p>
         <DrawingGrid drawings={diagrams} active={active} select={select} width={1080} height={580} />
       </div>
-
-      <aside className="electrical-trace__routing" aria-labelledby="wiring-routing-title">
-        <h3 id="wiring-routing-title">后续设想 · 三维布线与线长查询</h3>
-        <p>项目规模扩大后，可以沿用线号和两端的接线点标识，把原理图接线数据关联到 3D 柜体模型。补齐器件位置、接线点和布线路径后，可按线号查询走线路径长度，再结合端接和预留量确定下料长度。</p>
-      </aside>
     </section>
   )
 }

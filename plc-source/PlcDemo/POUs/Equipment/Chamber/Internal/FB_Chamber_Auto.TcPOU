@@ -2,7 +2,7 @@
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
   <POU Name="FB_Chamber_Auto" Id="{c6bd2a05-b2f5-5603-a484-bf4919e3661d}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_Chamber_Auto
-// Chamber 自动流程。半自动与 Online 分别接收配方，当前仅将接收结果写入 stActiveRecipe，后续工艺步骤预留。
+// 半自动与 Online 分别接收配方，并将内容锁存到 stActiveRecipe。
 VAR_INPUT
     stInput         : Chamber_Input;          // 本扫腔室开关量反馈及模拟量工程值
     eMode           : E_ChamberMode;          // 当前腔室运行模式

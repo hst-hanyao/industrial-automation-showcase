@@ -76,7 +76,7 @@ END_FOR;
     </Implementation>
     <Action Name="ACT_RealTimeAlarm" Id="{4d46a6bb-0861-54ff-977b-09386de83deb}">
       <Implementation>
-        <ST><![CDATA[// ---------- A 级提示及软预警，A04..A63 预留 ----------
+        <ST><![CDATA[// ---------- A 级提示及软预警 ----------
 // A00 流量超出预警范围
 stAlarmState.aErrorARealtime[0] := (stInput.lrFlowActual < stAlarmParam.stProcessAlarm.lrFlowWarnLow) OR (stInput.lrFlowActual > stAlarmParam.stProcessAlarm.lrFlowWarnHigh);
 
@@ -89,14 +89,14 @@ stAlarmState.aErrorARealtime[2] := (stInput.lrTempActual < stAlarmParam.stProces
 // A03 报警参数或三轴参数持久化写入失败
 stAlarmState.aErrorARealtime[3] := bSaveError;
 
-// ---------- B 级一般报警，B02..B63 预留 ----------
+// ---------- B 级一般报警 ----------
 // B00 流量超出工艺带
 stAlarmState.aErrorBRealtime[0] := (stInput.lrFlowActual < stAlarmParam.stProcessAlarm.lrFlowAlarmBLow) OR (stInput.lrFlowActual > stAlarmParam.stProcessAlarm.lrFlowAlarmBHigh);
 
 // B01 工艺泵通信错误或指令交接超时
 stAlarmState.aErrorBRealtime[1] := stPumpState.uCommErrorID <> 0;
 
-// ---------- C 级工艺故障，C05..C63 预留 ----------
+// ---------- C 级工艺故障 ----------
 // C00 工艺泵常闭故障输入断开
 stAlarmState.aErrorCRealtime[0] := NOT stInput.bPumpFaultInputNC;
 
@@ -112,7 +112,7 @@ stAlarmState.aErrorCRealtime[3] := stSpinAxisState.bError;
 // C04 压力超出硬报警范围
 stAlarmState.aErrorCRealtime[4] := (stInput.lrPressureActual < stAlarmParam.lrPressureFaultLow) OR (stInput.lrPressureActual > stAlarmParam.lrPressureFaultHigh);
 
-// ---------- D 级严重故障，D02..D63 预留 ----------
+// ---------- D 级严重故障 ----------
 // D00 急停回路异常
 stAlarmState.aErrorDRealtime[0] := NOT stInput.bEStopOK;
 

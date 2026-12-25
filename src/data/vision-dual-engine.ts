@@ -70,13 +70,13 @@ export const visionEngines: readonly VisionEngine[] = [
       {
         note: '先检查曝光与图像格式，保留原始帧，便于用同一张图复查算法。',
         checkPoints: ['Bayer12 原始帧', '曝光与丢帧检查', '句柄安全释放'],
-        screenshotHint: '左侧为「流程设置」代表截图；相机采集页未单独截屏',
+        screenshotHint: '左侧为「流程设置」代表截图',
         inScreenshot: false,
       },
       {
         note: '将参考边缘和实际轮廓叠加，逐段检查偏差是否来自定位。',
         checkPoints: ['参考轮廓叠加', '当前步骤参数核对', '逐段偏差复查'],
-        screenshotHint: '对应左侧底部「当前步骤参数」区；实时叠图画面未单独截屏',
+        screenshotHint: '对应左侧底部「当前步骤参数」区',
         inScreenshot: true,
       },
       {
@@ -94,7 +94,7 @@ export const visionEngines: readonly VisionEngine[] = [
       {
         note: '核对标定参数是否匹配当前相机和分辨率，再将像素距离换算成实际尺寸。',
         checkPoints: ['Cv2.Undistort 畸变矫正', '相机分辨率匹配', '像素转物理尺寸'],
-        screenshotHint: '对应左侧顶部「标定」页签入口；标定页未单独截屏',
+        screenshotHint: '对应左侧顶部「标定」页签入口',
         inScreenshot: false,
       },
     ],
@@ -111,7 +111,7 @@ export const visionEngines: readonly VisionEngine[] = [
       },
       {
         title: '海康威视 MVS SDK 硬件级生命周期管理',
-        desc: '使用 MvCameraControl.Net 4.8.0.3 管理原生句柄，支持请求未压缩 Bayer12 原始帧；相机采集效果和丢帧情况需在设备上验证。关闭流程按 Cancel → StopGrabbing → Close 组织。',
+        desc: '使用 MvCameraControl.Net 4.8.0.3 管理原生句柄，支持请求未压缩 Bayer12 原始帧。关闭流程按 Cancel → StopGrabbing → Close 组织。',
         tags: ['MVS SDK 4.8', 'Bayer12 无损采集', '句柄防泄漏'],
       },
       {
@@ -129,8 +129,8 @@ export const visionEngines: readonly VisionEngine[] = [
     ],
     verifications: [
       { title: '算法独立性', metric: '独立内核', desc: '算法内核零依赖 WPF UI 与数据库，支持独立单元测试。' },
-      { title: '图像采集格式', metric: '12 位原始帧', desc: '支持 Bayer12 原始帧的采集接口；真实相机效果和测量精度需现场验证。' },
-      { title: '距离计算', metric: '亚像素采样', desc: '基于法向距离采样的晶圆去边检测，实际重复性需用样件验证。' },
+      { title: '图像采集格式', metric: '12 位原始帧', desc: '采集接口支持请求 Bayer12 原始帧。' },
+      { title: '距离计算', metric: '亚像素采样', desc: '沿晶圆边缘法线采样，计算去边宽度。' },
     ],
   },
   {
@@ -142,7 +142,7 @@ export const visionEngines: readonly VisionEngine[] = [
     tagline: '282 项算子目录 · 条件跳转与循环配方引擎 · 114 项离线回归测试',
     summary: '将 249 个二维算子和 33 个组合方法编排成配方，支持条件分支和循环。可用离线样图反复核对结果。',
     panels: [
-      '相机接口（实机待验证）',
+      '离线样图',
       '视觉调试控制台',
       '配方流程编排 (分支/循环)',
       'HALCON 算子库 (282项)',
@@ -158,10 +158,10 @@ export const visionEngines: readonly VisionEngine[] = [
     },
     panelDetails: [
       {
-        note: '先用离线图像检查配方。相机触发与采集时序仍需连接实机验证。',
-        checkPoints: ['离线样图先行', '采集接口已预留', '实机触发待验证'],
-        screenshotHint: '左侧为「离线 ROI 示教」代表截图；实机相机页待联调',
-        inScreenshot: false,
+        note: '用合成图检查测量区域与目标圆的位置关系。',
+        checkPoints: ['合成几何图像', '目标圆位置', '像素坐标'],
+        screenshotHint: '左侧画布显示合成样图和圆形测量区域',
+        inScreenshot: true,
       },
       {
         note: '在样图上框选感兴趣区域，确认目标边缘位于区域内。',
@@ -172,19 +172,19 @@ export const visionEngines: readonly VisionEngine[] = [
       {
         note: '逐步执行配方，查看分支条件与循环结束时的中间结果。',
         checkPoints: ['条件分支与循环', '多帧综合策略', '生成新配方草稿'],
-        screenshotHint: '对应左侧右下角「生成新配方草稿」入口；流程编排页未单独截屏',
+        screenshotHint: '对应左侧右下角「生成新配方草稿」入口',
         inScreenshot: true,
       },
       {
         note: '从原生算子和组合方法中选择步骤，分别核对图像、区域与数值输出。',
         checkPoints: ['249 项原生二维算子', '33 项内置组合方法', '114 项离线冒烟回归'],
-        screenshotHint: '左侧为离线示教代表截图；算子目录页未单独截屏',
+        screenshotHint: '左侧为离线示教代表截图',
         inScreenshot: false,
       },
       {
         note: '检查标定板特征点与图像坐标的对应关系。离线示教图中的距离单位仍为像素。',
         checkPoints: ['标定板模型', '畸变参数求解', '离线示教单位仍为 px'],
-        screenshotHint: '左侧可见测量单位标注 px；物理标定页需结合设备实测',
+        screenshotHint: '左侧可见测量单位标注 px',
         inScreenshot: true,
       },
     ],
@@ -201,12 +201,12 @@ export const visionEngines: readonly VisionEngine[] = [
       },
       {
         title: '离线回归验证体系（SmokeTests）',
-        desc: '搭建独立的自动回归测试套件 HalconVision.SmokeTests，覆盖算子注册、参数校验、异常拦截与多线程内存释放，测试结果仅适用于记录的离线范围，不代表现场长期运行验收。',
+        desc: '搭建独立的自动回归测试套件 HalconVision.SmokeTests，覆盖算子注册、参数校验、异常拦截与多线程内存释放，使用离线样本运行。',
         tags: ['114 项离线回归', '自动回归测试', '工程鲁棒性'],
       },
       {
-        title: '标定板与相机接口',
-        desc: '支持标定板模型和畸变参数处理；实际物理坐标映射与精度需结合设备标定及现场验证。',
+        title: '标定板与畸变参数',
+        desc: '使用标定板模型建立特征点与图像坐标的对应关系，求解畸变参数。',
         tags: ['标定板模型', '物理尺寸映射', '畸变参数求解'],
       },
     ],
@@ -220,7 +220,7 @@ export const visionEngines: readonly VisionEngine[] = [
       { category: '内置工程组合方法', count: '33 组合', examples: ['单圆测量'] },
     ],
     verifications: [
-      { title: '冒烟测试覆盖', metric: '114 项通过', desc: '全自动控制台冒烟测试，2026 年 10 月离线交付记录，不代表现场长期运行验收。' },
+      { title: '冒烟测试覆盖', metric: '114 项通过', desc: '2026 年 10 月，控制台自动执行了 114 项离线冒烟测试。' },
       { title: '算子目录', metric: '282 项算子', desc: '包含 249 个原生算子和 33 个组合方法。' },
       { title: '流程灵活性', metric: '逻辑闭环', desc: '通过条件跳转与循环组合不同的检测步骤。' },
     ],

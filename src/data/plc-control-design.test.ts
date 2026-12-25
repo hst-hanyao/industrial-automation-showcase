@@ -3,7 +3,6 @@ import {
   plcChamberModes,
   plcControlDevices,
   plcModuleLayers,
-  plcVerificationSummary,
 } from './plc-control-design'
 import {
   getPlcSourceFileMeta,
@@ -15,16 +14,19 @@ import nodesA from '../plc/architecture-nodes-a.json'
 import nodesB from '../plc/architecture-nodes-b.json'
 
 describe('PLC Control-layer design & source manifest', () => {
-  it('covers the task configuration, four devices and chamber interfaces', () => {
+  it('covers the task programs, four devices and chamber interfaces', () => {
     expect(plcControlDevices.map(item => item.id)).toEqual(['panasonic', 'yaskawa', 'mag-pump', 'dosing-pump'])
     expect(plcModuleLayers.map(item => item.id)).toEqual([
       'command', 'parameters', 'alarm', 'interlock', 'manual', 'auto', 'state-publish', 'io-mapping',
     ])
     expect(plcChamberModes.map(item => item.mode)).toEqual(['Unknown', 'Manual', 'SemiAuto', 'Online'])
     expect(plcSourceManifest.snapshot.fileCount).toBe(plcSourceManifest.files.length)
-    expect(plcSourceManifest.files.filter(file => file.ext === '.TcTTO')).toHaveLength(3)
+    expect(plcSourceManifest.files.every(file => file.language === 'st')).toBe(true)
+    for (const id of ['Scheduler', 'ModuleInvocation', 'FB_AuxStation', 'ComTask', 'MotionTask', 'LogicTask']) {
+      expect(getPlcSourceFileMeta(id), id).toBeUndefined()
+    }
     for (const id of ['Chamber_Recipe', 'Chamber_SchedulerInput', 'Chamber_SchedulerOutput',
-      'Chamber_AxisSetting', 'Chamber_AlarmSetting', 'FB_AuxStation', 'StatePublish']) {
+      'Chamber_AxisSetting', 'Chamber_AlarmSetting', 'POU2ms_Logic', 'POU1ms_Com', 'POU1ms_Motion', 'StatePublish']) {
       expect(getPlcSourceFileMeta(id), id).toBeDefined()
     }
   })
@@ -72,22 +74,26 @@ describe('PLC Control-layer design & source manifest', () => {
 
     const panasonic = await loadPlcSourceFile('FB_AxisPanasonic')
     expect(panasonic?.sections.some((sec) => sec.id === 'action-act_home')).toBe(true)
-    expect(panasonic?.allSection.lines.length).toBeGreaterThan(500)
+    expect(panasonic?.meta.lineCount).toBeGreaterThan(500)
   })
 
   it('loads every extracted PLC source file across the four shards with non-empty lines', async () => {
     for (const meta of plcSourceManifest.files) {
       const loaded = await loadPlcSourceFile(meta.id)
       expect(loaded, meta.id).toBeDefined()
-      expect(loaded?.sections.length, meta.id).toBeGreaterThan(0)
+      expect(loaded?.sections[0]?.label, meta.id).toBe('声明区')
+      if (meta.ext === '.TcPOU') expect(loaded?.sections[1]?.label).toBe('程序区')
+      else expect(loaded?.sections).toHaveLength(1)
       for (const sec of loaded?.sections ?? []) {
+        expect(sec.language).toBe('st')
+        expect(sec.lines.join('\n')).not.toMatch(/<\?xml|TcPlcObject|<!\[CDATA|<LineId|<TaskFBGuid>|\{[0-9a-f-]{36}\}/i)
         expect(sec.lines.length, `${meta.id}#${sec.id}`).toBeGreaterThan(0)
       }
     }
   })
 
   it('follows the single chamber scan and the two recipe sources', async () => {
-    const source = async (id: string) => (await loadPlcSourceFile(id))?.allSection.lines.join('\n')
+    const source = async (id: string) => (await loadPlcSourceFile(id))?.sections.flatMap(section => section.lines).join('\n')
     expect(await source('POU2ms_Logic')).toMatch(/InputMapping\(\);.*bCH1AxisStateLock.*bCH1PumpStateLock.*fbCH1\(.*OutputMapping\(\);.*StatePublish\(/s)
     expect(await source('FB_Chamber')).toMatch(/ACT_HostCommand\(\);.*ACT_AxisPosition\(\);.*fbError\(.*ACT_ManageMode\(\);.*fbManual\(.*fbAuto\(.*ACT_PublishScheduler\(\);.*ACT_PublishHMI\(\);/s)
     expect(await source('FB_Chamber_Auto')).toMatch(/nStep = 0.*SemiAuto:.*stActiveRecipe := stHostRecipe.*Online:.*bNewRecipe AND NOT bRecipeAccepted.*stActiveRecipe := stSchedulerIn.stRecipe.*bRecipeAccepted := TRUE/s)
@@ -112,7 +118,6 @@ describe('PLC Control-layer design & source manifest', () => {
       plcControlDevices,
       plcModuleLayers,
       plcChamberModes,
-      plcVerificationSummary,
     })
     for (const forbidden of ['Lam', 'Novellus', 'lamresearch', '待核实', '未核实', '官方案例', '专家', '精通']) {
       expect(serialized).not.toContain(forbidden)

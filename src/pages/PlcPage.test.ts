@@ -7,10 +7,14 @@ describe('PlcControlWorkbench SSR rendering', () => {
   it('renders the chamber workbench and the complete source catalog', () => {
     const html = renderToStaticMarkup(createElement(PlcControlWorkbench))
     for (const label of ['松下伺服轴', '安川 DD 轴', '磁悬浮泵', '精密加液泵', '参数与位置', '模式仲裁',
-      'ACT_HostCommand', 'E_ChamberMode', 'SemiAuto', '67 个文件', 'FB_DosingPump', 'FB_MagPump']) {
+      'ACT_HostCommand', 'E_ChamberMode', 'SemiAuto', '54 个文件', 'FB_DosingPump', 'FB_MagPump']) {
       expect(html.includes(label), label).toBe(true)
     }
-    expect(html.includes('四类阀门')).toBe(false)
+    expect(html).toContain('声明区')
+    expect(html).toContain('程序区')
+    for (const stale of ['完整源码', '四类阀门', '下载 .xml', '尚未实现', '预留模块']) {
+      expect(html.includes(stale), stale).toBe(false)
+    }
   })
 
   it.each([

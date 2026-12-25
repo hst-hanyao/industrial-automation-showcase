@@ -11,7 +11,7 @@ VAR
     _stSpinAxisStable : AxisState; // 旋转轴最近一次稳定反馈
     _stPumpStable     : PumpState; // 工艺泵最近一次稳定反馈
 
-    // 整机调度与 CH1 交互结构体（后续由 Scheduler 读写）
+    // 整机调度与 CH1 交互结构体
     stCH1SchedulerIn  : Chamber_SchedulerInput;  // 整机调度发给 CH1 的请求
     stCH1SchedulerOut : Chamber_SchedulerOutput; // CH1 反馈给整机调度的状态与握手
 END_VAR
